@@ -165,6 +165,8 @@ def test_donation_links():
         assert gift and gift["url"] == "https://www.libreoffice.org/donate/", attr
     assert donation(Package(attr="vlc")) is None
     assert donation(Package(attr="libreoffice-collabora")) is None
+    gift = donation(Package(attr="gimp"))
+    assert gift and gift["url"] == "https://www.gimp.org/donating/", gift
 
 
 def test_featured_page_list():

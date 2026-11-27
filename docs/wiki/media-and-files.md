@@ -19,6 +19,22 @@ association**).
 Want a music library with albums, playlists and podcasts? Install **Rhythmbox** from
 the Software Center (it is on the Featured page).
 
+## Paint
+
+Every desktop comes with **Lunduke Paint** for drawing and touching up pictures:
+layers, selections, adjustments and effects. Open a picture with it from
+**Open With**. It saves its own OpenRaster (`.ora`) projects with all their layers,
+and exports PNG, JPEG, BMP and GIF. To leave it out:
+
+```nix
+tulsi.defaultApps.paint.enable = false;
+```
+
+For bigger photo work, GIMP and Krita are on the Software Center's Featured page.
+GIMP comes with Photoshop's layout and shortcuts already set up (move tool first,
+Ctrl+J duplicates a layer); to add it during installation, tick it on the
+installer's **Extra software** page.
+
 ## Codecs
 
 During installation the **Media** page asks whether to play all common formats.

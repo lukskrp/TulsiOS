@@ -258,6 +258,9 @@ def test_extras_are_known_and_go_into_the_initial_state():
     state = json.loads(render.initial_state(initial, ["libreoffice"]))
     assert state["packages"] == ["firefox", "libreoffice"]
     assert state["services"] == {}
+    # GIMP is a package (gimp) in the initial state, with PhotoGIMP baked in.
+    render.validate(choices(extras=["gimp"]))
+    assert json.loads(render.initial_state(initial, ["gimp"]))["packages"] == ["firefox", "gimp"]
     # Nothing ticked: the initial state as it is; ticked twice: once.
     assert json.loads(render.initial_state(initial, []))["packages"] == ["firefox"]
     assert json.loads(render.initial_state(initial, ["libreoffice", "libreoffice"]))["packages"] == [

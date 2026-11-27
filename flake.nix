@@ -106,6 +106,7 @@
             ocimum-greeter
             tulsi-installer
             calamares-tulsios-extensions
+            photogimp
             ;
           default = pkgs.tulsi-tools;
         }
@@ -190,6 +191,7 @@
             ocimum-greeter
             tulsi-installer
             calamares-tulsios-extensions
+            photogimp
             ;
           gtk3-o-abi = pkgs.gtk3-o.abiCheck;
           # ADR 0023: every package on the AI Agents page is in the index, and the

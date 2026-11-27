@@ -19,11 +19,11 @@ DESKTOPS = ("ocimum", "sonic", "dwm")
 # Software the person can tick on the installer's "Extra software" page; each is a
 # package downloaded during the installation and kept in tulsi/state.json, so the
 # Software Center can remove it later.
-EXTRAS = ("libreoffice", "bottles", "lutris", "msfonts")
+EXTRAS = ("libreoffice", "bottles", "lutris", "msfonts", "gimp")
 # The extras that are packages (state.json); the others are settings in
 # configuration.nix (ADR 0035).
 # Each as its package: Lutris without its bundled Steam, which is unfree.
-PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": "lutris-free"}
+PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": "lutris-free", "gimp": "gimp"}
 BOOT_KINDS = ("uefi", "bios", "none")
 HOST_MODULE = "nix/hosts/desktop"
 DEFAULT_GROUPS = ("networkmanager", "wheel", "lp", "scanner")

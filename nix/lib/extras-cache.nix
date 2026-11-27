@@ -21,6 +21,8 @@ let
     installed.bottles
     # Without its bundled Steam, which is unfree (tulsi-installer PACKAGE_EXTRAS).
     installed.lutris-free
+    # GIMP with PhotoGIMP (Photoshop's layout and shortcuts, ADR 0046).
+    installed.gimp
     # Microsoft's fonts (ADR 0035): unfree, so nobody else's cache has them, and
     # their download site is slow and flaky.
     unfree.corefonts

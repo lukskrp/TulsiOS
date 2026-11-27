@@ -27,6 +27,7 @@ ONLINE_EXTRAS = {
     "bottles": "Bottles",
     "lutris": "Lutris",
     "msfonts": "Microsoft fonts",
+    "gimp": "GIMP",
 }
 
 

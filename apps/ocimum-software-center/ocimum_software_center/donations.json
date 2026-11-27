@@ -3,5 +3,9 @@
   "libreoffice": {
     "url": "https://www.libreoffice.org/donate/",
     "who": "The Document Foundation and the LibreOffice volunteers"
+  },
+  "gimp": {
+    "url": "https://www.gimp.org/donating/",
+    "who": "the GIMP volunteers"
   }
 }

@@ -20,4 +20,14 @@ final: prev: {
   ocimum-greeter = final.callPackage ../packages/ocimum-greeter.nix { };
   tulsi-installer = final.callPackage ../packages/tulsi-installer.nix { };
   calamares-tulsios-extensions = final.callPackage ../packages/calamares-tulsios-extensions.nix { };
+  # PhotoGIMP (Diolinux): GIMP's config set to look and feel like Photoshop.
+  photogimp = final.callPackage ../packages/photogimp.nix { };
+  # A single GIMP everywhere (Featured page and the installer's extra): the
+  # wrapper seeds PhotoGIMP into the person's GIMP config on first launch, then
+  # leaves their layout alone (ADR 0046).
+  gimp = prev.gimp.overrideAttrs (old: {
+    postFixup = (old.postFixup or "") + ''
+      wrapProgram $out/bin/gimp --run "${final.photogimp}/share/photogimp/seed-photogimp"
+    '';
+  });
 }

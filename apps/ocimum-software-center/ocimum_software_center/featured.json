@@ -23,7 +23,7 @@
         {"attr": "vlc", "name": "VLC", "blurb": "Plays almost any video, music, DVD and stream."},
         {"attr": "rhythmbox", "name": "Rhythmbox", "blurb": "Your music library: albums, playlists, podcasts and internet radio."},
         {"attr": "thunderbird", "name": "Thunderbird", "blurb": "Email, calendars and contacts."},
-        {"attr": "gimp", "name": "GIMP", "blurb": "Edits photos and images."},
+        {"attr": "gimp", "name": "GIMP", "blurb": "Edits photos and images, with Photoshop's layout and shortcuts."},
         {"attr": "inkscape", "name": "Inkscape", "blurb": "Draws vector graphics: logos, diagrams, illustrations."},
         {"attr": "krita", "name": "Krita", "blurb": "Digital painting and drawing."},
         {"attr": "obs-studio", "name": "OBS Studio", "blurb": "Records and streams your screen and camera."}

@@ -87,6 +87,13 @@ def test_bottles_and_lutris_need_the_cache_too():
     assert "Bottles" in title and "Lutris" in title
 
 
+def test_gimp_needs_the_cache_too(cache):
+    assert load_job("ocimum", cache, extras="gimp").run() is None
+    title, message = load_job("ocimum", UNREACHABLE, extras="gimp").run()
+    assert "GIMP" in title and "internet" in title
+    assert "Nothing has been written to the disk" in message
+
+
 def test_sonic_and_libreoffice_are_named_together():
     title, _message = load_job("sonic", UNREACHABLE, extras=["libreoffice"]).run()
     assert "SonicDE" in title and "LibreOffice" in title
