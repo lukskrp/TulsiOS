@@ -1,5 +1,9 @@
 from ocimum_software_center.adopt import (
     assistant_prompt,
+    automatic_enabled,
+    automatic_marker,
+    elf_class,
+    set_automatic,
     file_kind,
     match_hint,
     name_from_file,
@@ -20,6 +24,32 @@ def test_run_anyway_only_for_foreign_programs_and_appimages():
     # Without tulsi-run (tulsi.adopt.runAnyway off), no button.
     assert run_anyway_command("/home/a/tool", "binary", None) is None
     assert file_kind("/home/a/Obsidian-1.6.7.AppImage") == "appimage"
+
+
+def test_run_automatically_is_a_file_in_the_persons_config(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    marker = tmp_path / "tulsi" / "run-anyway-automatically"
+    assert automatic_marker() == str(marker)
+    assert not automatic_enabled()
+    set_automatic(True)
+    assert marker.exists() and automatic_enabled()
+    set_automatic(True)  # twice is fine
+    set_automatic(False)
+    assert not marker.exists() and not automatic_enabled()
+    set_automatic(False)  # already off
+
+
+def test_elf_class(tmp_path):
+    def write(name, data):
+        p = tmp_path / name
+        p.write_bytes(data)
+        return str(p)
+
+    assert elf_class(write("x64", b"\x7fELF\x02\x01\x01" + b"\0" * 57)) == 64
+    assert elf_class(write("x86", b"\x7fELF\x01\x01\x01" + b"\0" * 45)) == 32
+    assert elf_class(write("script", b"#!/bin/sh\necho hi\n")) is None
+    assert elf_class(write("short", b"\x7fEL")) is None
+    assert elf_class(str(tmp_path / "missing")) is None
 
 
 def test_apt_install_with_flags_and_versions():

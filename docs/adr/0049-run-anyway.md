@@ -1,6 +1,7 @@
 # ADR 0049: Run Anyway — a foreign program, once, in a compatibility environment
 
-Status: accepted (2026-11-28). Amends ADR 0013 (install the TulsiOS way) and 0018.
+Status: accepted (2026-11-28). Amended the same day: 32-bit programs and
+"run automatically". Amends ADR 0013 (install the TulsiOS way) and 0018.
 
 ## Context
 
@@ -14,6 +15,12 @@ There was no way to just *run* it once: a tool for a quick job, something to try
 before deciding, a program for which there is no time to package. People hit by
 this distro-hop, or give up on TulsiOS for one program. Your home is yours (only
 the system is declarative), so running something there in a pinch should work.
+
+That's the "managed hybrid" model: the system stays declarative and undoable,
+while people can still run programs from other distributions when they choose to.
+Bottles and Lutris work the same way (each runs Wine in its own FHS environment
+with its own library set, drivers coming from the system); `tulsi-run` is the
+same idea for one-off programs, without Wine and without keeping anything.
 
 Options:
 
@@ -35,6 +42,24 @@ Options:
   - AppImages (by their magic bytes or name) go to nixpkgs' `appimage-run`.
   - Nothing is installed and nothing outside the run changes.
 - **`tulsi.adopt.runAnyway`** (on, x86-64) installs `tulsi-run` and `appimage-run`.
+- **32-bit programs** run when the system has 32-bit graphics
+  (`hardware.graphics.enable32Bit`, the Drivers app's "32-bit graphics
+  libraries"): `buildFHSEnv` learns them under `multiArch`, the wrapper and the
+  inner script pick the loader by ELF class, and a second loader stub
+  (`environment.ldso32`) gives 32-bit programs the same window and Run Anyway.
+  Without them, `tulsi-run` says where to turn them on instead of failing
+  obscurely. The libraries roughly double what Run Anyway adds, so they stay
+  off unless 32-bit graphics is on.
+- **"Run automatically"**, one switch per person: with
+  `~/.config/tulsi/run-anyway-automatically` present, the loader stub hands
+  every foreign program straight to `tulsi-run` — no window, no message — with
+  the same arguments, environment and terminal, as if it ran natively.
+  - Turned on: the window's "Always run them this way" checkbox (ticked when
+    Run Anyway is pressed), the Software Center header menu's switch, or
+    `tulsi-run --automatic on|off|status` in a terminal.
+  - It's per person, not system-wide, and needs no administrator: no one else's
+    programs change, and agents never turn it on for the person (their skill
+    forbids it).
 - **Where people meet it:**
   - **Run Anyway** in the Install the TulsiOS Way window, for foreign programs and
     AppImages. It's in the button bar on every step, beside Cancel; the TulsiOS way
@@ -46,11 +71,11 @@ Options:
 
 ## Consequences
 
-- Most desktop programs and command-line tools from other distributions run.
+- Most desktop programs and command-line tools from other distributions run,
+  32-bit ones included once 32-bit graphics is on.
 - **What it can't do:**
   - programs that need root, kernel modules or system services;
-  - libraries outside the set: for those, a Recipe or the Assistant;
-  - 32-bit programs (the environment is 64-bit).
+  - libraries outside the set: for those, a Recipe or the Assistant.
 - The program isn't tracked, updated or in History. It's the person's own, like
   anything in their home. The window says so.
 - **Run Anyway from the window shows no terminal:** right for desktop programs.
@@ -60,4 +85,10 @@ Options:
     the message names `tulsi-run`;
   - Run Anyway in the window starts it and closes;
   - `tulsi-run` prints its greeting, also from a non-executable download;
-  - the program still can't start on its own afterwards (nothing was installed).
+  - the program still can't start on its own afterwards (nothing was installed);
+  - the automatic switch: ticked in the window, foreign programs then run with
+    no window (root still gets the explanation), unticked again from the terminal;
+  - the Software Center menu shows the switch (screenshot);
+  - a 32-bit foreign program opens the window through the 32-bit stub,
+    `tulsi-run` names the Drivers option without 32-bit graphics, and the
+    multiArch build runs it, including from a fresh download.

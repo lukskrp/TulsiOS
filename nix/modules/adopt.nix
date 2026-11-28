@@ -94,12 +94,16 @@ let
     To run it once anyway, in a compatibility environment: tulsi-run PROGRAM
   '';
 
-  # Run Anyway (ADR 0049).
-  tulsiRun = pkgs.callPackage ../packages/tulsi-run.nix { };
+  # Run Anyway (ADR 0049): 32-bit too when the system has 32-bit graphics.
+  tulsiRun = pkgs.callPackage ../packages/tulsi-run.nix {
+    multiArch = config.hardware.graphics.enable32Bit;
+  };
+  runDefine = lib.optionalString cfg.runAnyway "-DRUN='\"${lib.getExe tulsiRun}\"'";
 
   # Like nixpkgs' stub-ld (nixos/modules/config/stub-ld.nix), plus opening tulsi-adopt
-  # with the program's path in a graphical session.
-  # Built for 64-bit programs (environment.ldso).
+  # with the program's path in a graphical session; and, when the person turned on
+  # "run automatically" (ADR 0049), handing the program to tulsi-run instead.
+  # Built for 64-bit (environment.ldso) and 32-bit (environment.ldso32) programs.
   mkStub = staticPkgs: staticPkgs.runCommandCC "tulsi-stub-ld" {
     nativeBuildInputs = [ pkgs.unixtools.xxd ];
     inherit message;
@@ -111,9 +115,37 @@ let
     #include <stdlib.h>
     #include <unistd.h>
     #include <sys/auxv.h>
+    #ifdef RUN
+    /* The person's own switch: ~/.config/tulsi/run-anyway-automatically. */
+    static int automatic(void) {
+      char marker[4096];
+      const char *config = getenv("XDG_CONFIG_HOME");
+      const char *home = getenv("HOME");
+      int n;
+      if (config && config[0])
+        n = snprintf(marker, sizeof marker, "%s/tulsi/run-anyway-automatically", config);
+      else if (home && home[0])
+        n = snprintf(marker, sizeof marker, "%s/.config/tulsi/run-anyway-automatically", home);
+      else
+        return 0;
+      return n > 0 && n < (int)sizeof marker && access(marker, F_OK) == 0 && access(RUN, X_OK) == 0;
+    }
+    #endif
     int main(int argc, char *argv[]) {
       const char *exe = (const char *)getauxval(AT_EXECFN);
       if (!exe) exe = argc > 0 ? argv[0] : "?";
+    #ifdef RUN
+      if (automatic()) {
+        /* tulsi-run EXE ARGS…: the same arguments, environment and terminal. */
+        char **args = calloc((size_t)argc + 2, sizeof(char *));
+        if (args) {
+          args[0] = (char *)RUN;
+          args[1] = (char *)exe;
+          for (int i = 1; i < argc; i++) args[i + 1] = argv[i];
+          execv(RUN, args);
+        }
+      }
+    #endif
       fprintf(stderr, "Could not start dynamically linked executable: %s\n", exe);
       fwrite(message, sizeof(unsigned char), message_len, stderr);
       if (getenv("DISPLAY") || getenv("WAYLAND_DISPLAY")) {
@@ -133,9 +165,10 @@ let
       return 127; /* like bash and zsh without a loader */
     }
     EOF
-    $CC -Os -DADOPT='"${adopt}"' main.c -o $out
+    $CC -Os -DADOPT='"${adopt}"' ${runDefine} main.c -o $out
   '';
   stub = mkStub pkgs.pkgsStatic;
+  stub32 = mkStub pkgs.pkgsi686Linux.pkgsStatic;
 in
 {
   options.tulsi.adopt = {
@@ -240,5 +273,7 @@ in
     xdg.mime.enable = true;
     xdg.mime.defaultApplications = lib.genAttrs cfg.mimeTypes (_: "tulsi-adopt.desktop");
     environment.ldso = lib.mkIf (cfg.foreignBinaries && pkgs.stdenv.hostPlatform.isx86_64) stub;
+    # 32-bit programs from other distributions get the same window / Run Anyway.
+    environment.ldso32 = lib.mkIf (cfg.foreignBinaries && pkgs.stdenv.hostPlatform.isx86_64) stub32;
   };
 }

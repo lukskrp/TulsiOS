@@ -209,6 +209,50 @@ def run_anyway_command(path: str, kind: str, runner: str | None) -> list[str] | 
     return [runner, path]
 
 
+# "Run automatically" (ADR 0049): the person's own switch. With the marker present,
+# TulsiOS's loader stub hands programs from other distributions straight to
+# tulsi-run. A plain file, so the static stub can check it.
+AUTOMATIC_LABEL = "Run programs from other distributions automatically"
+AUTOMATIC_EXPLANATION = (
+    "Programs made for other Linux distributions start right away in a compatibility "
+    "environment, without asking. They run as you and aren't installed or kept up to date."
+)
+
+
+def automatic_marker() -> str:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(base, "tulsi", "run-anyway-automatically")
+
+
+def automatic_enabled() -> bool:
+    return os.path.exists(automatic_marker())
+
+
+def set_automatic(on: bool) -> None:
+    marker = automatic_marker()
+    if on:
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        with open(marker, "a", encoding="utf-8"):
+            pass
+    else:
+        try:
+            os.remove(marker)
+        except FileNotFoundError:
+            pass
+
+
+def elf_class(path: str) -> int | None:
+    """32 or 64 for an ELF program, None otherwise."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(5)
+    except OSError:
+        return None
+    if len(head) < 5 or head[:4] != b"\x7fELF":
+        return None
+    return {1: 32, 2: 64}.get(head[4])
+
+
 def file_kind(path: str) -> str:
     low = path.lower()
     for suffix, kind in FILE_KINDS:

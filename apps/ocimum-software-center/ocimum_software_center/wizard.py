@@ -31,6 +31,10 @@ from .adopt import (
     add_file_to_store,
     assistant_prompt,
     RUN_ANYWAY_WARNING,
+    AUTOMATIC_EXPLANATION,
+    AUTOMATIC_LABEL,
+    automatic_enabled,
+    set_automatic,
     bottles_program,
     inspect_file,
     match_hint,
@@ -276,8 +280,21 @@ class Wizard:
         button.connect("clicked", lambda _b: self._run_anyway(command))
         self.buttons.pack_start(button, False, False, 0)
         self.run_anyway_button = button
+        self.always_check = None
+        if self.req.kind == "binary":
+            # The person's own switch (ADR 0049): from now on, programs from other
+            # distributions start in tulsi-run directly, without this window.
+            check = self.Gtk.CheckButton.new_with_mnemonic("_Always run them this way")
+            check.set_tooltip_text(AUTOMATIC_LABEL + ". " + AUTOMATIC_EXPLANATION
+                                   + " Turn it off in the Software Center's menu.")
+            check.set_active(automatic_enabled())
+            self.buttons.pack_start(check, False, False, 0)
+            self.always_check = check
 
     def _run_anyway(self, command: list[str]) -> None:
+        if self.always_check is not None:
+            set_automatic(self.always_check.get_active())
+            log(f"run automatically: {self.always_check.get_active()}")
         log(f"running anyway: {command}")
         subprocess.Popen(command, start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

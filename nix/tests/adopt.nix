@@ -164,6 +164,14 @@ in
         chmod u+w $out
         patchelf --set-interpreter /lib64/ld-linux-x86-64.so.2 --remove-rpath $out
       '';
+      # The same, 32-bit (ADR 0049).
+      foreign32 = pkgs.runCommand "foreign-hello32" { nativeBuildInputs = [ pkgs.patchelf ]; } ''
+        cp ${pkgs.pkgsi686Linux.hello}/bin/hello $out
+        chmod u+w $out
+        patchelf --set-interpreter /lib/ld-linux.so.2 --remove-rpath $out
+      '';
+      # tulsi-run as on a system with 32-bit graphics (games32Bit), without a second VM.
+      tulsiRun32 = pkgs.callPackage ../packages/tulsi-run.nix { multiArch = true; };
     in
     {
       imports = [
@@ -261,6 +269,8 @@ in
         '';
       };
       environment.etc."adopt/foreign-hello".source = foreign;
+      environment.etc."adopt/foreign-hello32".source = foreign32;
+      environment.etc."adopt/tulsi-run-32".source = tulsiRun32;
       # What a person adds to needsfoo's draft after reading the guide: it needs no
       # Frobnicator if it is not built with CMake (installed before the draft's meta).
       environment.etc."adopt/needsfoo-fix.nix".text = ''
@@ -361,6 +371,66 @@ in
         assert "Hej" in out, out
         # Nothing was installed: the program itself still can't start on its own.
         machine.fail(alice("/home/alice/foreign-hello"))
+
+    with subtest("run automatically: the person's switch hands foreign programs to tulsi-run"):
+        assert machine.succeed(alice("tulsi-run --automatic status")).strip() == "off"
+        # Ticked in the window ("Always run them this way", Alt+A), then Run Anyway.
+        machine.succeed(alice("tulsi-adopt --binary /home/alice/foreign-hello >/tmp/adopt-always.log 2>&1 &"))
+        window("Install the TulsiOS Way")
+        machine.sleep(2)
+        machine.succeed(alice("xdotool search --name 'Install the TulsiOS Way' windowactivate --sync"))
+        machine.send_key("alt-a")
+        machine.sleep(1)
+        machine.screenshot("adopt-always")
+        machine.send_key("alt-r")
+        machine.wait_until_fails(alice("xwininfo -root -tree 2>/dev/null") + " | grep -qF 'Install the TulsiOS Way'", timeout=30)
+        machine.succeed("test -e /home/alice/.config/tulsi/run-anyway-automatically")
+        assert machine.succeed(alice("tulsi-run --automatic status")).strip() == "on"
+        # Now it just runs, with its arguments and output, and no window opens.
+        out = machine.succeed(alice("/home/alice/foreign-hello --greeting=Automatic 2>&1"))
+        assert "Automatic" in out and "Could not start" not in out, out
+        machine.sleep(3)
+        machine.fail(alice("xwininfo -root -tree 2>/dev/null") + " | grep -qF 'Install the TulsiOS Way'")
+        # Only for alice: root still gets the explanation.
+        rc, out = machine.execute("/home/alice/foreign-hello 2>&1")
+        assert rc == 127 and "Could not start" in out, (rc, out)
+        # Off again from the terminal: the stub explains again.
+        machine.succeed(alice("tulsi-run --automatic off"))
+        rc, out = machine.execute(alice("/home/alice/foreign-hello 2>&1"), timeout=60)
+        assert rc == 127 and "Could not start" in out, (rc, out)
+        close_adopt()
+
+    with subtest("the Software Center's menu has the switch"):
+        machine.succeed(alice("ocimum-software-center >/tmp/sc-menu.log 2>&1 &"))
+        window("Software Center", timeout=120)
+        machine.sleep(3)
+        machine.succeed(alice("xdotool search --name '^Software Center$' windowactivate --sync"))
+        machine.succeed(alice("xdotool search --name '^Software Center$' getwindowgeometry --shell > /tmp/scgeo"))
+        geo = dict(l.split("=") for l in machine.succeed("cat /tmp/scgeo").split())
+        # The menu button is the header bar's last button, left of the close button
+        # (a client-side header bar: inside the window). Only a screenshot to look at.
+        x = int(geo["X"]) + int(geo["WIDTH"]) - 70
+        y = int(geo["Y"]) + 24
+        machine.succeed(alice(f"xdotool mousemove {x} {y} click 1"))
+        machine.sleep(2)
+        machine.screenshot("software-center-menu")
+        machine.execute("pkill -f ocimum-software-center")
+
+    with subtest("32-bit programs from other distributions"):
+        machine.succeed("install -m755 /etc/adopt/foreign-hello32 /home/alice/foreign-hello32")
+        # The 32-bit loader stub explains it too (not the kernel's bare "No such file").
+        rc, out = machine.execute(alice("/home/alice/foreign-hello32 2>&1"), timeout=60)
+        assert rc == 127 and "Could not start dynamically linked executable" in out, (rc, out)
+        close_adopt()
+        # Without 32-bit graphics, tulsi-run says where to turn it on.
+        rc, out = machine.execute(alice("tulsi-run /home/alice/foreign-hello32 2>&1"))
+        assert rc == 126 and "32-bit graphics libraries" in out, (rc, out)
+        # With it (multiArch), it runs: from a fresh download too.
+        out = machine.succeed(alice("/etc/adopt/tulsi-run-32/bin/tulsi-run /home/alice/foreign-hello32"))
+        assert "Hello, world!" in out, out
+        machine.succeed("install -m644 -o alice /etc/adopt/foreign-hello32 /home/alice/downloaded-hello32")
+        out = machine.succeed(alice("/etc/adopt/tulsi-run-32/bin/tulsi-run /home/alice/downloaded-hello32 --greeting=Hej32"))
+        assert "Hej32" in out, out
 
     with subtest("downloaded packages and archives open with tulsi-adopt"):
         for mime in ["application/vnd.debian.binary-package", "application/x-compressed-tar",

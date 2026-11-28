@@ -89,6 +89,7 @@ class Window(Gtk.ApplicationWindow):
 
         header = Gtk.HeaderBar(show_close_button=True)
         header.set_custom_title(Gtk.StackSwitcher(stack=self.stack))
+        header.pack_end(self._build_settings_menu())
         self.set_titlebar(header)
 
         self.infobar = Gtk.InfoBar(show_close_button=True, revealed=False)
@@ -110,6 +111,52 @@ class Window(Gtk.ApplicationWindow):
 
         self.refresh_state()
         self.search_entry.grab_focus()
+
+    # ---------------------------------------------------------------- settings
+
+    def _build_settings_menu(self) -> Gtk.Widget:
+        """The header bar's Settings menu: the person's own choices.
+
+        "Run programs from other distributions automatically" (ADR 0049): a file in
+        their home, no administrator, nothing system-wide."""
+        from .adopt import AUTOMATIC_EXPLANATION, AUTOMATIC_LABEL, automatic_enabled, run_anyway_program
+
+        button = Gtk.MenuButton(tooltip_text="Settings")
+        button.add(Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
+        row = Gtk.Box(spacing=12)
+        label = Gtk.Label(label=AUTOMATIC_LABEL, xalign=0)
+        row.pack_start(label, True, True, 0)
+        self.automatic_switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.automatic_switch.set_active(automatic_enabled())
+        self.automatic_switch.set_sensitive(run_anyway_program() is not None)
+        self.automatic_switch.connect("notify::active", self._on_automatic_toggled)
+        row.pack_start(self.automatic_switch, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        explanation = Gtk.Label(label=AUTOMATIC_EXPLANATION, xalign=0, wrap=True, max_width_chars=50)
+        explanation.get_style_context().add_class("dim-label")
+        box.pack_start(explanation, False, False, 0)
+        more = Gtk.Button(label="Learn more", halign=Gtk.Align.START, relief=Gtk.ReliefStyle.NONE)
+        more.connect("clicked", lambda _b: self._open_wiki("other-linux-programs"))
+        box.pack_start(more, False, False, 0)
+        box.show_all()
+        popover = Gtk.Popover()
+        popover.add(box)
+        popover.connect("show", lambda _p: self.automatic_switch.set_active(automatic_enabled()))
+        button.set_popover(popover)
+        return button
+
+    def _on_automatic_toggled(self, switch: Gtk.Switch, _param) -> None:
+        from .adopt import automatic_enabled, set_automatic
+
+        if switch.get_active() != automatic_enabled():
+            set_automatic(switch.get_active())
+
+    def _open_wiki(self, page: str) -> None:
+        try:
+            Gio.Subprocess.new(["tulsi-wiki", page], Gio.SubprocessFlags.NONE)
+        except GLib.Error:
+            pass
 
     # ---------------------------------------------------------------- pages
 
