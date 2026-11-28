@@ -4,9 +4,22 @@ from ocimum_software_center.adopt import (
     match_hint,
     name_from_file,
     parse_shim,
+    run_anyway_command,
     terminal_text,
     Request,
 )
+
+
+def test_run_anyway_only_for_foreign_programs_and_appimages():
+    runner = "/run/current-system/sw/bin/tulsi-run"
+    assert run_anyway_command("/home/a/tool", "binary", runner) == [runner, "/home/a/tool"]
+    assert run_anyway_command("/home/a/App.AppImage", "appimage", runner) == [runner, "/home/a/App.AppImage"]
+    # A .deb or an archive needs installing or unpacking, not running.
+    assert run_anyway_command("/home/a/x.deb", "deb", runner) is None
+    assert run_anyway_command("/home/a/x.tar.gz", "archive", runner) is None
+    # Without tulsi-run (tulsi.adopt.runAnyway off), no button.
+    assert run_anyway_command("/home/a/tool", "binary", None) is None
+    assert file_kind("/home/a/Obsidian-1.6.7.AppImage") == "appimage"
 
 
 def test_apt_install_with_flags_and_versions():

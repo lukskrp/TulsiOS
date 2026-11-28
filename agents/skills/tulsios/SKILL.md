@@ -52,6 +52,7 @@ undone, and a rebuild that fails is rolled back on its own.
 | to let other devices reach an app or port, or mark a network home/public | `tulsi-firewall` (below) |
 | any other setting: Docker, groups, drivers, Steam, kernel, unfree | `tulsi config` (below) |
 | software that isn't in nixpkgs: a download, an AppImage, a .deb | a Recipe (below) |
+| to run a downloaded Linux program or AppImage once, without installing it | `tulsi-run PROGRAM ARGS` (a compatibility environment; ADR 0049). Not for something kept: that's a Recipe |
 | a browser extension | `tulsi ext add firefox|chromium ID` |
 | colours and background | `tulsi-theme` (per person, no rebuild) |
 

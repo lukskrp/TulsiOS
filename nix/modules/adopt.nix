@@ -9,7 +9,8 @@
 #   which finds the matching TulsiOS package first (tulsid's Match, ADR 0018).
 # - Programs built for other distributions: NixOS's ELF-loader stub
 #   (/lib64/ld-linux-x86-64.so.2) is replaced by one that also opens `tulsi-adopt`
-#   with the program, which offers to have the Assistant package it.
+#   with the program, which offers to have the Assistant package it, or to run it
+#   once anyway with `tulsi-run` (ADR 0049).
 {
   config,
   lib,
@@ -88,11 +89,18 @@ let
     NixOS and TulsiOS cannot run programs built for other Linux distributions directly.
     TulsiOS can package it for you: see the "Install the TulsiOS Way" window, or ask
     the Assistant. (https://nix.dev/permalink/stub-ld)
+  ''
+  + lib.optionalString cfg.runAnyway ''
+    To run it once anyway, in a compatibility environment: tulsi-run PROGRAM
   '';
+
+  # Run Anyway (ADR 0049).
+  tulsiRun = pkgs.callPackage ../packages/tulsi-run.nix { };
 
   # Like nixpkgs' stub-ld (nixos/modules/config/stub-ld.nix), plus opening tulsi-adopt
   # with the program's path in a graphical session.
-  stub = pkgs.pkgsStatic.runCommandCC "tulsi-stub-ld" {
+  # Built for 64-bit programs (environment.ldso).
+  mkStub = staticPkgs: staticPkgs.runCommandCC "tulsi-stub-ld" {
     nativeBuildInputs = [ pkgs.unixtools.xxd ];
     inherit message;
   } ''
@@ -127,6 +135,7 @@ let
     EOF
     $CC -Os -DADOPT='"${adopt}"' main.c -o $out
   '';
+  stub = mkStub pkgs.pkgsStatic;
 in
 {
   options.tulsi.adopt = {
@@ -192,6 +201,17 @@ in
       description = "Downloaded file types opened with tulsi-adopt by default.";
     };
 
+    runAnyway = lib.mkOption {
+      type = lib.types.bool;
+      default = pkgs.stdenv.hostPlatform.isx86_64;
+      defaultText = lib.literalMD "on, on x86-64";
+      description = ''
+        `tulsi-run` and appimage-run, and "Run Anyway" in the Install the TulsiOS Way
+        window: run a program built for another distribution once, in a
+        compatibility environment, without installing it (ADR 0049).
+      '';
+    };
+
     foreignBinaries = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -209,7 +229,14 @@ in
         message = "tulsi.adopt needs ocimum.softwareCenter (it provides tulsi-adopt).";
       }
     ];
-    environment.systemPackages = shims ++ languageShims ++ [ desktopItem ];
+    environment.systemPackages =
+      shims
+      ++ languageShims
+      ++ [ desktopItem ]
+      ++ lib.optionals cfg.runAnyway [
+        tulsiRun
+        pkgs.appimage-run
+      ];
     xdg.mime.enable = true;
     xdg.mime.defaultApplications = lib.genAttrs cfg.mimeTypes (_: "tulsi-adopt.desktop");
     environment.ldso = lib.mkIf (cfg.foreignBinaries && pkgs.stdenv.hostPlatform.isx86_64) stub;

@@ -185,6 +185,30 @@ def windows_action(path: str, bottles: str | None) -> tuple[str, object]:
     return "install", "bottles"
 
 
+RUN_ANYWAY_KINDS = ("binary", "appimage")
+RUN_ANYWAY_WARNING = (
+    "Run Anyway starts it once, as it is, in a compatibility environment: it runs as you, "
+    "with access to your files, and isn't installed or kept up to date. Run only programs "
+    "you trust. To use it every day, install it the TulsiOS way."
+)
+
+
+def run_anyway_program() -> str | None:
+    """tulsi-run (ADR 0049), if it is installed."""
+    found = shutil.which("tulsi-run")
+    if found:
+        return found
+    system = "/run/current-system/sw/bin/tulsi-run"
+    return system if os.path.exists(system) else None
+
+
+def run_anyway_command(path: str, kind: str, runner: str | None) -> list[str] | None:
+    """The command that runs a foreign program or AppImage once, or None when it can't."""
+    if not runner or kind not in RUN_ANYWAY_KINDS or not path:
+        return None
+    return [runner, path]
+
+
 def file_kind(path: str) -> str:
     low = path.lower()
     for suffix, kind in FILE_KINDS:

@@ -335,10 +335,32 @@ in
         rc, out = machine.execute(alice("/home/alice/foreign-hello 2>&1"), timeout=60)
         assert rc == 127, (rc, out)
         assert "Could not start dynamically linked executable" in out, out
+        # ADR 0049: the message says how to run it once anyway.
+        assert "tulsi-run PROGRAM" in out, out
         window("Install the TulsiOS Way")
         machine.sleep(2)
         machine.screenshot("adopt-binary")
         close_adopt()
+        # Run Anyway (Alt+R) starts it with tulsi-run and closes the window (the same
+        # window opened directly, so its log can be read).
+        machine.succeed(alice("tulsi-adopt --binary /home/alice/foreign-hello >/tmp/adopt-run.log 2>&1 &"))
+        window("Install the TulsiOS Way")
+        machine.sleep(2)
+        machine.succeed(alice("xdotool search --name 'Install the TulsiOS Way' windowactivate --sync"))
+        machine.send_key("alt-r")
+        machine.wait_until_fails(alice("xwininfo -root -tree 2>/dev/null") + " | grep -qF 'Install the TulsiOS Way'", timeout=30)
+        machine.succeed("grep -q 'running anyway' /tmp/adopt-run.log")
+        machine.succeed("grep -q 'tulsi-run' /tmp/adopt-run.log")
+
+    with subtest("tulsi-run runs a program built for another distribution, once"):
+        out = machine.succeed(alice("tulsi-run /home/alice/foreign-hello"))
+        assert "Hello, world!" in out, out
+        # A fresh download isn't executable yet: it runs all the same.
+        machine.succeed("install -m644 -o alice /etc/adopt/foreign-hello /home/alice/downloaded-hello")
+        out = machine.succeed(alice("tulsi-run /home/alice/downloaded-hello --greeting=Hej"))
+        assert "Hej" in out, out
+        # Nothing was installed: the program itself still can't start on its own.
+        machine.fail(alice("/home/alice/foreign-hello"))
 
     with subtest("downloaded packages and archives open with tulsi-adopt"):
         for mime in ["application/vnd.debian.binary-package", "application/x-compressed-tar",

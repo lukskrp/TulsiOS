@@ -30,9 +30,12 @@ from .adopt import (
     _software_center,
     add_file_to_store,
     assistant_prompt,
+    RUN_ANYWAY_WARNING,
     bottles_program,
     inspect_file,
     match_hint,
+    run_anyway_command,
+    run_anyway_program,
     windows_action,
 )
 
@@ -143,6 +146,7 @@ class Wizard:
         self.back.connect("clicked", lambda _b: self._on_back())
         buttons.pack_end(self.back, False, False, 0)
         outer.pack_end(buttons, False, False, 0)
+        self.buttons = buttons
 
         for name, _title in STEPS:
             page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
@@ -256,6 +260,28 @@ class Wizard:
             grid.attach(self.label(k, dim=True), 0, i, 1, 1)
             grid.attach(self.label(v), 1, i, 1, 1)
         page.pack_start(grid, False, False, 0)
+        self._build_run_anyway(page)
+
+    def _build_run_anyway(self, page) -> None:
+        """A foreign program or AppImage: "Run Anyway" once, in tulsi-run (ADR 0049).
+        In the button bar, so it is there on every step (the window opens on step 2
+        when TulsiOS has a match); installing it the TulsiOS way stays the suggested
+        next step."""
+        command = run_anyway_command(self.req.file, self.req.kind, run_anyway_program())
+        if command is None:
+            return
+        page.pack_start(self.label(RUN_ANYWAY_WARNING, dim=True), False, False, 0)
+        button = self.Gtk.Button.new_with_mnemonic("_Run Anyway")
+        button.set_tooltip_text(RUN_ANYWAY_WARNING)
+        button.connect("clicked", lambda _b: self._run_anyway(command))
+        self.buttons.pack_start(button, False, False, 0)
+        self.run_anyway_button = button
+
+    def _run_anyway(self, command: list[str]) -> None:
+        log(f"running anyway: {command}")
+        subprocess.Popen(command, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.window.destroy()
 
     def _build_windows(self, page) -> None:
         """A Windows program (ADR 0034): open it with Bottles, or install Bottles."""

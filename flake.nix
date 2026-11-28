@@ -99,6 +99,7 @@
             tulsi-wiki
             tulsi-drivers
             tulsi-firewall
+            tulsi-run
             tulsi-update-manager
             tulsi-backup
             tulsi-stick
@@ -185,6 +186,7 @@
             ocimum-themes
             tulsi-drivers
             tulsi-firewall
+            tulsi-run
             tulsi-update-manager
             tulsi-backup
             tulsi-stick
