@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Firewall
+Comment=Choose what other devices on your networks can reach
+Keywords=firewall;network;ports;security;firewalld;ufw;
+Exec=tulsi-firewall-app
+Icon=security-high
+Terminal=false
+Categories=Settings;System;Security;Network;
+StartupNotify=true

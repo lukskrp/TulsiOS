@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Firewall network prompt
+Comment=Asks whether a new network is home or public
+Exec=tulsi-firewall-app --watch-networks
+Icon=security-high
+NoDisplay=true
+X-GNOME-AutoRestart=true

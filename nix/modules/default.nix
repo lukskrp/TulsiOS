@@ -36,5 +36,6 @@
     ./codecs.nix
     ./default-apps.nix
     ./file-actions.nix
+    ./firewall.nix
   ];
 }

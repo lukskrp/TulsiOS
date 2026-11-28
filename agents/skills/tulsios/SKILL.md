@@ -49,7 +49,8 @@ undone, and a rebuild that fails is rolled back on its own.
 | a project's toolchain (compilers, linters, SDKs) | a dev shell in the project (below), or the language's project-local tool (a Python venv, `npm install` without `-g`, cargo in the project) |
 | a program installed for good | `tulsi search WORDS`, then `tulsi install ATTR` |
 | a service | `tulsi service enable NAME` (only `services.NAME.enable`) |
-| any other setting: Docker, groups, firewall, drivers, Steam, kernel, unfree | `tulsi config` (below) |
+| to let other devices reach an app or port, or mark a network home/public | `tulsi-firewall` (below) |
+| any other setting: Docker, groups, drivers, Steam, kernel, unfree | `tulsi config` (below) |
 | software that isn't in nixpkgs: a download, an AppImage, a .deb | a Recipe (below) |
 | a browser extension | `tulsi ext add firefox|chromium ID` |
 | colours and background | `tulsi-theme` (per person, no rebuild) |
@@ -119,7 +120,7 @@ that worked.
 | Docker | `virtualisation.docker.enable = true;` and `"docker"` in the person's `extraGroups` (they log out and in after) |
 | Podman | `virtualisation.podman.enable = true;` |
 | Virtual machines | `virtualisation.libvirtd.enable = true;` `programs.virt-manager.enable = true;` and `"libvirtd"` in `extraGroups` |
-| Open a firewall port | `networking.firewall.allowedTCPPorts = [ 8080 ];` |
+| Open a firewall port | Not by hand: use `tulsi-firewall allow 8080` (below) |
 | GPU or Wi-Fi drivers (NVIDIA, Intel/AMD video decoding, Broadcom) | Not by hand: use `tulsi-drivers` (below) |
 | Steam | `programs.steam.enable = true;` `nixpkgs.config.allowUnfree = true;` |
 | Kernel parameter | `boot.kernelParams = [ "quiet" ];` |
@@ -147,6 +148,25 @@ tulsi-drivers status          # what is chosen, and a change waiting on a restar
   restart, or `tulsi-drivers undo`.
 - NVIDIA's and Broadcom's drivers are unfree: `set` needs `--accept-unfree`, which
   also turns on unfree software for the whole system. Ask the person first.
+
+**Firewall** (ADR 0048): the firewall is firewalld, with two profiles. On **home**
+networks what TulsiOS's features need is open (LocalSend, printers, casting) plus
+the person's rules; on **public** ones nothing reaches the computer. A network
+nobody has classified is public (the person is asked when it first connects); if
+LocalSend or printer discovery doesn't work, check `tulsi-firewall status` first. `tulsi-firewall`
+writes its own block of `tulsi.firewall.*` settings in `configuration.nix` (History,
+undo). Don't use `iptables`, `nft`, `ufw` or `firewall-cmd --permanent`.
+
+```sh
+tulsi-firewall status                       # on/off, each network's profile, what is open
+tulsi-firewall allow 8080 --name "Dev server"   # /udp; --public or --everywhere (default: home)
+tulsi-firewall allow-app kdeconnect         # a firewalld service: ssh, syncthing, …
+tulsi-firewall remove 8080                  # by port, service or name
+tulsi-firewall profile "Café Wi-Fi" public  # per network (NetworkManager), right away
+```
+
+Opening a port on public networks, or turning the firewall off, is the person's
+call: say what it exposes and ask first.
 
 - **Flatpak:** TulsiOS doesn't install Flatpaks; offer the nixpkgs package.
 - **Unfree software:** the AI agents on the Software Center's AI Agents page

@@ -1,0 +1,176 @@
+# tulsi.firewall: firewalld with two profiles, Home and Public (ADR 0048).
+#
+# - The firewall is firewalld (NixOS's `networking.firewall.backend = "firewalld"`),
+#   so everything TulsiOS opens with `networking.firewall.allowed*` (LocalSend,
+#   printers and scanners, …) still applies, and NetworkManager
+#   puts each network in a zone.
+# - Two zones are the profiles people choose per network in the Firewall app:
+#   * home: what TulsiOS's features need, plus the person's own rules for home;
+#   * public: nothing reaches this computer except DHCPv6 and mDNS answers, plus
+#     the person's own rules for public networks.
+#   A network nobody has classified yet is public (firewalld's default zone), and
+#   the first time it connects the Firewall prompt asks, as Windows does: "Do you
+#   trust this network?" Home or Public is saved on the NetworkManager connection.
+# - The person's own rules (`tulsi.firewall.allowed`) come from the Firewall app
+#   (tulsi-firewall), saved in configuration.nix through `tulsi config`, so they
+#   are in History and can be undone.
+# - firewall-config, firewalld's own GTK window, is there for advanced changes.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  cfg = config.tulsi.firewall;
+  fw = config.networking.firewall;
+  anyDesktop = config.ocimum.desktop.enable || config.sonic.desktop.enable || config.tulsi.dwm.enable;
+
+  # What TulsiOS's own features opened, as firewalld ports (as nixos-fw-default has them).
+  portOf = protocol: port: { inherit protocol port; };
+  featurePorts =
+    map (portOf "tcp") (fw.allowedTCPPorts ++ fw.allowedTCPPortRanges)
+    ++ map (portOf "udp") (fw.allowedUDPPorts ++ fw.allowedUDPPortRanges);
+
+  rulesFor = profile: lib.filter (r: lib.elem profile r.profiles) cfg.allowed;
+  portsFor =
+    profile:
+    map (r: portOf r.protocol r.port) (lib.filter (r: r.port != null) (rulesFor profile));
+  servicesFor =
+    profile: map (r: r.service) (lib.filter (r: r.service != null) (rulesFor profile));
+
+  # Like nixos-fw-default: drop (or reject) the rest, answer pings if allowed.
+  base = {
+    target = if fw.rejectPackets then "%%REJECT%%" else "DROP";
+    icmpBlockInversion = true;
+    icmpBlocks = lib.mkIf fw.allowPing [ "echo-request" ];
+  };
+
+  rule = lib.types.submodule {
+    options = {
+      name = lib.mkOption {
+        type = lib.types.str;
+        description = "What the rule is for, as the Firewall app shows it.";
+      };
+      port = lib.mkOption {
+        type = lib.types.nullOr lib.types.port;
+        default = null;
+        description = "A port to open (with `protocol`), or null for a `service`.";
+      };
+      protocol = lib.mkOption {
+        type = lib.types.enum [
+          "tcp"
+          "udp"
+        ];
+        default = "tcp";
+        description = "The port's protocol.";
+      };
+      service = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "A firewalld service name (e.g. \"ssh\", \"kdeconnect\"), instead of a port.";
+      };
+      profiles = lib.mkOption {
+        type = lib.types.listOf (
+          lib.types.enum [
+            "home"
+            "public"
+          ]
+        );
+        default = [ "home" ];
+        description = "On which networks the rule applies.";
+      };
+    };
+  };
+in
+{
+  options.tulsi.firewall = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = anyDesktop && !config.tulsi.installer.enable;
+      defaultText = lib.literalMD "on with any TulsiOS desktop, except the live installer";
+      description = "firewalld with Home and Public profiles, the Firewall app and firewall-config.";
+    };
+    active = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether the firewall filters at all (the Firewall app's On/Off switch); the app stays either way.";
+    };
+    allowed = lib.mkOption {
+      type = lib.types.listOf rule;
+      default = [ ];
+      example = lib.literalExpression ''[ { name = "Web server"; port = 8080; } { name = "SSH"; service = "ssh"; profiles = [ "home" "public" ]; } ]'';
+      description = "The person's own openings, from the Firewall app.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = lib.all (r: (r.port == null) != (r.service == null)) cfg.allowed;
+        message = "Each tulsi.firewall.allowed rule needs either a port or a service, not both.";
+      }
+    ];
+
+    # Looking is free: the person at the computer may read firewalld's state (the
+    # Firewall app's list of what is open, firewall-config without a password just
+    # to look). Changing it still asks, as firewalld's own policy says.
+    security.polkit.extraConfig = ''
+      polkit.addRule(function(action, subject) {
+        if ((action.id == "org.fedoraproject.FirewallD1.info" ||
+             action.id == "org.fedoraproject.FirewallD1.config.info") && subject.local && subject.active)
+          return polkit.Result.YES;
+      });
+    '';
+
+    # firewalld's GUI build also starts its Qt tray applet at login; the Firewall app
+    # and its network prompt do that job here, in GTK.
+    environment.etc."xdg/autostart/firewall-applet.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Firewall Applet
+      Hidden=true
+    '';
+
+    # Off (the app's switch): no firewall at all, the app and firewall-config stay.
+    networking.firewall.enable = cfg.active;
+    networking.firewall.backend = "firewalld";
+    # firewalld's own backend is nftables (iptables in firewalld is deprecated);
+    # iptables-nft keeps `iptables` working for tools that still use it (Docker, …).
+    networking.nftables.enable = lib.mkDefault true;
+    environment.systemPackages = [
+      (pkgs.callPackage ../packages/tulsi-firewall.nix { })
+      config.services.firewalld.package
+    ];
+    services.firewalld = {
+      enable = cfg.active;
+      # With firewall-config, firewalld's GTK window (Advanced… in the Firewall app).
+      package = pkgs.firewalld.override { withGui = true; };
+      # Unclassified networks are public until the person says otherwise (the prompt).
+      settings.DefaultZone = "public";
+      zones = {
+        home = base // {
+          short = "Home";
+          description = "Networks you trust, such as your home Wi-Fi: what TulsiOS's features need is open (LocalSend, printers, casting to a TV), and your own rules for home networks.";
+          services = [
+            "dhcpv6-client"
+            "mdns"
+          ]
+          ++ servicesFor "home";
+          ports = featurePorts ++ portsFor "home";
+        };
+        public = base // {
+          short = "Public";
+          description = "Networks you don't trust, such as a café's or hotel's Wi-Fi: nothing on the network can reach this computer, except your own rules for public networks.";
+          services = [
+            "dhcpv6-client"
+            "mdns"
+          ]
+          ++ servicesFor "public";
+          ports = portsFor "public";
+        };
+      };
+    };
+  };
+}

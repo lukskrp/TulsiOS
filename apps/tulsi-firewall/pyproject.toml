@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tulsi-firewall"
+version = "0.1.0"
+description = "Firewall: TulsiOS's simple firewall app (firewalld, Home and Public profiles)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["PyGObject"]
+
+[project.scripts]
+tulsi-firewall = "tulsi_firewall.cli:main"
+tulsi-firewall-app = "tulsi_firewall.app:main"
+
+[tool.setuptools.packages.find]
+include = ["tulsi_firewall*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

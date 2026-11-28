@@ -98,6 +98,7 @@
             ocimum-file-history
             tulsi-wiki
             tulsi-drivers
+            tulsi-firewall
             tulsi-update-manager
             tulsi-backup
             tulsi-stick
@@ -183,6 +184,7 @@
             ocimum-nix-editor
             ocimum-themes
             tulsi-drivers
+            tulsi-firewall
             tulsi-update-manager
             tulsi-backup
             tulsi-stick
@@ -235,6 +237,8 @@
           webapps = test ./nix/tests/webapps.nix;
           # ADR 0037: right-click file actions.
           file-actions = test ./nix/tests/file-actions.nix;
+          # ADR 0048: firewalld with Home/Public profiles, the Firewall app.
+          firewall = test ./nix/tests/firewall.nix;
           # Mint parity for printers/scanners: CUPS drivers, Avahi, SANE+AirScan,
           # simple-scan on Ocimum/dwm and skanlite on SonicDE.
           printing-scanning = test ./nix/tests/printing-scanning.nix;

@@ -17,6 +17,8 @@ connection needed.
   computers, Tailscale, and LibreOffice.
 - [Media and files](media-and-files.html): what opens PDFs, pictures, music,
   video and archives, codecs, Microsoft fonts, right-click actions and web apps.
+- [Firewall](firewall.html): home and public networks, allowing an app or a port,
+  and what TulsiOS opens.
 - [Printers and scanners](printing-scanning.html): USB and network printers/scanners,
   Document Scanner, and pre-installed drivers.
 - [Updating](updating.html): releases, older versions, and home snapshots.
