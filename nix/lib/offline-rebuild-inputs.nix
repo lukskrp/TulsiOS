@@ -43,4 +43,23 @@ map inputsOf (
   ++ unitFiles c.systemd.user.units
   ++ unitFiles c.boot.initrd.systemd.units
 )
-++ [ pkgs.buildPackages.xkbvalidate ]
+++ [
+  pkgs.buildPackages.xkbvalidate
+  # stdenv's builder shell (stdenv.shell). Every rebuilt derivation runs it, but a
+  # system's runtime closure need not hold it (only bash-interactive), and building
+  # it offline would mean bootstrapping the whole toolchain from source.
+  pkgs.buildPackages.bashNonInteractive
+]
+# The nftables ruleset (the firewall, ADR 0048) is checked when built, by nft in a
+# userspace kernel (nixos/modules/services/networking/nftables.nix).
+++ lib.optionals (c.networking.nftables.enable && c.networking.nftables.checkRuleset) [
+  pkgs.buildPackages.libredirect
+  pkgs.buildPackages.lklWithFirewall.lib
+  pkgs.buildPackages.nftables
+]
+# avahi-daemon.conf names the host; it is concatenated from a generated part and
+# this one (nixos/modules/services/networking/avahi-daemon.nix), which no runtime
+# closure keeps.
+++ lib.optional c.services.avahi.enable (
+  pkgs.writeText "avahi-daemon-extra.conf" c.services.avahi.extraConfig
+)

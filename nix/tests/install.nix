@@ -40,6 +40,10 @@ let
           ];
           networking.hostName = "reference";
           tulsi.desktop.session = desktop;
+          # The installer's default (the "Media" page, ADR 0035), as in
+          # nix/lib/reference-system.nix: without it, installing has to build the
+          # codecs' packages (7-Zip needs an assembler toolchain) with no network.
+          tulsi.codecs.enable = true;
           boot.loader.systemd-boot.enable = true;
           boot.loader.efi.canTouchEfiVariables = true;
           fileSystems."/" = {
