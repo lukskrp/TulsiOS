@@ -5,16 +5,61 @@ on:
     branches: [main, stable]
   pull_request:
 
+# One runner cannot finish the whole suite before GitHub evicts it: five
+# consecutive runs died at 45-110 minutes with "hosted runner lost
+# communication" or an external "shutdown signal", always mid-build, never on
+# a failing check. So the checks run in parallel groups, each well under an
+# hour. fail-fast is off, so one group's failure can't cancel the others.
+#
+# Note: there is deliberately no `nix flake check --no-build` eval job. The
+# ISO image grafts GTK3-O system-wide (nix/modules/gtk3-o.nix) through NixOS's
+# system.replaceDependencies, which imports a built references file (IFD), so
+# evaluation-without-building can never pass on this flake. Every group below
+# evaluates before it builds, so option/type errors still fail fast in each job.
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: packages
+            kvm: false
+            maxjobs: 4
+            checks: >-
+              tulsi-tools ocimum-software-center ocimum-nix-editor
+              ocimum-themes tulsi-drivers tulsi-firewall tulsi-run
+              tulsi-update-manager tulsi-backup tulsi-stick ocimum-assistant
+              tulsi-file-tools ocimum-greeter tulsi-installer
+              calamares-tulsios-extensions photogimp gtk3-o-abi ai-agents-index
+              agent-skills-commands nix-guide local-package-eval
+          - group: vm-core
+            kvm: true
+            maxjobs: 2
+            checks: >-
+              state-packages tulsid browser-extensions mcp assistant
+              starah-setup nix-editor ocimum-themes-vm agent-skills cleanup
+              agent-gating home-snapshots editor codecs
+          - group: vm-desktop
+            kvm: true
+            maxjobs: 2
+            checks: >-
+              software-center ocimum-desktop greeter-login adopt firewall
+              updater backup usb-stick file-actions webapps live-session
+          - group: vm-install
+            kvm: true
+            maxjobs: 2
+            checks: >-
+              vm-toplevel dwm-session sonic-desktop drivers-trial
+              drivers-nvidia printing-scanning install-dwm install-ocimum
+              install-sonic install-iso-references iso-boot
     steps:
-      # The runner dies mid-check with "hosted runner lost communication" when
-      # the disk fills or the VM tests starve it; both long runs did.
+      # Long builds die when the runner disk fills.
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
       - uses: actions/checkout@v4
       - name: Enable KVM
+        if: matrix.kvm
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -23,13 +68,20 @@ jobs:
         with:
           extra_nix_config: |
             system-features = nixos-test benchmark big-parallel kvm
-            # Two NixOS VM tests at a time: each QEMU eats a couple of GB, and
-            # four at once starves the runner agent.
-            max-jobs = 2
+            # Cap parallel Nix builds: each QEMU test eats a couple of GB, and
+            # uncapped parallelism starves the runner agent (the VM groups use 2).
+            max-jobs = ${{ matrix.maxjobs }}
             # The unfree printer drivers (checks.printing-scanning) are not on
             # cache.nixos.org, and their upstream mirrors (bchemnet, canon,
             # sourceforge) serve bad bodies often enough to fail the hash check.
             # They come from the TulsiOS cache instead.
             extra-substituters = https://cache.skarptech.org/tulsi
             extra-trusted-public-keys = tulsi:kyxaHhnwTqig/QD918khKlj2eX70SRcLBdv7hl1miw0=
-      - run: nix flake check -L
+      - name: Build ${{ matrix.group }} checks
+        run: |
+          attrs=""
+          for check in ${{ matrix.checks }}; do
+            attrs="$attrs .#checks.x86_64-linux.$check"
+          done
+          # shellcheck disable=SC2086
+          nix build $attrs --print-build-logs
