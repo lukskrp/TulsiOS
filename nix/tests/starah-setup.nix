@@ -72,9 +72,16 @@
           machine.succeed(helper)
           machine.sleep(3)
           machine.screenshot("starah_setup_password")
-          machine.send_chars("foobar\n")
+          # On a slow machine (GitHub's runners) the keys can arrive before Cinnamon's
+          # dialog has the keyboard: then no password is tried, so type it again.
+          configured = "starah status | grep -q 'Configured: yes'"
+          for attempt in range(3):
+              machine.send_chars("foobar\n")
+              if machine.execute(f"timeout 20 sh -c \"until {configured}; do sleep 1; done\"")[0] == 0:
+                  break
+              machine.log(f"no password tried yet (attempt {attempt + 1}), typing it again")
           try:
-              machine.wait_until_succeeds("starah status | grep -q 'Configured: yes'", timeout=60)
+              machine.wait_until_succeeds(configured, timeout=30)
           except Exception:
               machine.log(machine.execute(
                   "journalctl -b --no-pager | grep -iE 'polkit|starah|authenticat|pam_unix' | tail -40"
