@@ -256,6 +256,8 @@
           firewall = test ./nix/tests/firewall.nix;
           # ADR 0043: Night Light with each display's brightness and gamma; screenshots unaffected.
           night-light = test ./nix/tests/night-light.nix;
+          # ADR 0050: Bluetooth and sound on dwm and Ocimum, with the install defaults.
+          bluetooth-audio = test ./nix/tests/bluetooth-audio.nix;
           # Mint parity for printers/scanners: CUPS drivers, Avahi, SANE+AirScan,
           # simple-scan on Ocimum/dwm and skanlite on SonicDE.
           printing-scanning = test ./nix/tests/printing-scanning.nix;

@@ -47,7 +47,7 @@ jobs:
             checks: >-
               software-center ocimum-desktop greeter-login adopt firewall
               updater backup usb-stick file-actions webapps live-session
-              night-light ocimum-spices
+              night-light ocimum-spices bluetooth-audio
           - group: vm-install
             kvm: true
             maxjobs: 2

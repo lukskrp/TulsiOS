@@ -23,6 +23,7 @@
     ./cache.nix
     ./adopt.nix
     ./kernel.nix
+    ./bluetooth-sound.nix
     ./branding.nix
     ./cleanup.nix
     ./agent-gating.nix

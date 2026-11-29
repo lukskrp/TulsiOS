@@ -33,13 +33,8 @@
 
   networking.networkmanager.enable = lib.mkDefault true;
 
-  services.pipewire = {
-    enable = lib.mkDefault true;
-    alsa.enable = lib.mkDefault true;
-    pulse.enable = lib.mkDefault true;
-  };
-  security.rtkit.enable = lib.mkDefault true;
+  # Bluetooth and sound (BlueZ, PipeWire with WirePlumber; ADR 0050).
+  tulsi.bluetoothSound.enable = lib.mkDefault true;
 
   services.printing.enable = lib.mkDefault true;
-  hardware.bluetooth.enable = lib.mkDefault true;
 }

@@ -25,6 +25,8 @@ connection needed.
   display's brightness and gamma.
 - [Firewall](firewall.html): home and public networks, allowing an app or a port,
   and what TulsiOS opens.
+- [Bluetooth and sound](bluetooth-and-sound.html): pairing headsets, mice and
+  keyboards, choosing where sound plays, and a headset's microphone.
 - [Printers and scanners](printing-scanning.html): USB and network printers/scanners,
   Document Scanner, and pre-installed drivers.
 - [Updating](updating.html): releases, older versions, and home snapshots.

@@ -3,7 +3,10 @@
  *   Super+A          the Assistant
  *   Super+S          the Software Center
  *   Super+Shift+L    lock the screen (slock)
+ *   the keyboard's volume, mute and microphone-mute keys (PipeWire's wpctl)
  * See LICENSE file in dwm for copyright and license details. */
+
+#include <X11/XF86keysym.h>
 
 /* appearance */
 static const unsigned int borderpx  = 2;        /* border pixel of windows */
@@ -86,6 +89,11 @@ static const char *assistantcmd[] = { "ocimum-assistant", NULL };
 static const char *softwarecmd[]  = { "ocimum-software-center", NULL };
 static const char *aiagentscmd[]  = { "ocimum-software-center", "--page", "ai", NULL };
 static const char *lockcmd[]      = { "slock", NULL };
+/* Volume keys: 5% steps, never above 100% (ADR 0050). */
+static const char *volupcmd[]     = { "wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+", NULL };
+static const char *voldowncmd[]   = { "wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-", NULL };
+static const char *mutecmd[]      = { "wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle", NULL };
+static const char *micmutecmd[]   = { "wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle", NULL };
 
 static const Key keys[] = {
 	/* modifier                     key        function        argument */
@@ -95,6 +103,10 @@ static const Key keys[] = {
 	{ MODKEY,                       XK_s,      spawn,          {.v = softwarecmd } },
 	{ MODKEY|ShiftMask,             XK_a,      spawn,          {.v = aiagentscmd } }, /* AI Agents (ADR 0023) */
 	{ MODKEY|ShiftMask,             XK_l,      spawn,          {.v = lockcmd } },
+	{ 0,                XF86XK_AudioRaiseVolume, spawn,        {.v = volupcmd } },
+	{ 0,                XF86XK_AudioLowerVolume, spawn,        {.v = voldowncmd } },
+	{ 0,                XF86XK_AudioMute,        spawn,        {.v = mutecmd } },
+	{ 0,                XF86XK_AudioMicMute,     spawn,        {.v = micmutecmd } },
 	{ MODKEY,                       XK_b,      togglebar,      {0} },
 	{ MODKEY,                       XK_j,      focusstack,     {.i = +1 } },
 	{ MODKEY,                       XK_k,      focusstack,     {.i = -1 } },

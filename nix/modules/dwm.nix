@@ -87,6 +87,8 @@ in
       # st with its colours from X resources (a theme's terminal colours).
       (pkgs.st.override { patches = [ ../../data/dwm/st-colours-xrdb-0.9.3.diff ]; })
       pkgs.slstatus
+      # The sound mixer (outputs, inputs, each app's volume, a headset's profile).
+      pkgs.pavucontrol
       pkgs.mint-themes
       pkgs.mint-y-icons
       pkgs.adwaita-icon-theme
@@ -99,6 +101,23 @@ in
     programs.nm-applet = lib.mkIf config.networking.networkmanager.enable {
       enable = true;
       indicator = false;
+    };
+
+    # Bluetooth and sound, as on Ocimum (ADR 0050): Blueman (GTK 3, what Cinnamon
+    # uses; its applet starts through XDG autostart and sits in the tray) and a
+    # volume icon whose menu opens pavucontrol, the mixer. Volume keys: config.h.
+    services.blueman.enable = lib.mkIf config.hardware.bluetooth.enable true;
+    systemd.user.services.tulsi-volume-tray = lib.mkIf config.services.pipewire.pulse.enable {
+      description = "volume icon in the dwm tray";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      # pasystray opens the mixer by name.
+      path = [ pkgs.pavucontrol ];
+      serviceConfig = {
+        ExecStart = "${pkgs.pasystray}/bin/pasystray --notify=none";
+        Restart = "on-failure";
+      };
     };
 
     # Password prompts for the Software Center, tulsi-adopt and others.
