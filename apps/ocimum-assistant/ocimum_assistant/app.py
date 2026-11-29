@@ -62,6 +62,12 @@ def _explain(path: str) -> int:
         dialog.format_secondary_text(str(e))
         dialog.run()
         return 1
+    return _ask(question)
+
+
+def _ask(question: str) -> int:
+    """--ask TEXT: ask a question other apps prepared (Ocimum's Applets page, ADR
+    0042), in the running Assistant if there is one."""
     app = Application()
     app.register(None)
     app.activate_action("ask", GLib.Variant("s", question))
@@ -79,4 +85,6 @@ def main() -> int:
     GLib.set_prgname(APP_ID)
     if len(sys.argv) == 3 and sys.argv[1] == "--explain":
         return _explain(sys.argv[2])
+    if len(sys.argv) == 3 and sys.argv[1] == "--ask" and sys.argv[2].strip():
+        return _ask(sys.argv[2])
     return Application().run(sys.argv)

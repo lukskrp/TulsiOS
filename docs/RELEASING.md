@@ -43,6 +43,14 @@ offered to every installed machine as an upgrade. So `stable` only moves here.
 
        nix build .#extras-cache
        attic push --ignore-upstream-cache-filter tulsi ./result
+   Then prove the cache holds every installer extra and refresh the Extra
+   software page's download sizes (ADR 0047), from the same checkout:
+
+        python3 apps/tulsi-installer/update_extras_sizes.py
+
+   It exits 0 when every extra is in the cache and rewrites the
+   `(download: about …)` markers in `packagechooser-extras.conf`. Exit 2 lists
+   what is missing: push it and rerun. Commit the page before tagging.
 6. **GitHub Release** for the tag: the ISO, its `.sha256`, and release notes (what
    changed, known limits). The ISO is about 4 GB, built locally, not in CI.
 

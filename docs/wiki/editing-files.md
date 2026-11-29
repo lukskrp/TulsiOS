@@ -4,6 +4,12 @@ TulsiOS's text editor for terminals is **Fresh**. When a program opens an editor
 you, it is Fresh: `git commit`, `crontab -e` and `sudoedit`.
 You can also open it from the app menu, or type `fresh FILE` in a terminal.
 
+TulsiOS's Fresh is **fresh-o**, its own version of the Fresh editor
+([github.com/lukskrp/fresh-o](https://github.com/lukskrp/fresh-o)). It works the
+same, and the command is still `fresh`. Report problems with it there, not to
+Fresh's own project. It doesn't check Fresh's site for updates or send it usage
+data: it updates with TulsiOS.
+
 Fresh works like a desktop app:
 
 | Keys | What they do |

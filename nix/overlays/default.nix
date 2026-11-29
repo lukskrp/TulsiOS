@@ -22,14 +22,22 @@ final: prev: {
   ocimum-greeter = final.callPackage ../packages/ocimum-greeter.nix { };
   tulsi-installer = final.callPackage ../packages/tulsi-installer.nix { };
   calamares-tulsios-extensions = final.callPackage ../packages/calamares-tulsios-extensions.nix { };
+  # Chromecast pulls the stream from an HTTP server on a random port upstream;
+  # TulsiOS pins it to TCP 7237 so tulsi.networkDisplays can open it (ADR 0045).
+  gnome-network-displays = prev.gnome-network-displays.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../packages/gnome-network-displays-chromecast-port.patch ];
+  });
   # PhotoGIMP (Diolinux): GIMP's config set to look and feel like Photoshop.
   photogimp = final.callPackage ../packages/photogimp.nix { };
   # A single GIMP everywhere (Featured page and the installer's extra): the
   # wrapper seeds PhotoGIMP into the person's GIMP config on first launch, then
   # leaves their layout alone (ADR 0046).
+  # A shell wrapper around GIMP's own: GIMP's is a C wrapper (makeBinaryWrapper),
+  # which has no --run.
   gimp = prev.gimp.overrideAttrs (old: {
+    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.makeShellWrapper ];
     postFixup = (old.postFixup or "") + ''
-      wrapProgram $out/bin/gimp --run "${final.photogimp}/share/photogimp/seed-photogimp"
+      wrapProgramShell $out/bin/gimp --run "${final.photogimp}/share/photogimp/seed-photogimp"
     '';
   });
 }

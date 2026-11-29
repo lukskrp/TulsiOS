@@ -80,6 +80,6 @@ def test_extra_software_ticked_in_the_installer():
     assert choices_from_globalstorage(gs(packagechooser_media="codecs"), KBD, "26.05").codecs
     assert not choices_from_globalstorage(gs(packagechooser_media="free"), KBD, "26.05").codecs
     # Several at once (the page is optionalmultiple).
-    c = choices_from_globalstorage(gs(packagechooser_extras="libreoffice,bottles,lutris"), KBD, "26.05")
-    assert c.extras == ["libreoffice", "bottles", "lutris"]
+    c = choices_from_globalstorage(gs(packagechooser_extras="libreoffice,bottles,lutris,vlc,xournal,solitaire"), KBD, "26.05")
+    assert c.extras == ["libreoffice", "bottles", "lutris", "vlc", "xournal", "solitaire"]
     render.validate(c)

@@ -41,6 +41,8 @@ let
         "keyboard"
         "favorites"
         "network"
+        # Night Light, warmth, schedule, each display's brightness and gamma (ADR 0043).
+        "nightlight"
         "sound"
         "power"
         "calendar"

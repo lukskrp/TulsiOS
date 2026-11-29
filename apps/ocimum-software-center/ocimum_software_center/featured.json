@@ -28,6 +28,13 @@
         {"attr": "krita", "name": "Krita", "blurb": "Digital painting and drawing."},
         {"attr": "obs-studio", "name": "OBS Studio", "blurb": "Records and streams your screen and camera."}
       ]
+    },
+    {
+      "title": "Connectivity",
+      "intro": "Reach other devices from this computer.",
+      "apps": [
+        {"attr": "gnome-network-displays", "name": "Network Displays", "blurb": "Shows this screen on a TV over Miracast or Chromecast."}
+      ]
     }
   ]
 }

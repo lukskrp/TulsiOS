@@ -9,6 +9,9 @@
 # - Ocimum: xreader, xviewer, pix (camera RAW), Celluloid, File Roller (Cinnamon's).
 # - SonicDE: Okular, Gwenview, Elisa (music), Ark, and Celluloid for video.
 # - dwm: zathura, xviewer, mpv, xarchiver.
+#
+# Every desktop also gets Lunduke Paint (ADR 0041), and VLC when it was ticked in
+# the installer: then it plays all music and video (tulsi.defaultApps.vlc).
 {
   config,
   lib,
@@ -82,9 +85,33 @@ let
 
   sonic = config.sonic.desktop.enable;
   kde = pkgs.kdePackages;
+  cfg = config.tulsi.defaultApps;
+  anyDesktop = config.ocimum.desktop.enable || sonic || config.tulsi.dwm.enable;
 in
 {
+  options.tulsi.defaultApps = {
+    paint.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = anyDesktop;
+      defaultText = lib.literalMD "on with any TulsiOS desktop";
+      description = "Lunduke Paint, the paint program (ADR 0041).";
+    };
+    vlc.enable = lib.mkEnableOption ''
+      VLC, as the player for all music and video (the installer's "Extra software"
+      page turns this on when VLC is ticked)'';
+  };
+
   config = lib.mkMerge [
+    (lib.mkIf cfg.paint.enable {
+      environment.systemPackages = [ pkgs.lunduke-paint ];
+    })
+
+    # Above each desktop's mkDefault, below a person's own choice.
+    (lib.mkIf cfg.vlc.enable {
+      environment.systemPackages = [ pkgs.vlc ];
+      xdg.mime.defaultApplications = lib.genAttrs (audio ++ video) (_: lib.mkOverride 900 "vlc.desktop");
+    })
+
     (lib.mkIf config.ocimum.desktop.enable {
       xdg.mime.defaultApplications = assign [
         { types = pdf; app = "xreader.desktop"; }

@@ -16,9 +16,13 @@ connection needed.
 - [Windows programs](windows-programs.html): Bottles for Windows programs, Lutris
   and Steam for games, and why they run as you.
 - [Sharing files and networks](sharing.html): LocalSend between your phone and
-  computers, Tailscale, and LibreOffice.
+  computers, Tailscale, LibreOffice, and showing the screen on a TV.
 - [Media and files](media-and-files.html): what opens PDFs, pictures, music,
-  video and archives, codecs, Microsoft fonts, right-click actions and web apps.
+  video and archives, codecs, VLC, the paint app, handwritten notes, Microsoft fonts, right-click
+  actions and web apps.
+- [Applets, desklets and extensions](applets.html): adding Cinnamon Spices to
+  Ocimum Desktop's panel and desktop, what works, and Night Light with each
+  display's brightness and gamma.
 - [Firewall](firewall.html): home and public networks, allowing an app or a port,
   and what TulsiOS opens.
 - [Printers and scanners](printing-scanning.html): USB and network printers/scanners,

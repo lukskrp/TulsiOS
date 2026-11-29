@@ -18,7 +18,9 @@ let
   cfg = config.tulsi.installer;
 
   calamares = pkgs.calamares-nixos.override {
-    calamares-nixos-extensions = pkgs.callPackage ../packages/calamares-tulsios-extensions.nix { };
+    calamares-nixos-extensions = pkgs.callPackage ../packages/calamares-tulsios-extensions.nix {
+      extrasClosures = cfg.extrasClosures;
+    };
   };
   autostart = pkgs.makeAutostartItem {
     name = "calamares";
@@ -83,6 +85,19 @@ in
       description = ''
         Toplevels of reference TulsiOS installs (e.g. one per desktop). Their closures
         are kept in this system's store, so installing needs no network.
+      '';
+    };
+
+    extrasClosures = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      defaultText = lib.literalMD "per-extra closure manifests (nix/lib/extras-closures.nix)";
+      description = ''
+        One <extra>.txt per extra on the installer's "Extra software" page, each
+        listing every store path installing it downloads. The Calamares online
+        check ships them and verifies the TulsiOS cache holds a ticked extra
+        before anything is written to the disk (ADR 0047). The TulsiOS flake
+        sets this; plain package builds leave it empty.
       '';
     };
 

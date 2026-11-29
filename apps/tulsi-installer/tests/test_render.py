@@ -250,6 +250,16 @@ def test_codecs_and_microsoft_fonts_are_settings(tmp_path):
     assert json.loads(render.initial_state(initial, ["lutris"]))["packages"] == ["firefox", "lutris-free"]
 
 
+def test_vlc_is_a_setting_that_makes_it_the_player(tmp_path):
+    text = render.configuration_nix(choices(codecs=False, extras=["vlc"]))
+    assert "tulsi.defaultApps.vlc.enable = true;" in text
+    assert "allowUnfree" not in text  # VLC is free software
+    nix_parses(text, tmp_path)
+    assert "defaultApps" not in render.configuration_nix(choices())
+    initial = '{"version": 1, "packages": ["firefox"]}'
+    assert json.loads(render.initial_state(initial, ["vlc"]))["packages"] == ["firefox"]
+
+
 def test_extras_are_known_and_go_into_the_initial_state():
     with pytest.raises(InvalidChoice):
         render.validate(choices(extras=["steam"]))
@@ -261,6 +271,12 @@ def test_extras_are_known_and_go_into_the_initial_state():
     # GIMP is a package (gimp) in the initial state, with PhotoGIMP baked in.
     render.validate(choices(extras=["gimp"]))
     assert json.loads(render.initial_state(initial, ["gimp"]))["packages"] == ["firefox", "gimp"]
+    # Xournal++ is a package too (its attribute is xournalpp).
+    render.validate(choices(extras=["xournal"]))
+    assert json.loads(render.initial_state(initial, ["xournal"]))["packages"] == ["firefox", "xournalpp"]
+    # Solitaire, the one game, is AisleRiot.
+    render.validate(choices(extras=["solitaire"]))
+    assert json.loads(render.initial_state(initial, ["solitaire"]))["packages"] == ["firefox", "aisleriot"]
     # Nothing ticked: the initial state as it is; ticked twice: once.
     assert json.loads(render.initial_state(initial, []))["packages"] == ["firefox"]
     assert json.loads(render.initial_state(initial, ["libreoffice", "libreoffice"]))["packages"] == [

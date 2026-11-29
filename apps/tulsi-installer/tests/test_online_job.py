@@ -97,3 +97,71 @@ def test_gimp_needs_the_cache_too(cache):
 def test_sonic_and_libreoffice_are_named_together():
     title, _message = load_job("sonic", UNREACHABLE, extras=["libreoffice"]).run()
     assert "SonicDE" in title and "LibreOffice" in title
+
+
+def narinfo_handler(served):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/nix-cache-info":
+                body = b"StoreDir: /nix/store\n"
+            elif self.path.endswith(".narinfo") and self.path[1:-8] in served:
+                body = "FileSize: 1\nNarSize: 2\n".encode()
+            else:
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    return Handler
+
+
+@pytest.fixture
+def narinfo_cache(tmp_path):
+    served = set()
+    server = http.server.HTTPServer(("127.0.0.1", 0), narinfo_handler(served))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/nix-cache-info", served, tmp_path
+    server.shutdown()
+
+
+def manifest(tmp_path, extra, *paths):
+    (tmp_path / "{}.txt".format(extra)).write_text("\n".join(paths) + "\n")
+    return str(tmp_path)
+
+
+def run_with_closures(desktop, url, extras, closures):
+    import os
+
+    os.environ["TULSIOS_EXTRA_CLOSURES"] = closures
+    try:
+        return load_job(desktop, url, extras=extras).run()
+    finally:
+        os.environ.pop("TULSIOS_EXTRA_CLOSURES", None)
+
+
+def test_ticked_extra_present_in_cache_passes(narinfo_cache):
+    url, served, tmp_path = narinfo_cache
+    served.update({"abc123", "def456"})
+    closures = manifest(tmp_path, "xournal",
+                         "/nix/store/abc123-xournalpp-1.3.8",
+                         "/nix/store/def456-lib-1.0")
+    assert run_with_closures("ocimum", url, "xournal", closures) is None
+
+
+def test_ticked_extra_missing_from_cache_names_it(narinfo_cache):
+    url, _served, tmp_path = narinfo_cache
+    closures = manifest(tmp_path, "gimp", "/nix/store/aaa111-gimp-3.2.8")
+    title, message = run_with_closures("ocimum", url, "gimp", closures)
+    assert "GIMP" in title and "not in the package cache yet" in title
+    assert "aaa111" in message and "Nothing has been written" in message
+
+
+def test_without_manifests_only_the_cache_is_checked(narinfo_cache):
+    url, _served, _tmp = narinfo_cache
+    # No TULSIOS_EXTRA_CLOSURES: the ticked extra passes on the ping alone.
+    assert load_job("ocimum", url, extras="gimp").run() is None

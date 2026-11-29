@@ -72,6 +72,11 @@
                 nixpkgs.outPath
                 starah.outPath
               ];
+          # What each installer extra downloads (per-extra manifests for the
+          # online check, ADR 0047). Pure evaluation: no builds, no network.
+          tulsi.installer.extrasClosures = lib.mkDefault (
+            pkgs.callPackage ./nix/lib/extras-closures.nix { inherit self; }
+          );
           # The pinned nixpkgs, for tulsi-mcp's packaging tools (agent-built local packages).
           environment.etc."tulsi/nixpkgs".source = nixpkgs.outPath;
           tulsi.daemon.packageIndex = lib.mkDefault (
@@ -239,8 +244,18 @@
           webapps = test ./nix/tests/webapps.nix;
           # ADR 0037: right-click file actions.
           file-actions = test ./nix/tests/file-actions.nix;
+          # ADR 0041: Lunduke Paint by default; VLC, when ticked, plays everything.
+          # ADR 0046: GIMP starts with PhotoGIMP (Photoshop's layout and shortcuts).
+          default-apps = test ./nix/tests/default-apps.nix;
+          # ADR 0045: Network Displays casts to TVs (Miracast/Chromecast); the
+          # firewall and Wi-Fi are ready once it is installed.
+          network-displays = test ./nix/tests/network-displays.nix;
+          # ADR 0042: applets downloaded from Cinnamon Spices run on Ocimum.
+          ocimum-spices = test ./nix/tests/ocimum-spices.nix;
           # ADR 0048: firewalld with Home/Public profiles, the Firewall app.
           firewall = test ./nix/tests/firewall.nix;
+          # ADR 0043: Night Light with each display's brightness and gamma; screenshots unaffected.
+          night-light = test ./nix/tests/night-light.nix;
           # Mint parity for printers/scanners: CUPS drivers, Avahi, SANE+AirScan,
           # simple-scan on Ocimum/dwm and skanlite on SonicDE.
           printing-scanning = test ./nix/tests/printing-scanning.nix;

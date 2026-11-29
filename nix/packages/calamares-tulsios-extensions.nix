@@ -11,6 +11,10 @@
   python3,
   librsvg,
   version ? lib.fileContents ../../VERSION,
+  # Per-extra closure manifests (nix/lib/extras-closures.nix): <id>.txt files the
+  # online check uses to verify the cache holds a ticked extra (ADR 0047).
+  # Null when built as a plain package; the installer module passes them.
+  extrasClosures ? null,
 }:
 
 let
@@ -44,6 +48,10 @@ stdenvNoCC.mkDerivation {
 
     cp -r modules/tulsios modules/tulsios-online $out/lib/calamares/modules/
     python3 -m py_compile modules/tulsios/main.py modules/tulsios-online/main.py
+    ${lib.optionalString (extrasClosures != null) ''
+      mkdir -p $out/share/tulsios/extra-closures
+      cp ${extrasClosures}/*.txt $out/share/tulsios/extra-closures/
+    ''}
 
     cp -r branding/tulsios $out/share/calamares/branding/
     chmod -R u+w $out/share/calamares/branding

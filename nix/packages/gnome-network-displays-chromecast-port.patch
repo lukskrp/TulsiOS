@@ -1,0 +1,16 @@
+--- a/src/cc/cc-http-server.c
++++ b/src/cc/cc-http-server.c
+@@ -148,7 +148,11 @@
+   self->server = soup_server_new ("server-header",
+                                   "simple-httpd ",
+                                   NULL);
+ 
+-  success = soup_server_listen_all (self->server, 0, 0, error);
++  /* TulsiOS: pin Chromecast's HTTP stream to a fixed port (ADR 0045). Upstream
++   * listens on port 0 (a random free port), which a firewall can't open in
++   * advance. NixOS has no firewalld, so tulsi.networkDisplays opens 7237.
++   */
++  success = soup_server_listen_all (self->server, 7237, 0, error);
+   if (!success)
+     {
+       g_set_error (error,

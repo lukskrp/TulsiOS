@@ -19,6 +19,21 @@ association**).
 Want a music library with albums, playlists and podcasts? Install **Rhythmbox** from
 the Software Center (it is on the Featured page).
 
+## VLC
+
+If you ticked **VLC** on the installer's **Extra software** page, VLC plays all your
+music and videos instead of the players above. VLC carries its own codecs, so it
+plays MP3, H.264 and the other common formats even with "Patent-free formats only".
+To add it later, with the same defaults, use `tulsi config`:
+
+```nix
+tulsi.defaultApps.vlc.enable = true;
+```
+
+`false` takes it away again and brings the usual players back. (VLC installed from
+the Software Center is just an app: it shows in **Open With** but changes no
+defaults.)
+
 ## Paint
 
 Every desktop comes with **Lunduke Paint** for drawing and touching up pictures:
@@ -34,6 +49,20 @@ For bigger photo work, GIMP and Krita are on the Software Center's Featured page
 GIMP comes with Photoshop's layout and shortcuts already set up (move tool first,
 Ctrl+J duplicates a layer); to add it during installation, tick it on the
 installer's **Extra software** page.
+
+## Handwritten notes
+
+Tick **Xournal++** on the installer's **Extra software** page for handwritten
+notes, sketches and PDF annotation with a pen or a finger: layers, shapes, LaTeX
+and lined or squared paper. Or install it later from the Software Center; either
+way it is an ordinary package you can remove again.
+
+## Solitaire
+
+TulsiOS offers one game: tick **Solitaire (AisleRiot)** on the installer's **Extra
+software** page for over 80 patience card games, from Klondike and FreeCell to
+Spider. It's in the menu under Games, on every desktop. More games are in the
+Software Center.
 
 ## Codecs
 

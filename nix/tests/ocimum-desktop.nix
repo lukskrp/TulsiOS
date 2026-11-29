@@ -97,7 +97,7 @@
         assert uri.endswith("/share/backgrounds/ocimum/tulsios-leaf.png'"), uri
         machine.succeed(f"test -f {uri.strip(chr(39)).removeprefix('file://')}")
         applets = default("org.cinnamon", "enabled-applets")
-        for uuid in ["menu", "show-desktop", "panel-launchers", "grouped-window-list", "trash", "calendar"]:
+        for uuid in ["menu", "show-desktop", "panel-launchers", "grouped-window-list", "trash", "calendar", "nightlight"]:
             assert f":{uuid}@cinnamon.org'" in applets, (uuid, applets)
         launchers = default("org.cinnamon", "panel-launchers")
         assert launchers == "['nemo.desktop', 'brave-origin.desktop', 'org.gnome.Terminal.desktop']", launchers

@@ -78,5 +78,13 @@
         width = int.from_bytes(bytes(map(int, size[0:4])), "big")
         assert width == 512, size
         machine.fail(f"grep -q 'data:image' {branding}/logo.svg")
+
+    with subtest("the online check ships a closure manifest per installer extra"):
+        closures = machine.succeed(
+            "ls -d /nix/store/*-calamares-tulsios-extensions-*/share/tulsios/extra-closures | head -1"
+        ).strip()
+        for extra in ["libreoffice", "bottles", "lutris", "msfonts", "gimp"]:
+            machine.succeed(f"test -s {closures}/{extra}.txt")
+            machine.succeed(f"head -1 {closures}/{extra}.txt | grep -q '^/nix/store/'")
   '';
 }

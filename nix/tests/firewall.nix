@@ -87,6 +87,7 @@
         assert "8080/tcp" in home, home  # the person's rule, home only
         assert "8080/tcp" not in public and "53317/tcp" not in public, public
         assert "ssh" in machine.succeed("firewall-cmd --zone=public --list-services").split()
+        assert "7236/tcp" in machine.succeed("firewall-cmd --zone=P2P-WiFi-Display --list-ports").split()
 
     with subtest("not chosen: public; marked home: reachable; marked public: not"):
         machine.succeed("cd /tmp && (python3 -m http.server 8080 >/tmp/http.log 2>&1 &)")

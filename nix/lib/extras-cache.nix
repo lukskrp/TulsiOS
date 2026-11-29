@@ -21,8 +21,16 @@ let
     installed.bottles
     # Without its bundled Steam, which is unfree (tulsi-installer PACKAGE_EXTRAS).
     installed.lutris-free
+    # Ticked, it is a setting (tulsi.defaultApps.vlc, ADR 0041), not a package.
+    installed.vlc
+    # Xournal++ for handwritten notes and PDF annotation (a package, removable
+    # later from the Software Center).
+    installed.xournalpp
     # GIMP with PhotoGIMP (Photoshop's layout and shortcuts, ADR 0046).
     installed.gimp
+    # Solitaire (AisleRiot), the one game. tulsipkgs changed it (no gcc in its
+    # closure), so only the TulsiOS cache has this build.
+    installed.aisleriot
     # Microsoft's fonts (ADR 0035): unfree, so nobody else's cache has them, and
     # their download site is slow and flaky.
     unfree.corefonts

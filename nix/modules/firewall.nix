@@ -2,7 +2,7 @@
 #
 # - The firewall is firewalld (NixOS's `networking.firewall.backend = "firewalld"`),
 #   so everything TulsiOS opens with `networking.firewall.allowed*` (LocalSend,
-#   printers and scanners, …) still applies, and NetworkManager
+#   printers and scanners, Network Displays, …) still applies, and NetworkManager
 #   puts each network in a zone.
 # - Two zones are the profiles people choose per network in the Firewall app:
 #   * home: what TulsiOS's features need, plus the person's own rules for home;
@@ -169,6 +169,25 @@ in
           ]
           ++ servicesFor "public";
           ports = portsFor "public";
+        };
+        # GNOME Network Displays puts its Wi-Fi Direct link to a TV here (it creates
+        # the same zone itself when it can; declared so it's there from the start).
+        P2P-WiFi-Display = {
+          target = "%%REJECT%%";
+          short = "GNOME Network Displays WiFi-Display";
+          description = "For GNOME Network Displays' Wi-Fi Direct (Miracast) connections to TVs.";
+          services = [
+            "dhcp"
+            "dns"
+          ];
+          ports = [
+            (portOf "tcp" 7236)
+            (portOf "tcp" 7237)
+          ];
+          protocols = [
+            "icmp"
+            "ipv6-icmp"
+          ];
         };
       };
     };

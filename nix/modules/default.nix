@@ -13,6 +13,7 @@
     ./agent-skills.nix
     ./assistant.nix
     ./ocimum-desktop.nix
+    ./ocimum-spices.nix
     ./sonic-desktop.nix
     ./ocimum-greeter.nix
     ./desktop.nix
@@ -36,6 +37,7 @@
     ./codecs.nix
     ./default-apps.nix
     ./file-actions.nix
+    ./network-displays.nix
     ./firewall.nix
   ];
 }

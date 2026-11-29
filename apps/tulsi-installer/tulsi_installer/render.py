@@ -19,11 +19,11 @@ DESKTOPS = ("ocimum", "sonic", "dwm")
 # Software the person can tick on the installer's "Extra software" page; each is a
 # package downloaded during the installation and kept in tulsi/state.json, so the
 # Software Center can remove it later.
-EXTRAS = ("libreoffice", "bottles", "lutris", "msfonts", "gimp")
+EXTRAS = ("libreoffice", "bottles", "lutris", "vlc", "msfonts", "xournal", "gimp", "solitaire")
 # The extras that are packages (state.json); the others are settings in
-# configuration.nix (ADR 0035).
+# configuration.nix (ADR 0035, 0041).
 # Each as its package: Lutris without its bundled Steam, which is unfree.
-PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": "lutris-free", "gimp": "gimp"}
+PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": "lutris-free", "xournal": "xournalpp", "gimp": "gimp", "solitaire": "aisleriot"}
 BOOT_KINDS = ("uefi", "bios", "none")
 HOST_MODULE = "nix/hosts/desktop"
 DEFAULT_GROUPS = ("networkmanager", "wheel", "lp", "scanner")
@@ -297,6 +297,11 @@ def configuration_nix(c: Choices) -> str:
         media += [
             "  # MP3, AAC, H.264 and other common formats for every app, DVDs, RAR and 7z.",
             "  tulsi.codecs.enable = true;",
+        ]
+    if "vlc" in c.extras:
+        media += [
+            "  # VLC, the player for all music and video (ADR 0041).",
+            "  tulsi.defaultApps.vlc.enable = true;",
         ]
     if "msfonts" in c.extras:
         media += [

@@ -1,6 +1,7 @@
-# tulsi.editor: Fresh is the editor in terminals (ADR 0031).
+# tulsi.editor: fresh-o is the editor in terminals (ADR 0031, 0044).
 #
-# Fresh (getfresh.dev) is a terminal editor with ordinary keys (Ctrl+S saves,
+# fresh-o is TulsiOS's hard fork of Fresh (getfresh.dev), at github.com/lukskrp/fresh-o;
+# its command is still `fresh`. A terminal editor with ordinary keys (Ctrl+S saves,
 # Ctrl+Q quits, Ctrl+P opens files and commands), a mouse and menus. It is
 # EDITOR and VISUAL for everyone, so git, crontab -e, `starah rules edit` and
 # `sudoedit` open it; nano is not installed. To change a system file, use
@@ -22,9 +23,10 @@ in
     enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Fresh as the terminal editor (EDITOR, VISUAL), instead of nano.";
+      description = "fresh-o (the `fresh` command) as the terminal editor (EDITOR, VISUAL), instead of nano.";
     };
-    package = lib.mkPackageOption pkgs "fresh-editor" { };
+    # fresh-o, not nixpkgs' fresh-editor (upstream Fresh): ADR 0044.
+    package = lib.mkPackageOption pkgs "fresh-o" { };
   };
 
   config = lib.mkIf cfg.enable {

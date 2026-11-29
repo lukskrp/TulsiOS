@@ -10,7 +10,8 @@ Status: accepted (2026-11-28).
 - A café's Wi-Fi and the home network were treated alike. Every port TulsiOS's
   features open (LocalSend, printers, casting) was open on both.
 - Apps written for Fedora expect **firewalld** and its D-Bus interface, including
-  NetworkManager's per-connection zones. Without it, they assume there's no firewall.
+  GNOME Network Displays (ADR 0045) and NetworkManager's per-connection zones.
+  Without it, they assume there's no firewall.
 
 The candidates for a firewall GUI:
 
@@ -39,6 +40,8 @@ The candidates for a firewall GUI:
     Closing the prompt leaves the network public, and it isn't asked about again.
     This replaced an earlier "home by default", which left a café's Wi-Fi as open as
     home until someone marked it.
+  - Network Displays' `P2P-WiFi-Display` zone is declared too, so it's there before
+    it's first used.
 - **The Firewall app** (`apps/tulsi-firewall`, `tulsi-firewall-app`) and
   **`tulsi-firewall`** (the same changes from a terminal, for agents). Following the
   Drivers app (ADR 0029):

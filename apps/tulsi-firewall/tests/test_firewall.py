@@ -104,11 +104,7 @@ def test_unclassified_networks_are_public_and_asked_once():
 
 
 def test_prompt_asks_only_about_unset_networks_not_asked_before():
-    gi = pytest.importorskip("gi")
-    try:
-        gi.require_version("Gtk", "3.0")
-    except ValueError:
-        pytest.skip("GTK typelib not available")
+    pytest.importorskip("gi")
     from tulsi_firewall import prompt, system
 
     nets = [

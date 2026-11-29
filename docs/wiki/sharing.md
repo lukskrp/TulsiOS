@@ -38,3 +38,21 @@ The installer can download **LibreOffice** while it installs TulsiOS: tick it on
 LibreOffice is free, made by The Document Foundation and thousands of volunteers. If
 you use it, consider supporting them: <https://www.libreoffice.org/donate/>. The
 Software Center links that page next to LibreOffice too.
+
+## On the TV: Network Displays
+
+Install **Network Displays** from the Software Center (on its Featured page, under
+Connectivity) to show this screen on a TV, over Miracast or Chromecast.
+
+1. Put the TV ready to receive: its screen-sharing / screen-mirroring input.
+2. Open Network Displays and pick the TV. The TV connects back to this computer,
+   so keep it on the same home Wi-Fi (Chromecast) or nearby (Miracast).
+
+TulsiOS opens what casting needs once the app is installed: the firewall ports
+(7236, 7237), Wi-Fi through `wpa_supplicant`, and discovery over the local
+network. Removing the app closes the ports again.
+
+Casting over Wi-Fi (Chromecast, or a TV on the same network) works on networks
+you marked **Home** in the [Firewall](firewall.html); on a **Public** one the TV
+can't connect back. Miracast's direct Wi-Fi link to the TV has its own firewall
+zone and works either way.

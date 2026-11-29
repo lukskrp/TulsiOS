@@ -27,6 +27,8 @@ REASONS = {
     "5353/udp": "Finding printers and devices (mDNS)",
     "6566/tcp": "Scanners (SANE)",
     "8612/udp": "Scanners (SANE)",
+    "7236/tcp": "Network Displays (Miracast)",
+    "7237/tcp": "Network Displays (Chromecast)",
 }
 
 
