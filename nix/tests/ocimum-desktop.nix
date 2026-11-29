@@ -157,7 +157,13 @@
     with subtest("LocalSend comes with the desktop, and other devices can find it"):
         machine.succeed("command -v localsend_app")
         machine.succeed("test -n \"$(ls /run/current-system/sw/share/applications | grep -i localsend)\"")
-        machine.succeed("{ iptables-save 2>/dev/null || true; nft list ruleset 2>/dev/null || true; } | grep -q 53317")
+        # ADR 0048: its port opens on home networks only; an unknown network (like
+        # this VM's) is public, where it stays closed.
+        machine.wait_for_unit("firewalld.service")
+        home = machine.succeed("firewall-cmd --zone=home --list-ports").split()
+        public = machine.succeed("firewall-cmd --zone=public --list-ports").split()
+        assert "53317/tcp" in home, home
+        assert "53317/tcp" not in public, public
 
     with subtest("printers and scanners come with the desktop (Mint parity)"):
         machine.succeed("systemctl is-active cups.service")

@@ -373,6 +373,8 @@ in
         machine.fail(alice("/home/alice/foreign-hello"))
 
     with subtest("run automatically: the person's switch hands foreign programs to tulsi-run"):
+        # The window the last subtest's failed run opened (it has a display).
+        close_adopt()
         assert machine.succeed(alice("tulsi-run --automatic status")).strip() == "off"
         # Ticked in the window ("Always run them this way", Alt+A), then Run Anyway.
         machine.succeed(alice("tulsi-adopt --binary /home/alice/foreign-hello >/tmp/adopt-always.log 2>&1 &"))
@@ -383,7 +385,12 @@ in
         machine.sleep(1)
         machine.screenshot("adopt-always")
         machine.send_key("alt-r")
-        machine.wait_until_fails(alice("xwininfo -root -tree 2>/dev/null") + " | grep -qF 'Install the TulsiOS Way'", timeout=30)
+        try:
+            machine.wait_until_fails(alice("xwininfo -root -tree 2>/dev/null") + " | grep -qF 'Install the TulsiOS Way'", timeout=30)
+        except Exception:
+            machine.screenshot("adopt-always-after")
+            machine.execute("cat /tmp/adopt-always.log >&2")
+            raise
         machine.succeed("test -e /home/alice/.config/tulsi/run-anyway-automatically")
         assert machine.succeed(alice("tulsi-run --automatic status")).strip() == "on"
         # Now it just runs, with its arguments and output, and no window opens.
@@ -405,11 +412,19 @@ in
         window("Software Center", timeout=120)
         machine.sleep(3)
         machine.succeed(alice("xdotool search --name '^Software Center$' windowactivate --sync"))
-        machine.succeed(alice("xdotool search --name '^Software Center$' getwindowgeometry --shell > /tmp/scgeo"))
-        geo = dict(l.split("=") for l in machine.succeed("cat /tmp/scgeo").split())
+        # The visible, largest window of that name (GTK has hidden helper windows too).
+        best = None
+        for wid in machine.succeed(alice("xdotool search --onlyvisible --name ^Software.Center$")).split():
+            shell = machine.succeed(alice(f"xdotool getwindowgeometry --shell {wid}"))
+            g = dict(l.split("=", 1) for l in shell.split() if "=" in l)
+            if best is None or int(g["WIDTH"]) > int(best["WIDTH"]):
+                best = g
+        assert best is not None, "no visible Software Center window"
+        geo = best
         # The menu button is the header bar's last button, left of the close button
         # (a client-side header bar: inside the window). Only a screenshot to look at.
-        x = int(geo["X"]) + int(geo["WIDTH"]) - 70
+        # Left of minimize, maximize and close.
+        x = int(geo["X"]) + int(geo["WIDTH"]) - 141
         y = int(geo["Y"]) + 24
         machine.succeed(alice(f"xdotool mousemove {x} {y} click 1"))
         machine.sleep(2)

@@ -83,8 +83,8 @@
         machine.succeed(f"test -s {theme}/gtk-3.0/assets/checkbox-checked.png")
         # Cinnamon finds the generated theme and loads it: the panel turns light.
         machine.wait_until_succeeds(
-            "journalctl -b | grep -q 'loading user theme: "
-            "/home/alice/.local/share/themes/Tulsi-catppuccin-latte/cinnamon/cinnamon.css'",
+            "journalctl -b | grep 'loading user theme: "
+            "/home/alice/.local/share/themes/Tulsi-catppuccin-latte/cinnamon/cinnamon.css' >/dev/null",
             timeout=datetime.timedelta(seconds=30),
         )
         machine.sleep(3)

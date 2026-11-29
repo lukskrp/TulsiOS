@@ -53,7 +53,7 @@
           machine.send_chars("alice\n")
           machine.sleep(1)
           machine.send_chars("wrong-password\n")
-          machine.wait_until_succeeds("journalctl -b | grep -q 'authentication failure.*user=alice'")
+          machine.wait_until_succeeds("journalctl -b | grep 'authentication failure.*user=alice' >/dev/null")
           machine.sleep(4)  # PAM's failure delay, then the greeter is ready again
           machine.succeed("pgrep -u greeter -f 'ocimum-greeter --config'")
           machine.fail("loginctl list-sessions --no-legend | grep -w alice")

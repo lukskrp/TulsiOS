@@ -48,7 +48,8 @@
 
     with subtest("with codecs: 7z and RAR tools, and DVD support"):
         alice("echo hello > /tmp/a.txt && 7zz a -bso0 /tmp/a.7z /tmp/a.txt && cd /tmp && rm a.txt && unar -q a.7z && grep -q hello /tmp/a/a.txt || grep -rq hello /tmp/a*")
-        with_codecs.succeed("ls /run/current-system/sw/lib | grep -q libdvdcss")
+        # No `ls | grep -q`: grep quitting early breaks ls's pipe, a failure under pipefail.
+        with_codecs.succeed("ls /run/current-system/sw/lib/libdvdcss.so*")
 
     with subtest("Ocimum's defaults: each kind of file opens in its app"):
         mimeapps = with_codecs.succeed("cat /etc/xdg/mimeapps.list")
