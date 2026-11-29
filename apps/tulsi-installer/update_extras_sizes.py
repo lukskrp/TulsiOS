@@ -3,9 +3,12 @@
 
 Reads render.EXTRAS (the ids), resolves each extra's closure against the
 locked tulsipkgs (plus the TulsiOS overlay for gimp, allowUnfree for the
-Microsoft fonts), sums narinfo FileSize over the TulsiOS cache first and
+Microsoft fonts), leaves out what every installed system already has (the
+paths shared by the ISO's reference installs, nix/hosts/iso/references.nix),
+sums narinfo FileSize of the rest over the TulsiOS cache first and
 cache.nixos.org second, and rewrites the `(download: about …)` marker in
-installer/calamares/config/modules/packagechooser-extras.conf.
+installer/calamares/config/modules/packagechooser-extras.conf. So the size is
+what ticking the extra really downloads, not its whole closure.
 
 Run with network before cutting an ISO (docs/RELEASING.md). Exits 2 listing
 store paths missing from BOTH caches: push them (extras-cache) and rerun,
@@ -88,7 +91,10 @@ def closure_paths(root: str) -> list[str]:
     for store in (TULSI_CACHE, NIXOS_CACHE):
         try:
             out = subprocess.run(
-                ["nix", "path-info", "--store", store, "--recursive", root],
+                # No negative narinfo cache: rerunning right after a push
+                # (as RELEASING.md says to) must see the new paths.
+                ["nix", "path-info", "--option", "narinfo-cache-negative-ttl", "0",
+                 "--store", store, "--recursive", root],
                 capture_output=True, text=True, check=True,
             ).stdout
             return [line.strip() for line in out.splitlines() if line.strip()]
@@ -97,8 +103,36 @@ def closure_paths(root: str) -> list[str]:
     raise last  # type: ignore[misc]
 
 
-def narinfo_size(cache: str, path: str) -> int | None:
-    """Compressed download size from the narinfo, via a plain GET (small)."""
+def installed_paths() -> set[str]:
+    """Store paths every installed TulsiOS has: those shared by the closures of
+    the ISO's reference installs (one per desktop on the ISO). Builds them if
+    they are not in the local store yet (they are after checks.iso-boot)."""
+    out = subprocess.run(
+        ["nix", "eval", "--json", ".#nixosConfigurations.tulsi-iso.config"
+         ".tulsi.installer.offlineSystems", "--apply", "map (s: s.drvPath)"],
+        capture_output=True, text=True, check=True, cwd=ROOT,
+    ).stdout
+    tops = subprocess.run(
+        ["nix", "build", "--no-link", "--print-out-paths",
+         *(f"{drv}^out" for drv in json.loads(out))],
+        capture_output=True, text=True, check=True, cwd=ROOT,
+    ).stdout.split()
+    shared: set[str] | None = None
+    for top in tops:
+        closure = set(
+            subprocess.run(
+                ["nix", "path-info", "--recursive", top],
+                capture_output=True, text=True, check=True,
+            ).stdout.split()
+        )
+        shared = closure if shared is None else shared & closure
+    return shared or set()
+
+
+def narinfo_size(cache: str, path: str, key: str) -> int | None:
+    """A size field from the narinfo, via a plain GET (small): FileSize (the
+    compressed NAR) or NarSize (uncompressed; Attic compresses per chunk and
+    lists no FileSize)."""
     digest = pathlib.PurePath(path).name.split("-", 1)[0]
     try:
         with urllib.request.urlopen(
@@ -108,9 +142,13 @@ def narinfo_size(cache: str, path: str) -> int | None:
             ),
             timeout=30,
         ) as reply:
-            for line in reply.read().decode().splitlines():
-                if line.startswith("FileSize:"):
-                    return int(line.split(":", 1)[1].strip())
+            fields = dict(
+                line.split(": ", 1)
+                for line in reply.read().decode().splitlines()
+                if ": " in line
+            )
+            if fields.get(key, "").strip().isdigit():
+                return int(fields[key])
     except Exception:
         return None
     return None
@@ -118,11 +156,18 @@ def narinfo_size(cache: str, path: str) -> int | None:
 
 def path_size(path: str) -> tuple[str, int | None, bool]:
     """(path, bytes, from_tulsi_cache). None when missing from both caches."""
-    size = narinfo_size(TULSI_CACHE, path)
-    if size is not None:
-        return path, size, True
-    size = narinfo_size(NIXOS_CACHE, path)
-    return path, size, False
+    # Installs take upstream paths from cache.nixos.org (compressed FileSize);
+    # only paths it lacks come from the TulsiOS cache, sized by NarSize there
+    # (an upper bound: Attic gives no compressed size).
+    for cache, key in (
+        (NIXOS_CACHE, "FileSize"),
+        (TULSI_CACHE, "FileSize"),
+        (TULSI_CACHE, "NarSize"),
+    ):
+        size = narinfo_size(cache, path, key)
+        if size is not None:
+            return path, size, cache == TULSI_CACHE
+    return path, None, False
 
 
 def du(path: str) -> int:
@@ -149,6 +194,8 @@ def main() -> int:
     assert set(ids) == set(ATTRS), (set(ids) ^ set(ATTRS))
     rev = locked_rev()
     print(f"tulsipkgs {rev}")
+    installed = installed_paths()
+    print(f"an installed system already has {len(installed)} paths")
 
     all_missing: dict[str, list[str]] = {}
     results: dict[str, str] = {}
@@ -159,7 +206,13 @@ def main() -> int:
         try:
             paths = closure_paths(root)
         except subprocess.CalledProcessError:
-            paths = []
+            if extra in OVERLAIN:
+                paths = []  # sized below from its uncached parts
+            else:
+                # Neither cache has the whole closure: that is missing, not "0 MB".
+                all_missing[extra] = [root]
+                print(f"{extra}: closure not complete in either cache")
+                continue
         extra_paths = list(paths)
         if extra == "gimp":
             # The PhotoGIMP override is not in any cache until it is pushed:
@@ -173,8 +226,11 @@ def main() -> int:
             try:
                 paths = closure_paths(upstream)
             except subprocess.CalledProcessError:
-                paths = []
+                all_missing[extra] = [upstream]
+                print(f"{extra}: closure not complete in either cache")
+                continue
             extra_paths = list(paths) + [photo]
+        extra_paths = [p for p in extra_paths if p not in installed]
         total = 0
         missing: list[str] = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
