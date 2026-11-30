@@ -48,13 +48,30 @@ jobs:
               software-center ocimum-desktop greeter-login adopt firewall
               updater backup usb-stick file-actions webapps live-session
               night-light ocimum-spices bluetooth-audio
-          - group: vm-install
+          # The installs are the heaviest checks: one group held them all and
+          # GitHub's runners were shut down mid-install at 33-45 minutes (CI on
+          # d8d1485 and a05c176, TulsiOS 0.2.0). So each group has at most two.
+          - group: vm-system
             kvm: true
             maxjobs: 2
             checks: >-
-              vm-toplevel dwm-session sonic-desktop drivers-trial
-              drivers-nvidia printing-scanning install-dwm install-ocimum
-              install-sonic install-iso-references iso-boot
+              vm-toplevel dwm-session drivers-trial drivers-nvidia
+              printing-scanning
+          - group: vm-sonic
+            kvm: true
+            maxjobs: 2
+            checks: >-
+              sonic-desktop install-sonic
+          - group: vm-install-dwm
+            kvm: true
+            maxjobs: 2
+            checks: >-
+              install-dwm install-iso-references
+          - group: vm-install-ocimum
+            kvm: true
+            maxjobs: 2
+            checks: >-
+              install-ocimum iso-boot
     steps:
       # Long builds die when the runner disk fills.
       - name: Free disk space
