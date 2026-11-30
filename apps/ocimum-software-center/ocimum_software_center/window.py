@@ -1,5 +1,6 @@
-"""Main window: Search, AI Agents, Installed, Extensions, History and Updates
-pages plus the change flow.
+"""Main window: a sidebar of pages (Featured, the categories and All Software to
+browse, ADR 0051; then Search, AI Agents, Installed, Extensions, Updates and
+History) plus the change flow.
 
 Change flow (same for every page): Plan -> confirmation dialog -> Apply ->
 progress panel follows Progress signals -> on Finished refresh everything and
@@ -64,7 +65,7 @@ def _separator_header(row: Gtk.ListBoxRow, before: Gtk.ListBoxRow | None) -> Non
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application, client: Client):
-        super().__init__(application=app, title=WINDOW_TITLE, default_width=920, default_height=680)
+        super().__init__(application=app, title=WINDOW_TITLE, default_width=1080, default_height=720)
         self.client = client
         self.jobs = JobTracker()
         self.installed: set[str] = set()
@@ -75,20 +76,39 @@ class Window(Gtk.ApplicationWindow):
         client.connect("progress", self._on_progress)
         client.connect("finished", self._on_finished)
 
+        from . import categories
+
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        # Featured first: what to start with (ADR 0034).
+        # Featured first: what to start with (ADR 0034); then the categories and
+        # All Software to browse (ADR 0051).
         self.featured_lists: list[Gtk.ListBox] = []
-        self.stack.add_titled(self._build_featured_page(), "featured", "Featured")
-        self.stack.add_titled(self._build_search_page(), "search", "Search")
-        self.stack.add_titled(self._build_ai_page(), "ai", "AI Agents")
-        self.stack.add_titled(self._build_installed_page(), "installed", "Installed")
-        self.stack.add_titled(self._build_extensions_page(), "extensions", "Extensions")
-        self.stack.add_titled(self._build_history_page(), "history", "History")
-        self.stack.add_titled(self._build_updates_page(), "updates", "Updates")
+        self.category_lists: list[Gtk.ListBox] = []
+        self._browse = {"offset": 0, "total": 0, "serial": 0, "loaded": False}
+        pages: list[tuple[str, str, str, Gtk.Widget] | None] = [
+            ("featured", "Featured", "starred-symbolic", self._build_featured_page()),
+        ]
+        for category in categories.load():
+            pages.append((category.page, category.title, category.icon,
+                          self._build_category_page(category)))
+        pages += [
+            ("all", "All Software", "view-list-symbolic", self._build_all_page()),
+            None,
+            ("search", "Search", "system-search-symbolic", self._build_search_page()),
+            ("ai", "AI Agents", "org.tulsi.AIAgents", self._build_ai_page()),
+            ("installed", "Installed", "emblem-ok-symbolic", self._build_installed_page()),
+            ("extensions", "Extensions", "application-x-addon-symbolic",
+             self._build_extensions_page()),
+            ("updates", "Updates", "software-update-available-symbolic",
+             self._build_updates_page()),
+            ("history", "History", "document-open-recent-symbolic", self._build_history_page()),
+        ]
+        for page in pages:
+            if page is not None:
+                name, title, _icon, widget = page
+                self.stack.add_titled(widget, name, title)
         self.stack.connect("notify::visible-child-name", self._on_page_changed)
 
-        header = Gtk.HeaderBar(show_close_button=True)
-        header.set_custom_title(Gtk.StackSwitcher(stack=self.stack))
+        header = Gtk.HeaderBar(show_close_button=True, title=WINDOW_TITLE)
         header.pack_end(self._build_settings_menu())
         self.set_titlebar(header)
 
@@ -100,9 +120,14 @@ class Window(Gtk.ApplicationWindow):
 
         self.progress = ProgressPanel()
 
+        body = Gtk.Box()
+        body.pack_start(self._build_sidebar(pages), False, False, 0)
+        body.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
+        body.pack_start(self.stack, True, True, 0)
+
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         main.pack_start(self.infobar, False, False, 0)
-        main.pack_start(self.stack, True, True, 0)
+        main.pack_start(body, True, True, 0)
         main.pack_end(self.progress, False, False, 0)
         self.add(main)
         self.show_all()
@@ -158,7 +183,184 @@ class Window(Gtk.ApplicationWindow):
         except GLib.Error:
             pass
 
+    # ---------------------------------------------------------------- sidebar
+
+    def _build_sidebar(self, pages) -> Gtk.Widget:
+        """The left column (ADR 0051): Featured, the categories and All Software to
+        browse, then a line, then Search and the pages that manage what you have.
+        `pages`: (name, title, icon, widget) tuples, None for the line."""
+        self.sidebar = Gtk.ListBox(selection_mode=Gtk.SelectionMode.BROWSE)
+        self.sidebar.get_style_context().add_class("sidebar")
+        self._sidebar_rows: dict[str, Gtk.ListBoxRow] = {}
+        line_before = set()
+        previous = None
+        for page in pages:
+            if page is None:
+                line_before.add(previous)
+                continue
+            name, title, icon, _widget = page
+            row = Gtk.ListBoxRow()
+            row.page_name = name
+            box = Gtk.Box(spacing=10, margin_start=12, margin_end=16, margin_top=7, margin_bottom=7)
+            image = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
+            box.pack_start(image, False, False, 0)
+            box.pack_start(Gtk.Label(label=title, xalign=0), True, True, 0)
+            row.add(box)
+            self.sidebar.add(row)
+            self._sidebar_rows[name] = row
+            previous = name
+
+        def header(row: Gtk.ListBoxRow, before: Gtk.ListBoxRow | None) -> None:
+            wanted = before is not None and before.page_name in line_before
+            if wanted and row.get_header() is None:
+                row.set_header(Gtk.Separator(margin_top=6, margin_bottom=6))
+            elif not wanted and row.get_header() is not None:
+                row.set_header(None)
+
+        self.sidebar.set_header_func(header)
+        self.sidebar.select_row(self._sidebar_rows["featured"])
+        self.sidebar.connect("row-selected", self._on_sidebar_selected)
+        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroller.set_size_request(210, -1)
+        scroller.add(self.sidebar)
+        return scroller
+
+    def _on_sidebar_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
+        if row is not None and self.stack.get_visible_child_name() != row.page_name:
+            self.stack.set_visible_child_name(row.page_name)
+
     # ---------------------------------------------------------------- pages
+
+    def _build_category_page(self, category) -> Gtk.Widget:
+        """A category's apps (categories.json, ADR 0051), each one click to install."""
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
+        top = Gtk.Box(spacing=12)
+        icon = Gtk.Image.new_from_icon_name(category.icon, Gtk.IconSize.DIALOG)
+        icon.set_pixel_size(48)
+        top.pack_start(icon, False, False, 0)
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+        heading = Gtk.Label(xalign=0)
+        heading.set_markup(f"<big><b>{GLib.markup_escape_text(category.title)}</b></big>")
+        text.pack_start(heading, False, False, 0)
+        if category.intro:
+            note = Gtk.Label(label=category.intro, xalign=0, wrap=True)
+            note.get_style_context().add_class("dim-label")
+            text.pack_start(note, False, False, 0)
+        top.pack_start(text, True, True, 0)
+        page.pack_start(top, False, False, 6)
+        listbox = _listbox()
+        for app in category.apps:
+            package = Package(attr=app.attr, pname=app.name, description=app.blurb)
+            package.installed = app.attr in self.installed
+            listbox.add(self._package_row(package))
+        frame = Gtk.Frame()
+        frame.add(listbox)
+        page.pack_start(frame, False, False, 0)
+        more = Gtk.Button(label="See All Software A–Z", halign=Gtk.Align.START,
+                          relief=Gtk.ReliefStyle.NONE)
+        more.connect("clicked", lambda _b: self.stack.set_visible_child_name("all"))
+        page.pack_start(more, False, False, 0)
+        self.category_lists.append(listbox)
+        return _scrolled(page)
+
+    def _build_all_page(self) -> Gtk.Widget:
+        """Every package A–Z, a page at a time (tulsid Browse, ADR 0051): letters to
+        jump, Previous/Next to turn pages, and libraries hidden unless asked for."""
+        from .categories import LETTERS
+
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
+        letters = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                              min_children_per_line=13, max_children_per_line=26)
+        for letter in LETTERS:
+            button = Gtk.Button(label=letter, relief=Gtk.ReliefStyle.NONE,
+                                tooltip_text=f"Jump to {letter}")
+            button.connect("clicked", lambda _b, l=letter: self._browse_load(start=l.lower()))
+            letters.add(button)
+        page.pack_start(letters, False, False, 0)
+
+        options = Gtk.Box(spacing=12)
+        self.browse_status = Gtk.Label(xalign=0)
+        self.browse_status.get_style_context().add_class("dim-label")
+        options.pack_start(self.browse_status, True, True, 0)
+        options.pack_start(Gtk.Label(label="Show libraries and language packages"), False, False, 0)
+        self.browse_nested = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.browse_nested.connect("notify::active", lambda *_: self._browse_load(offset=0))
+        options.pack_start(self.browse_nested, False, False, 0)
+        page.pack_start(options, False, False, 0)
+
+        self.browse_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        spinner = Gtk.Spinner(active=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        spinner.set_size_request(32, 32)
+        self.browse_stack.add_named(spinner, "loading")
+        self.browse_empty = placeholder("dialog-information", "Nothing here")
+        self.browse_stack.add_named(self.browse_empty, "empty")
+        self.browse_list = _listbox()
+        self.browse_scroller = _scrolled(self.browse_list)
+        self.browse_stack.add_named(self.browse_scroller, "list")
+        page.pack_start(self.browse_stack, True, True, 0)
+
+        pager = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+        self.browse_previous = Gtk.Button.new_with_mnemonic("_Previous")
+        self.browse_previous.connect("clicked", lambda _b: self._browse_turn(-1))
+        self.browse_page = Gtk.Label()
+        self.browse_next = Gtk.Button.new_with_mnemonic("_Next")
+        self.browse_next.connect("clicked", lambda _b: self._browse_turn(1))
+        pager.pack_start(self.browse_previous, False, False, 0)
+        pager.pack_start(self.browse_page, False, False, 0)
+        pager.pack_start(self.browse_next, False, False, 0)
+        page.pack_start(pager, False, False, 0)
+        return page
+
+    def _browse_turn(self, direction: int) -> None:
+        from .categories import next_offset, previous_offset
+
+        offset, total = self._browse["offset"], self._browse["total"]
+        target = previous_offset(offset) if direction < 0 else next_offset(offset, total)
+        if target is not None:
+            self._browse_load(offset=target)
+
+    def _browse_load(self, offset: int | None = None, start: str = "") -> None:
+        """Loads a page of All Software: from `offset`, or from letter `start`."""
+        from .categories import PAGE_SIZE, next_offset, page_label
+
+        self._browse["serial"] += 1
+        serial = self._browse["serial"]
+        self._browse["loaded"] = True
+        if offset is None:
+            offset = self._browse["offset"]
+        self.browse_stack.set_visible_child_name("loading")
+        self.browse_previous.set_sensitive(False)
+        self.browse_next.set_sensitive(False)
+
+        def done(page: dict) -> None:
+            if serial != self._browse["serial"]:
+                return  # a newer page was asked for
+            total, first = page.get("total", 0), page.get("offset", 0)
+            self._browse.update(offset=first, total=total)
+            _clear(self.browse_list)
+            packages = [Package.from_json(p) for p in page.get("packages", [])]
+            for package in packages:
+                self.browse_list.add(self._package_row(package))
+            self.browse_list.show_all()
+            self.browse_page.set_text(page_label(first, total))
+            self.browse_status.set_text(f"{total:,} packages")
+            self.browse_previous.set_sensitive(first > 0)
+            self.browse_next.set_sensitive(next_offset(first, total) is not None)
+            if packages:
+                self.browse_stack.set_visible_child_name("list")
+                self.browse_scroller.get_vadjustment().set_value(0)
+            else:
+                self.browse_empty.body.set_text("There are no more packages.")
+                self.browse_stack.set_visible_child_name("empty")
+
+        def failed(error: TulsiError) -> None:
+            if serial != self._browse["serial"]:
+                return
+            self.browse_empty.body.set_text(error.message)
+            self.browse_stack.set_visible_child_name("empty")
+
+        self.client.browse(offset, PAGE_SIZE, start, not self.browse_nested.get_active(),
+                           done, failed)
 
     def _build_search_page(self) -> Gtk.Widget:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
@@ -545,7 +747,12 @@ class Window(Gtk.ApplicationWindow):
 
     def _on_page_changed(self, stack: Gtk.Stack, _pspec) -> None:
         name = stack.get_visible_child_name()
-        if name == "updates":
+        row = self._sidebar_rows.get(name)
+        if row is not None and self.sidebar.get_selected_row() is not row:
+            self.sidebar.select_row(row)
+        if name == "all" and not self._browse["loaded"]:
+            self._browse_load(offset=0)
+        elif name == "updates":
             self.refresh_updates()
         elif name == "installed":
             self.refresh_installed()
@@ -625,7 +832,8 @@ class Window(Gtk.ApplicationWindow):
         self.client.get_state(done, lambda e: self.show_message(e.message, error=True))
 
     def _sync_rows(self) -> None:
-        for row in [r for box in (self.search_list, *self.ai_lists, *self.featured_lists)
+        for row in [r for box in (self.search_list, self.browse_list, *self.ai_lists,
+                                  *self.featured_lists, *self.category_lists)
                     for r in box.get_children()]:
             if isinstance(row, PackageRow):
                 row.set_installed(row.package.attr in self.installed)
@@ -854,8 +1062,9 @@ class Window(Gtk.ApplicationWindow):
 
     def _set_busy(self) -> None:
         busy = self.jobs.busy
-        for listbox in (self.search_list, self.installed_list, self.extensions_list,
-                        *self.ai_lists, *self.featured_lists):
+        for listbox in (self.search_list, self.browse_list, self.installed_list,
+                        self.extensions_list, *self.ai_lists, *self.featured_lists,
+                        *self.category_lists):
             for row in listbox.get_children():
                 if isinstance(row, (PackageRow, ExtensionRow)):
                     row.set_busy(busy)

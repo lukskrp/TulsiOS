@@ -2,7 +2,7 @@
 # package index (a renamed attr fails here, not as a dead card), and each unfree
 # one is on tulsi.daemon.unfreeAgents, so it can be installed once its licence
 # is accepted. ADR 0034: the same for the Featured page (which offers no unfree
-# software).
+# software). ADR 0051: the same for the category pages.
 {
   runCommand,
   jq,
@@ -15,6 +15,7 @@ runCommand "ai-agents-index"
     nativeBuildInputs = [ jq ];
     agents = ../../apps/ocimum-software-center/ocimum_software_center/ai-agents.json;
     featured = ../../apps/ocimum-software-center/ocimum_software_center/featured.json;
+    categories = ../../apps/ocimum-software-center/ocimum_software_center/categories.json;
     allowed = builtins.toJSON unfreeAgents;
   }
   ''
@@ -43,5 +44,17 @@ runCommand "ai-agents-index"
       echo "Featured, but unfree: $unfree_featured" >&2
       exit 1
     fi
-    echo "$(wc -l < wanted) AI packages and $(wc -l < featured) featured, all in the index" > $out
+    # ADR 0051: the category pages, the same rules as Featured.
+    jq -r '.categories[].apps[].attr' "$categories" | sort -u > categorized
+    missing=$(comm -23 categorized indexed)
+    if [ -n "$missing" ]; then
+      echo "In a category, but not in the package index: $missing" >&2
+      exit 1
+    fi
+    unfree_categorized=$(comm -12 categorized unfree)
+    if [ -n "$unfree_categorized" ]; then
+      echo "In a category, but unfree: $unfree_categorized" >&2
+      exit 1
+    fi
+    echo "$(wc -l < wanted) AI packages, $(wc -l < featured) featured and $(wc -l < categorized) in categories, all in the index" > $out
   ''

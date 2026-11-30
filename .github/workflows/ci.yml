@@ -47,7 +47,7 @@ jobs:
             checks: >-
               software-center ocimum-desktop greeter-login adopt firewall
               updater backup usb-stick file-actions webapps live-session
-              night-light ocimum-spices bluetooth-audio
+              night-light ocimum-spices bluetooth-audio starah-open
           # The installs are the heaviest checks: one group held them all and
           # GitHub's runners were shut down mid-install at 33-45 minutes (CI on
           # d8d1485 and a05c176, TulsiOS 0.2.0). So each group has at most two.

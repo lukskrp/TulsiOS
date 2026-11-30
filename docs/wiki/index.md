@@ -3,8 +3,11 @@
 Help for the things TulsiOS does differently. Every page is on your computer; no
 connection needed.
 
+- [The Software Center](software-center.html): finding software by category or
+  A to Z, installing, removing and undoing.
 - [AI agents and Starah](ai-agents.html): what coding agents (Claude Code, Codex,
-  OpenCode, …) may see and change, how to give them more, and your own rules.
+  OpenCode, …) may see and change, opening one in a folder, how to give them more,
+  and your own rules.
 - [Your files' history](file-history.html): getting back deleted or changed files,
   and the trash.
 - [Editing files](editing-files.html): Fresh, the terminal editor, its keys, and

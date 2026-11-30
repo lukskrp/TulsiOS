@@ -56,10 +56,22 @@ let
       .${name} or { }
     );
 
+  # The program "Open With Starah" starts (ADR 0052): the wrapped command, as
+  # the person would type it.
+  command =
+    name:
+    if cfg.packages ? ${name} then
+      cfg.packages.${name}.meta.mainProgram or null
+    else if byName ? ${name} then
+      (pkgs.${byName.${name}.attr} or { }).meta.mainProgram or null
+    else
+      null;
+
   agent = name: description: {
     level = lib.mkDefault cfg.level;
     inherit description;
     homeLinks = homeLinks name;
+    command = command name;
   };
 
   # `claude` → `starah run --interactive --agent claude -- <the real claude>`.

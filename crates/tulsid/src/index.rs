@@ -15,6 +15,20 @@ pub struct Index {
     by_attr: HashMap<String, usize>,
     /// Lower-case pname -> rows, shortest attribute first.
     by_pname: HashMap<String, Vec<usize>>,
+    /// Every row, A–Z ignoring case, for browsing (ADR 0051).
+    browse_all: Vec<usize>,
+    /// The same without nested attributes (`python3Packages.x`).
+    browse_top: Vec<usize>,
+}
+
+/// One page of [`Index::browse`].
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct BrowsePage {
+    /// Rows in the whole (filtered) list.
+    pub total: usize,
+    /// Position of the first package on this page.
+    pub offset: usize,
+    pub packages: Vec<PackageInfo>,
 }
 
 impl Index {
@@ -39,11 +53,53 @@ impl Index {
         for rows in by_pname.values_mut() {
             rows.sort_by_key(|&i| (entries[i].4, entries[i].0.len(), entries[i].0.clone()));
         }
+        let mut browse_all: Vec<usize> = (0..entries.len()).collect();
+        browse_all.sort_by_cached_key(|&i| (entries[i].0.to_lowercase(), entries[i].0.clone()));
+        let browse_top = browse_all
+            .iter()
+            .copied()
+            .filter(|&i| !entries[i].0.contains('.'))
+            .collect();
         Ok(Self {
             entries,
             by_attr,
             by_pname,
+            browse_all,
+            browse_top,
         })
+    }
+
+    /// A page of every package A–Z (ignoring case). A non-empty `start` jumps
+    /// to the first attribute at or after it ("m" → the first M package) and
+    /// overrides `offset`. `top_level_only` leaves out nested attributes.
+    pub fn browse(
+        &self,
+        offset: usize,
+        limit: usize,
+        start: &str,
+        top_level_only: bool,
+    ) -> BrowsePage {
+        let order = if top_level_only {
+            &self.browse_top
+        } else {
+            &self.browse_all
+        };
+        let start = start.trim().to_lowercase();
+        let offset = if start.is_empty() {
+            offset.min(order.len())
+        } else {
+            order.partition_point(|&i| self.entries[i].0.to_lowercase() < start)
+        };
+        let packages = order[offset..]
+            .iter()
+            .take(limit)
+            .map(|&i| info(&self.entries[i]))
+            .collect();
+        BrowsePage {
+            total: order.len(),
+            offset,
+            packages,
+        }
     }
 
     pub fn contains(&self, attr: &str) -> bool {
@@ -247,6 +303,35 @@ mod tests {
         assert_eq!(idx.suggest("cowsy", 1), ["cowsay"]);
         assert_eq!(idx.suggest("vcl", 1), ["vlc"]);
         assert!(idx.suggest("qqqqqqqq", 3).is_empty());
+    }
+
+    #[test]
+    fn browse_pages_and_jumps() {
+        let idx = Index::from_json(
+            r#"[["Zed","zed","1","",false],
+                ["alpha","alpha","1","",false],
+                ["beta","beta","1","",false],
+                ["python3Packages.alpha","alpha","1","",false],
+                ["mpv","mpv","1","",false]]"#,
+        )
+        .unwrap();
+        let attrs = |p: BrowsePage| p.packages.into_iter().map(|p| p.attr).collect::<Vec<_>>();
+        // A–Z ignoring case, nested attributes left out.
+        let page = idx.browse(0, 10, "", true);
+        assert_eq!((page.total, page.offset), (4, 0));
+        assert_eq!(attrs(page), ["alpha", "beta", "mpv", "Zed"]);
+        assert_eq!(attrs(idx.browse(1, 2, "", true)), ["beta", "mpv"]);
+        assert_eq!(idx.browse(0, 10, "", false).total, 5);
+        // Jumping to a letter sets the offset.
+        let page = idx.browse(0, 2, "M", true);
+        assert_eq!(page.offset, 2);
+        assert_eq!(attrs(page), ["mpv", "Zed"]);
+        let page = idx.browse(0, 2, "q", false);
+        assert_eq!(page.offset, 4);
+        assert_eq!(attrs(page), ["Zed"]);
+        // Past the end is an empty page, not an error.
+        let page = idx.browse(99, 10, "", true);
+        assert_eq!((page.offset, page.packages.len()), (4, 0));
     }
 
     #[test]

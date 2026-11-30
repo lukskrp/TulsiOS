@@ -115,6 +115,18 @@ class Client(GObject.Object):
             "Search", GLib.Variant("(su)", (query, limit)), on_ok, on_error, decode_json=True
         )
 
+    def browse(self, offset: int, limit: int, start: str, top_level: bool,
+               on_ok: OnOk, on_error: OnError) -> None:
+        """A page of every package A–Z (ADR 0051). on_ok receives {total, offset,
+        packages}; a non-empty `start` (a letter) jumps there."""
+        self._call(
+            "Browse",
+            GLib.Variant("(uusb)", (offset, limit, start, top_level)),
+            on_ok,
+            on_error,
+            decode_json=True,
+        )
+
     def match(self, hint: dict, limit: int, on_ok: OnOk, on_error: OnError) -> None:
         """What TulsiOS has for what someone tried to install (ADR 0018).
 

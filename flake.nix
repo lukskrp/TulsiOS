@@ -218,6 +218,8 @@
           ocimum-desktop = test ./nix/tests/ocimum-desktop.nix;
           greeter-login = test ./nix/tests/ocimum-greeter.nix;
           starah-setup = test ./nix/tests/starah-setup.nix;
+          # ADR 0052: Open With Starah from the file manager.
+          starah-open = test ./nix/tests/starah-open.nix;
           adopt = test ./nix/tests/adopt.nix;
           # ADR 0019: the Nix Editor with nixd, offline, and its guide.
           nix-editor = test ./nix/tests/nix-editor.nix;

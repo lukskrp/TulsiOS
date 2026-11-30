@@ -12,6 +12,7 @@
 | 6a | tulsipkgs + TulsiOS cache | flake on tulsipkgs; CI builds TulsiOS-owned packages and pushes them to cache.skarptech.org | done |
 | 6b | Ocimum Desktop | hard fork of Cinnamon 6.8 built by tulsipkgs; branding, TulsiOS defaults, Tulsi applets | in progress |
 | 7 | Installer ISO + release | Calamares ISO installs TulsiOS (Ocimum, SonicDE or dwm) on Hyper-V / bare metal | in progress |
+| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.2.0 released (2026-11-30) |
 
 ## Phase 3 (done)
 - [x] Toolkit decision: GTK 3 via GTK3-O, GUI apps in Python + PyGObject (ADR 0005)
@@ -26,7 +27,8 @@
 
 Known limits, picked up later:
 - Search ranking has no popularity signal, so for "video player" niche players can outrank VLC.
-  Add curated "featured"/popular weighting or AppStream data.
+  Add curated "featured"/popular weighting or AppStream data. (Browsing has curated
+  categories and All Software A–Z since ADR 0051; search ranking is unchanged.)
 - No app icons for most packages (nixpkgs has no icon metadata); a generic icon is shown.
 - Nested attributes (e.g. `python3Packages.*`) are not pre-validated; the rebuild still checks them.
 - `tulsid` is not restarted on upgrade (`restartIfChanged = false`); new versions start after a reboot.
@@ -245,3 +247,91 @@ Known limits:
 
 Known limits:
 - The Calamares GUI is not covered by automated tests; its install job is (`tulsi-install-system`).
+
+## Road to 1.0
+
+1.0 is a promise to people who are not developers: TulsiOS installs on their hardware,
+upgrades without breaking, can be undone, speaks their language, and is supported for a
+stated time. So it's mostly hardening, not more features.
+
+### 1.0 exit criteria
+- [ ] **Real hardware:** a matrix of at least 8 machines passes the hand-install checklist
+      in [TESTING.md](TESTING.md) on all three desktops.
+      - Machines: Intel, AMD and NVIDIA desktops; 2–3 laptops, one with Broadcom or
+        Realtek Wi-Fi; one HiDPI; one old BIOS-only.
+      - This covers Phase 7's open "Calamares run by hand" item.
+- [ ] **Upgrades proven:**
+      - every release upgrades from the previous one over the network;
+      - `tulsi undo` takes it back;
+      - CI installs the previous tag's system, upgrades it to HEAD and boots it.
+      - This covers Phase 7's open "a real upgrade over the network" item.
+- [ ] **Release engineering:**
+      - **CI:** green on GitHub, or a self-hosted runner, for every release commit.
+      - **The ISO:** on a durable host, with a signed `SHA256SUMS` (key documented in
+        RELEASING.md).
+      - **Releasing:** scripted (cache pushes, extras sizes, ISO, notes) instead of hand
+        steps; the Attic cache backed up.
+- [ ] **Security baseline:**
+      - a tested LUKS option in the installer;
+      - a written policy for how fast upstream security fixes reach `stable`, using point
+        releases (0.x.y);
+      - Secure Boot supported, or documented as off;
+      - Starah's sandbox matches its docs (Phase 6b: "Landlock/network rules per agent").
+- [ ] **Everyone can use it:**
+      - **Translations:** the installer, the greeter, the Welcome window and the core TulsiOS
+        apps, in about 10 languages (ADR 0024's `po/`; "The Software Center's own strings
+        marked for gettext").
+      - **Accessibility:** Orca and the on-screen keyboard from the greeter on (Phase 6b's
+        greeter accessibility item).
+      - **HiDPI:** scaling decided and working on X11.
+- [ ] **Support promise:**
+      - written down: how long a release gets fixes;
+      - what stays stable: the `tulsi` CLI, `state.json` (ADR 0002), upgrades from the
+        previous release;
+      - issue templates on GitHub (Issues are already on), and "Report a problem" in the
+        Wiki and the Welcome window.
+- [ ] **Polish and legal:**
+      - own artwork with licensed, credited backgrounds (Phase 7's artwork item, the
+        themes' backgrounds item);
+      - a licence check across the ISO (unfree software only opt-in);
+      - no Mint or KDE trademarks in the branding;
+      - a Wiki page for every TulsiOS app.
+
+### Milestones
+Each one is a release people can test.
+- [x] **0.2.0** (2026-11-30): features complete enough to test widely.
+- [ ] **0.3 "Real hardware":**
+      - the hardware matrix and hand-install checklist ([TESTING.md](TESTING.md)) filled in;
+      - fix what breaks, laptops first (suspend, keys, touchpad, Wi-Fi);
+      - the first network upgrade by hand (0.2 → 0.3). The 0.1.0 → 0.2.0 upgrade from the
+        terminal already worked on a real machine (an ASUS desktop, 2026-11-30);
+      - CI green with the split groups, plus the upgrade-from-the-previous-release check;
+      - from testing 0.2.0: browsing the Software Center by category and A–Z (ADR 0051),
+        and Open With Starah from the file manager (ADR 0052).
+- [ ] **0.4 "Trust":**
+      - signed checksums and a hosted ISO;
+      - a scripted release pipeline;
+      - a tested LUKS install;
+      - the Secure Boot decision;
+      - the security-update policy and its first point release;
+      - cache backups.
+- [ ] **0.5 "Everyone":**
+      - gettext across the apps;
+      - about 10 languages, the installer first;
+      - Orca and the on-screen keyboard at the greeter;
+      - HiDPI.
+- [ ] **0.6 "Feature freeze":** finish or drop the open items above, then no new apps.
+      The open items are:
+      - the Assistant's panel applet;
+      - Recipes for fonts, Qt and Python;
+      - QXLibre and the Sonic splash timeout;
+      - the greeter on several monitors;
+      - the default terminal;
+      - the program index;
+      - sharing local packages back.
+- [ ] **0.7–0.9, betas and release candidates:**
+      - public testers, with issue templates;
+      - bug fixes only;
+      - the support policy published.
+- [ ] **1.0:** every exit criterion met, and a release candidate unchanged for about two
+      weeks of testing.

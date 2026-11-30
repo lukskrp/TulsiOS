@@ -891,6 +891,25 @@ impl Manager {
         Ok(serde_json::to_string(&results).expect("results serialize"))
     }
 
+    /// A page of every package A–Z for the Software Center's All Software list
+    /// (ADR 0051), as JSON `{total, offset, packages}`. A non-empty `start`
+    /// jumps to the first package at or after it; `top_level` leaves out
+    /// nested attributes such as `python3Packages.x`.
+    async fn browse(
+        &self,
+        offset: u32,
+        limit: u32,
+        start: &str,
+        top_level: bool,
+    ) -> Result<String> {
+        let limit = limit.clamp(1, MAX_SEARCH_RESULTS) as usize;
+        let mut page = self
+            .index()?
+            .browse(offset as usize, limit, start, top_level);
+        page.packages = self.mark_installed(page.packages);
+        Ok(serde_json::to_string(&page).expect("page serializes"))
+    }
+
     /// What someone tried to install (a `MatchHint` as JSON) as TulsiOS packages or
     /// services, best first, each with a reason (ADR 0018). Local packages named
     /// like the request come first.

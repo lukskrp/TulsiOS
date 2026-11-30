@@ -14,6 +14,7 @@
 //! | `PlanUndo(commit: s) -> s` | method | JSON [`UndoPlan`]: what `UndoChange` would change; nothing applied |
 //! | `History(limit: u) -> s` | method | JSON list of [`HistoryEntry`] |
 //! | `Search(query: s, limit: u) -> s` | method | JSON list of [`PackageInfo`], best first |
+//! | `Browse(offset: u, limit: u, start: s, top_level: b) -> s` | method | JSON `{total, offset, packages}`: a page of every package A–Z; a non-empty `start` jumps to it; `top_level` leaves out nested attributes (ADR 0051) |
 //! | `PackageInfo(attr: s) -> s` | method | JSON [`PackageInfo`]; error `NotFound` |
 //! | `GetConfig() -> s` | method | configuration.nix ("" if absent) |
 //! | `PlanConfig(contents: s) -> s` | method | syntax check + JSON [`ConfigPlan`]; nothing written |
@@ -196,6 +197,8 @@ pub trait Manager {
     fn plan_undo(&self, commit: &str) -> zbus::Result<String>;
     fn history(&self, limit: u32) -> zbus::Result<String>;
     fn search(&self, query: &str, limit: u32) -> zbus::Result<String>;
+    fn browse(&self, offset: u32, limit: u32, start: &str, top_level: bool)
+        -> zbus::Result<String>;
     /// `hint` is a [`MatchHint`] as JSON; returns [`Candidate`]s as JSON.
     #[zbus(name = "Match")]
     fn match_(&self, hint: &str, limit: u32) -> zbus::Result<String>;

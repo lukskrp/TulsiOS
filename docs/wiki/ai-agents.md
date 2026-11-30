@@ -42,6 +42,36 @@ Because they are not you, they **can't**:
 - push with git or sign commits (your SSH keys and `~/.gitconfig` aren't there);
 - read your other projects, browser data, documents or passwords.
 
+### Opening an agent from the file manager
+
+You don't need to type a command to start one:
+
+1. **Open the window.** In the Files app, right-click your project folder (or an empty
+   spot inside it) and choose **Open With Starah…**. On dwm, or from any menu, use
+   **Agent Privileges › Open an Agent in a Folder…** and choose the folder.
+2. **Pick the agent.** The window lists the agents you installed, each with the level
+   it runs at. **Change Levels…** opens Agent Privileges if you want to change that
+   first.
+3. **Press Open.** The agent starts in a terminal, in that folder, as its own account,
+   exactly as if you had typed its command there.
+
+Where an agent can start:
+
+| Folder | Allowed? |
+|---|---|
+| A folder inside your home, such as `~/Projects/app` | Yes |
+| Your home folder itself | Only with **May use my whole home folder** |
+| A USB stick or external drive, or a folder on one | Only with **May use USB sticks and external drives** |
+| Anywhere else (system folders, `/mnt`, a second internal disk) | No |
+
+If the folder isn't allowed, **Open** stays greyed out. The window, and the tooltip on
+**Open**, say which setting would allow it. Both settings are in **Change Levels…**,
+under each agent.
+
+On a drive, the agent sees only the folder you started it in, never your other drives
+or your home, and it keeps its own logins. Most USB sticks work. A drive formatted as
+exFAT or NTFS may not; the terminal then tells you to copy the project into your home.
+
 ### Letting an agent use your whole home
 
 If you trust an agent, Agent Privileges has, under each agent, **May use my whole home
@@ -50,6 +80,10 @@ home folder: your logins and settings, your SSH keys (it can `git push`), your o
 projects. Its changes to the system still follow its level. Turn it off at any time;
 it applies from the agent's next start. In a terminal: `starah home claude on`
 (or `off`).
+
+USB sticks and external drives are a separate setting, **May use USB sticks and
+external drives**. It also asks for your password, and in a terminal it is
+`starah drives claude on` (or `off`). Whole-home access doesn't include drives.
 
 ## Your own rules
 

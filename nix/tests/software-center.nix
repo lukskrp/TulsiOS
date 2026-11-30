@@ -40,6 +40,7 @@
 
       environment.systemPackages = [
         pkgs.git
+        pkgs.glib.bin # gdbus, to call tulsid directly
         pkgs.jq
         pkgs.yad
         (pkgs.writeShellScriptBin "sc-action" ''
@@ -126,6 +127,29 @@
           machine.succeed(alice("sc-action search cow"))
           machine.sleep(2)
           machine.screenshot("02-search")
+
+      with subtest("tulsid's Browse pages through the index A-Z (ADR 0051)"):
+          def browse(offset, limit, start):
+              return machine.succeed(
+                  "gdbus call --system --dest org.tulsi.Manager1 --object-path /org/tulsi/Manager1 "
+                  f"--method org.tulsi.Manager1.Browse {offset} {limit} \"'{start}'\" true"
+              )
+          out = browse(0, 2, "")
+          assert '"total":5' in out and '"offset":0' in out, out
+          assert out.index('"claude-code"') < out.index('"cowsay"') and '"hello"' not in out, out
+          out = browse(2, 2, "")
+          assert '"hello"' in out and '"sl"' in out and '"cowsay"' not in out, out
+          out = browse(0, 2, "s")
+          assert '"offset":3' in out and '"sl"' in out and '"steam"' in out, out
+
+      with subtest("the sidebar's category and All Software pages (ADR 0051)"):
+          machine.succeed(alice("timeout 20 ocimum-software-center --page cat-internet"))
+          machine.sleep(2)
+          machine.screenshot("02-category")
+          machine.succeed(alice("sc-action show-page all"))
+          machine.sleep(3)
+          machine.screenshot("02-all-software")
+          machine.succeed(alice("sc-action show-page featured"))
 
       with subtest("installing goes through confirmation and tulsid"):
           machine.succeed(alice("sc-action install cowsay"))
