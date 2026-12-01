@@ -58,8 +58,12 @@
     with subtest("the stock palettes are there, with credits"):
         listed = su("tulsi-theme list")
         machine.log(listed)
-        for slug in ["tulsi-leaf", "catppuccin-latte", "nord", "tokyo-night"]:
+        for slug in ["tulsi-leaf", "catppuccin-latte", "nord", "tokyo-night", "matte-black", "white", "pitch-black"]:
             assert slug in listed, (slug, listed)
+        # TulsiOS' own, the default, is listed first; Omarchy's non-free themes are not shipped.
+        assert listed.splitlines()[0].split()[-4] == "tulsi-leaf", listed
+        for slug in ["ristretto", "lumon", "vantablack"]:
+            assert slug not in listed, (slug, listed)
         machine.succeed("test -f /run/current-system/sw/share/tulsi/themes/nord/CREDITS.md")
         dark_panel = panel_pixel()
         assert sum(dark_panel) < 3 * 90, dark_panel  # Mint-Y-Dark's panel
@@ -151,5 +155,21 @@
         assert "6f3f5d1e" not in profile, profile
         machine.sleep(3)
         assert sum(panel_pixel()) < 3 * 90
+
+    with subtest("themes imported from Omarchy switch too: Matte Black, then White"):
+        su("tulsi-theme set matte-black")
+        value = get("org.cinnamon.theme", "name")
+        assert value == "Tulsi-matte-black", value
+        machine.succeed("grep -qi '#e68e0d' /home/alice/.local/share/themes/Tulsi-matte-black/gtk-3.0/gtk.css")
+        machine.sleep(3)
+        machine.screenshot("matte-black")
+        su("tulsi-theme set white")
+        value = get("org.cinnamon.desktop.interface", "gtk-theme")
+        assert value == "Tulsi-white", value
+        value = get("org.x.apps.portal", "color-scheme")
+        assert value == "prefer-light", value
+        machine.sleep(3)
+        assert sum(panel_pixel()) > 3 * 170
+        machine.screenshot("white")
   '';
 }

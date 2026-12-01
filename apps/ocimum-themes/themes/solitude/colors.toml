@@ -1,0 +1,36 @@
+# Solitude: Solitude by HANCORE, https://github.com/HANCORE-linux/omarchy-solitude-theme (after ficd's Ashen, MIT). MIT licence.
+# As a colors.toml by Omarchy (https://github.com/omacom/omarchy, themes/solitude, acfaaa5), MIT licence,
+# (c) David Heinemeier Hansson. See CREDITS.md.
+# orange and brown are TulsiOS' (Omarchy's file has none): mixed from red, yellow and the background.
+
+mode = "dark"
+
+accent = "#798186"
+selection = "#343d41"
+muted = "#4b4e55"
+
+background = "#101315"
+dark_background = "#0c0e10"
+darker_background = "#080a0b"
+lighter_background = "#101315"
+
+foreground = "#cacccc"
+dark_foreground = "#4b4e55"
+light_foreground = "#cbc2be"
+bright_foreground = "#a5aeb4"
+
+red = "#565d60"
+yellow = "#d9dbdc"
+orange = "#989c9e"
+green = "#9fa5a9"
+cyan = "#707070"
+blue = "#798186"
+magenta = "#aeaeae"
+brown = "#5b5e60"
+
+bright_red = "#de6145"
+bright_yellow = "#c9c2b4"
+bright_green = "#343d41"
+bright_cyan = "#707070"
+bright_blue = "#5d6367"
+bright_magenta = "#9a9a9a"

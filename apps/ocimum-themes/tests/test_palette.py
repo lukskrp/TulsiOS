@@ -17,6 +17,29 @@ def test_stock_themes_load_and_have_credits():
             assert "MIT" in credits and "Omarchy" in credits, t.slug
 
 
+OMARCHY_FREE = {
+    # Imported at Omarchy acfaaa5 (ADR 0021 addendum); Vantablack ships as Pitch Black.
+    "ethereal", "hackerman", "jade-horse", "last-horizon", "lupine", "matte-black",
+    "miasma", "retro-82", "solitude", "starship", "white", "pitch-black",
+}
+
+
+def test_tulsi_leaf_first_then_a_to_z():
+    slugs = list(store.themes())
+    assert slugs[0] == "tulsi-leaf"
+    assert slugs[1:] == sorted(slugs[1:])
+
+
+def test_free_omarchy_themes_and_none_of_the_others():
+    themes = store.themes()
+    assert OMARCHY_FREE <= set(themes), OMARCHY_FREE - set(themes)
+    assert len(themes) == 22
+    # Not free to ship: Monokai Pro's Ristretto, Severance's Lumon, a one-machine
+    # Anduril theme, and the Vantablack trademark.
+    assert not {"ristretto", "lumon", "anduril-bluechip", "vantablack"} & set(themes)
+    assert "Vantablack is a registered trademark" in (themes["pitch-black"].path / "CREDITS.md").read_text()
+
+
 def test_stock_themes_are_readable():
     for t in store.themes().values():
         p = t.palette

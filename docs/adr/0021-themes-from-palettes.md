@@ -92,3 +92,22 @@ are already plentiful.
 - Follow-ups: backgrounds for the stock themes (licensed, credited, chosen by
   the maintainer); `checks.sonic-desktop` switching a
   palette; the Assistant switching themes for the person it serves.
+
+## Addendum (2026-12-01): the rest of Omarchy's free themes
+
+Omarchy (commit acfaaa5) had 24 themes. Each one's origin was checked: the
+commit that added it, the scheme's upstream repository and its licence.
+
+- **Imported (12):** Ethereal, Hackerman, Jade Horse, Last Horizon, Lupine,
+  Matte Black, Miasma (CC0), Retro 82 (CC0), Solitude, Starship, White, and
+  Vantablack as **Pitch Black** (Vantablack is a registered trademark of Surrey
+  NanoSystems). The rest are MIT, from Omarchy or their authors. Last Horizon,
+  Solitude and White have no `orange`/`brown`; TulsiOS mixes them from the
+  palette's red, yellow and background, and says so in their credits.
+- **Left out:** Ristretto (Monokai Pro's Ristretto filter; Monokai Pro is
+  proprietary), Lumon (Severance's Lumon Industries, a trademark; its source
+  theme has no licence) and Anduril BlueChip (one company's machine, under its
+  trademark). Rosé Pine was already here as rose-pine-dawn.
+- Still no Omarchy wallpapers, for the reasons above.
+- **Tulsi Leaf stays the default** and is listed first; the others follow A–Z.
+  That makes 22 stock themes.

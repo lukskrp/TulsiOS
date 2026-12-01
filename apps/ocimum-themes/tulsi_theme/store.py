@@ -109,7 +109,8 @@ def themes() -> dict[str, Theme]:
         for p in sorted(u.iterdir()):
             if t := _load(p, stock=False):
                 found[t.slug] = t
-    return dict(sorted(found.items()))
+    # TulsiOS' own (the default) first, then the rest A-Z.
+    return dict(sorted(found.items(), key=lambda item: (item[0] != DEFAULT_THEME, item[0])))
 
 
 def get(slug: str) -> Theme:
