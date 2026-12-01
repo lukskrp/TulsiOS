@@ -27,6 +27,10 @@
         eval "$(${pkgs.xdotool}/bin/xdotool getwindowgeometry --shell "$id")"
         ${pkgs.xdotool}/bin/xdotool mousemove --window "$id" $((WIDTH - 70)) $((HEIGHT - 36)) click 1
       '';
+      # Its "Do you trust this network?" prompt would cover the windows.
+      tulsi.firewall.enable = false;
+      # The level sliders say where their knobs are, for the drag below.
+      systemd.user.services.starah-session.environment.STARAH_SLIDER_GEOMETRY = "1";
       virtualisation.memorySize = 2048;
     };
 
@@ -62,6 +66,33 @@
           machine.sleep(3)
           machine.screenshot("starah_setup")
 
+      with subtest("an agent's level is dragged on its slider"):
+          import re
+          import time
+          level_match = re.search(r"assistant\s+level (\d)", status)
+          assert level_match, status
+          before = int(level_match.group(1))
+          knob_line = machine.succeed("journalctl -b --no-pager | grep 'slider assistant knob at' | tail -1")
+          knob = re.search(r"knob at (-?\d+) (-?\d+) step (\d+)", knob_line)
+          assert knob, knob_line
+          x, y, step = map(int, knob.groups())
+          # One level down (to Propose): higher, it would act without asking, and the
+          # next subtest needs a request.
+          target = max(before - 1, 0)
+          dy = (target - before) * step
+          xd = f"su - alice -c '{X} xdotool"
+          wid = machine.succeed(f"{xd} search --sync --name \"^Starah Setup$\"' | head -1").strip()
+          machine.succeed(f"{xd} mousemove --window {wid} {x} {y} mousedown 1'")
+          for i in range(1, 7):
+              machine.succeed(f"{xd} mousemove --window {wid} {x} {y - dy * i // 6}'")
+              time.sleep(0.1)
+          time.sleep(0.5)
+          machine.screenshot("starah_slider_held")  # the knob, grown, warmer
+          machine.succeed(f"{xd} mouseup 1'")
+          machine.sleep(2)
+          machine.screenshot("starah_slider_set")  # settled on the level, its size again
+          expected = target
+
       with subtest("saving the levels asks for the admin password"):
           # Cinnamon's polkit dialog is up once polkit's helper unit waits for the password.
           helper = "systemctl list-units --no-legend 'polkit-agent-helper@*' | grep -q polkit-agent-helper"
@@ -89,6 +120,9 @@
               raise
           no_window("Starah Setup")
           machine.succeed("journalctl -b -u starahd | grep '\"event\":\"set-policy\"' | grep -q '\"by\":\"alice\"'")
+          # The dragged level is the one saved.
+          status = machine.succeed("starah status")
+          assert re.search(rf"assistant\s+level {expected}\b", status), status
       with subtest("an agent's request appears and the human approves it"):
           machine.succeed(
               "(starah run --agent assistant -- starah ask org.tulsi.configure 'add user bob' '+ users.users.bob';"
