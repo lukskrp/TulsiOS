@@ -172,6 +172,11 @@
     with subtest("LocalSend is here too"):
         machine.succeed("command -v localsend_app")
 
+    with subtest("a graphical partition editor (GParted, Disks) and a calculator"):
+        apps = "/run/current-system/sw/share/applications"
+        machine.succeed(f"test -e {apps}/gparted.desktop && test -e {apps}/org.gnome.DiskUtility.desktop")
+        machine.succeed(f"test -e {apps}/org.gnome.Calculator.desktop")
+
     with subtest("no Cinnamon in the system"):
         machine.fail("nix-store -qR /run/current-system | grep -E -- '-cinnamon-[0-9]'")
         machine.fail("systemctl cat lightdm.service")

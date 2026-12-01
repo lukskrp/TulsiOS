@@ -141,6 +141,7 @@ in
         konsole
         plasma-systemmonitor
         spectacle
+        kcalc # the calculator, KDE's own as Ocimum has GNOME's
         kconfig # xdg-terminal from xdg-utils
         (lib.getBin qttools) # qdbus
 
@@ -193,6 +194,9 @@ in
     systemd.services.accounts-daemon.serviceConfig.PrivateTmp = false;
     services.power-profiles-daemon.enable = lib.mkDefault true;
     programs.fuse.enable = true;
+    # KDE Partition Manager (Sonic's, through the kdePackages overlay), with
+    # kpmcore's polkit helper: a graphical partition editor, as on the live USB.
+    programs.partition-manager.enable = lib.mkDefault true;
     services.udisks2.enable = true;
     services.upower.enable = config.powerManagement.enable;
     services.udev.packages = [

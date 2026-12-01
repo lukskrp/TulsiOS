@@ -89,12 +89,18 @@ in
       pkgs.slstatus
       # The sound mixer (outputs, inputs, each app's volume, a headset's profile).
       pkgs.pavucontrol
+      # Partitions: GParted (resize, move, any file system); Disks below formats
+      # and checks. Both ask through the session's polkit agent.
+      pkgs.gparted
+      # The calculator: GTK, like the session's other apps (Ocimum's too).
+      pkgs.gnome-calculator
       pkgs.mint-themes
       pkgs.mint-y-icons
       pkgs.adwaita-icon-theme
     ];
 
     programs.slock.enable = true;
+    programs.gnome-disks.enable = lib.mkDefault true;
     programs.dconf.enable = true;
 
     # The tray icon (XEmbed): the systray patch does not show indicators.

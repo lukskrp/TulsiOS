@@ -248,8 +248,10 @@ in
           '';
         };
 
-    # The browser: installed, and opening web links.
-    environment.systemPackages = lib.optional (cfg.browser.package != null) cfg.browser.package;
+    # The browser: installed, and opening web links. GParted beside Cinnamon's GNOME
+    # Disks: Disks formats and checks, GParted resizes and moves partitions.
+    environment.systemPackages =
+      lib.optional (cfg.browser.package != null) cfg.browser.package ++ [ pkgs.gparted ];
     xdg.mime.defaultApplications = lib.mkIf (cfg.browser.package != null) (
       lib.genAttrs [
         "text/html"

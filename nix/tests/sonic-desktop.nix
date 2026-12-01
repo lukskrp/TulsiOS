@@ -121,6 +121,15 @@
       with subtest("LocalSend is here too"):
           machine.succeed("command -v localsend_app")
 
+      with subtest("a graphical partition editor: KDE Partition Manager"):
+          apps = "/run/current-system/sw/share/applications"
+          machine.succeed(f"test -e {apps}/org.kde.partitionmanager.desktop")
+          # kpmcore's helper, which does the work as root after polkit asks.
+          machine.succeed("ls /run/current-system/sw/share/polkit-1/actions/ | grep -q kpmcore")
+
+      with subtest("a calculator: KCalc"):
+          machine.succeed("test -e /run/current-system/sw/share/applications/org.kde.kcalc.desktop")
+
       with subtest("printers and scanners are here too (Mint parity)"):
           machine.succeed("systemctl is-active cups.service")
           # ipp-usb is on-demand (udev starts it with a USB printer), so
@@ -128,7 +137,7 @@
           machine.succeed("systemctl cat ipp-usb.service")
           machine.succeed("command -v ipp-usb")
           machine.succeed("systemctl is-active avahi-daemon.service")
-          machine.succeed("test -f /etc/sane-config/airscan.conf")
+          machine.succeed("grep -qx airscan /etc/sane.d/dll.d/nixos.conf")
           machine.succeed("command -v skanlite || command -v skanlite-wrapped")
 
       with subtest("Super+A opens the Assistant"):

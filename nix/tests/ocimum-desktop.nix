@@ -154,6 +154,11 @@
         machine.sleep(10)
         machine.screenshot("desktop")
 
+    with subtest("a graphical partition editor (GParted beside Disks) and a calculator"):
+        apps = "/run/current-system/sw/share/applications"
+        machine.succeed(f"test -e {apps}/gparted.desktop && test -e {apps}/org.gnome.DiskUtility.desktop")
+        machine.succeed(f"test -e {apps}/org.gnome.Calculator.desktop")
+
     with subtest("LocalSend comes with the desktop, and other devices can find it"):
         machine.succeed("command -v localsend_app")
         machine.succeed("test -n \"$(ls /run/current-system/sw/share/applications | grep -i localsend)\"")
@@ -173,7 +178,9 @@
         machine.succeed("systemctl cat ipp-usb.service")
         machine.succeed("command -v ipp-usb")
         machine.succeed("systemctl is-active avahi-daemon.service")
-        machine.succeed("test -f /etc/sane-config/airscan.conf")
+        # The AirScan backend is registered with SANE (nixpkgs lists extra backends in
+        # /etc/sane.d/dll.d/nixos.conf since its SANE module was reworked).
+        machine.succeed("grep -qx airscan /etc/sane.d/dll.d/nixos.conf")
         machine.succeed("command -v simple-scan")
         machine.succeed("command -v system-config-printer")
         # Only free drivers by default: the manufacturers' are opt-in (ADR 0033).
