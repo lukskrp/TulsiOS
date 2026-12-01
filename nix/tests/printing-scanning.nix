@@ -62,7 +62,7 @@
 
     with subtest("SANE runs with the AirScan backend for driverless scanners"):
         for node in [ocimum, sonic]:
-            node.succeed("test -f /etc/sane-config/airscan.conf")
+            node.succeed("grep -qx airscan /etc/sane.d/dll.d/nixos.conf")
             node.succeed("scanimage -V")
             node.succeed("ls /etc/udev/rules.d/*sane* /run/current-system/etc/udev/rules.d/*sane* 2>/dev/null || "
                          "nix-store -qR /run/current-system | grep -q sane-backends")
