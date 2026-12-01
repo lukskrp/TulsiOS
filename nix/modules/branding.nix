@@ -18,4 +18,27 @@
       TULSIOS_VERSION = lib.fileContents ../../VERSION;
     };
   };
+
+  # fastfetch shows TulsiOS's logo (tulsi-start.svg as ASCII), not NixOS's snowflake:
+  # this system-wide config names the logo file, whichever fastfetch is installed. A
+  # person's own ~/.config/fastfetch/config.jsonc still wins; tulsipkgs' fastfetch also
+  # has the logo built in (`--logo tulsios`, and picked by os-release's ID).
+  environment.systemPackages = [ pkgs.fastfetch ];
+  environment.etc."xdg/fastfetch/config.jsonc".text = builtins.toJSON {
+    "$schema" = "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json";
+    logo = {
+      type = "file";
+      source = "${../../data/fastfetch/tulsios.txt}";
+      # The logo's ring (a lighter blue than the SVG's navy, readable on dark
+      # terminals) and its teal leaves.
+      color = {
+        "1" = "38;2;91;127;176";
+        "2" = "38;2;20;163;154";
+      };
+    };
+    display.color = {
+      keys = "38;2;20;163;154";
+      title = "38;2;91;127;176";
+    };
+  };
 }
