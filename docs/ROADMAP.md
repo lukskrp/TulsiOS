@@ -200,6 +200,9 @@ Known limits:
       compiled at switch time), Mint-Y icon colour, GNOME Terminal profile, background;
       per person, no rebuild; undo back to the desktop's own look
 - [x] Ten stock palettes (Tulsi Leaf + nine MIT schemes), credited; no Omarchy wallpapers
+- [x] The rest of Omarchy's freely licensed themes (12 more, MIT or CC0, at acfaaa5;
+      Vantablack as Pitch Black); Ristretto, Lumon, Anduril BlueChip left out; Tulsi Leaf
+      stays the default and is listed first
 - [x] Themes app (`ocimum-themes`): cards, Dark/Light, backgrounds, credits, Install from Git
       (data only: colours, images, text)
 - [x] tulsi-mcp `list_themes`, `set_theme`, `undo_theme`; `checks.ocimum-themes-vm`
@@ -244,6 +247,24 @@ Known limits:
 - [x] btrfs by default; opt-in snapshots of /home from the Welcome window; File History
       (restore, Free Space Now, right-click "Previous Versions…"); the trash empties after
       30 days; `checks.home-snapshots`
+
+### Standing out: trust, safety, trying, switching (ADRs 0055-0058)
+- [x] Agent Activity (ADR 0055): every agent change with who approved it (Starah's
+      `Record`) and an Undo; pre/post snapshots of /home around agent sessions, with the
+      files each changed and Put Back; `checks.agent-activity`
+- [x] Safe upgrades (ADR 0056): upgrades at the next restart, kept by a health check
+      (failed services, login screen, network, sound and graphics devices) or undone;
+      `tulsi upgrade --now`; `checks.safe-upgrade` (systemd-boot)
+- [x] Try before install (ADR 0057): `mainProgram` in the index, a Try button,
+      `tulsi-try` (nothing installed); `checks.software-center`
+- [x] Coming from Windows (ADR 0058): Bring Your Things (files, bookmarks), the Welcome
+      page, "Instead of…" in search, os-prober on the ISO for Install alongside, a wiki
+      page; `checks.windows-import`
+- [x] Weekly upkeep (ADR 0059): `scripts/upkeep.sh` updates the engines
+      (`ci/tulsi/engines.txt`, update scripts + GPU-free smoke tests), builds TulsiOS
+      against the newest tulsipkgs, lists catalogues due for a review; `docs/MAINTAINING.md`
+- [ ] Windows on its own EFI partition: a systemd-boot entry for it
+- [ ] A diff of a changed text file in Agent Activity
 
 Known limits:
 - The Calamares GUI is not covered by automated tests; its install job is (`tulsi-install-system`).
@@ -307,7 +328,10 @@ Each one is a release people can test.
         terminal already worked on a real machine (an ASUS desktop, 2026-11-30);
       - CI green with the split groups, plus the upgrade-from-the-previous-release check;
       - from testing 0.2.0: browsing the Software Center by category and A–Z (ADR 0051),
-        and Open With Starah from the file manager (ADR 0052).
+        and Open With Starah from the file manager (ADR 0052);
+      - the Local AI category (Strata, Basalt, Radiance and more) and Iron-Jarvis
+        (ADR 0053); the Unfree section (ADR 0054). Still to do: FreeToken (it needs
+        PyTorch with CUDA in the cache) and Steam (the `programs.steam` module).
 - [ ] **0.4 "Trust":**
       - signed checksums and a hosted ISO;
       - a scripted release pipeline;

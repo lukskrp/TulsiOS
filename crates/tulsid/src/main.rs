@@ -8,6 +8,7 @@
 
 mod config;
 mod git;
+mod health;
 mod index;
 mod localpkg;
 mod matching;

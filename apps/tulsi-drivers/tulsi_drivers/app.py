@@ -4,12 +4,14 @@ usage: tulsi-drivers-app [--trial-prompt]
 
 --trial-prompt (at login): after starting with new drivers, asks whether
 everything works (Keep / Go Back); after a change was undone by itself, says why.
+After an upgrade on trial (ADR 0056), says what tulsid's health check decided.
 """
 
 from __future__ import annotations
 
 import sys
 import threading
+import time
 
 import gi
 
@@ -39,9 +41,36 @@ def _summary(trial: dict) -> str:
     return trial.get("summary", "").removeprefix("tulsi: edit configuration.nix: ").removeprefix("Drivers: ")
 
 
+def _upgrade_result(trial: dict) -> int:
+    """An upgrade on trial (ADR 0056) is decided by tulsid's health check, not
+    here: wait for it (it takes a few minutes after starting), then say what it
+    decided, once."""
+    deadline = time.monotonic() + 300
+    while trial.get("state") in ("pending", "testing") and time.monotonic() < deadline:
+        time.sleep(5)
+        trial = system.trial_status()
+    state = trial.get("state")
+    if state not in ("kept", "reverted"):
+        return 0
+    kept = state == "kept"
+    dialog = Gtk.MessageDialog(
+        message_type=Gtk.MessageType.INFO if kept else Gtk.MessageType.WARNING,
+        buttons=Gtk.ButtonsType.OK,
+        text="TulsiOS was upgraded" if kept else "The upgrade was undone",
+    )
+    dialog.format_secondary_text(trial.get("notice", ""))
+    dialog.set_title("Update Manager")
+    dialog.run()
+    dialog.destroy()
+    system.trial("dismiss")
+    return 0
+
+
 def trial_prompt() -> int:
     trial = system.trial_status()
     state = trial.get("state")
+    if trial.get("kind") == "upgrade":
+        return _upgrade_result(trial)
     if state == "reverted":
         dialog = Gtk.MessageDialog(
             message_type=Gtk.MessageType.WARNING,

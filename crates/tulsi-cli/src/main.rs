@@ -47,7 +47,10 @@ change the system (asks for authorization):
                                     built from (on), or let cleanup remove it (off)
   undo [CHANGE]                     revert the most recent change, or the change with
                                     that id from `tulsi history` (alias: rollback)
-  upgrade                           move to the newest TulsiOS release (undo goes back)
+  upgrade                           move to the newest TulsiOS release at the next restart,
+                                    kept only if everything that worked still works
+                                    (else the system before comes back); undo goes back
+  upgrade --now                     the same at once, without that check
   upgrade --check [--notify]        is a newer release out? (--notify: as a desktop
                                     notification with an Upgrade button)
 
@@ -167,7 +170,8 @@ async fn run(opts: &Options, args: &[&str]) -> Result<ExitCode, String> {
             }]
         }
         ["upgrade"] if opts.dry_run => return check_upgrade(false).await,
-        ["upgrade"] => return upgrade(opts).await,
+        ["upgrade"] => return upgrade(opts, false).await,
+        ["upgrade", "--now"] => return upgrade(opts, true).await,
         ["upgrade", "--check"] => return check_upgrade(false).await,
         ["upgrade", "--check", "--notify"] | ["upgrade", "--notify", "--check"] => {
             return check_upgrade(true).await
@@ -409,6 +413,7 @@ fn changes_system(opts: &Options, args: &[&str]) -> bool {
                 | ["trial", "undo"]
                 | ["undo" | "rollback", ..]
                 | ["upgrade"]
+                | ["upgrade", "--now"]
                 | ["recipe", "install", _]
         )
 }
@@ -623,11 +628,19 @@ async fn trial_status(json: bool) -> Result<ExitCode, String> {
         .trim_start_matches("tulsi: ");
     match t["state"].as_str().unwrap_or("none") {
         "pending" => out!("On trial, from the next restart: {summary}"),
+        "testing" if t["kind"] == "upgrade" => out!(
+            "Being checked since this start: {summary}\nTulsiOS keeps it when everything that \
+             worked before still works, and undoes it if not."
+        ),
         "testing" => out!(
             "On trial since this start: {summary}\nKeep it with `tulsi trial keep`, or `tulsi trial undo`."
         ),
         "reverted" => out!(
             "Undone: {summary}\n{}",
+            t["notice"].as_str().unwrap_or_default()
+        ),
+        "kept" => out!(
+            "Kept: {summary}\n{}",
             t["notice"].as_str().unwrap_or_default()
         ),
         _ => out!("No change is on trial."),
@@ -706,7 +719,7 @@ fn print_upgrade_info(info: &UpgradeInfo) {
     }
 }
 
-async fn upgrade(opts: &Options) -> Result<ExitCode, String> {
+async fn upgrade(opts: &Options, now: bool) -> Result<ExitCode, String> {
     starah_gate(
         tulsi_client::ACTION_UPGRADE,
         "Upgrade TulsiOS to the newest release",
@@ -716,7 +729,11 @@ async fn upgrade(opts: &Options) -> Result<ExitCode, String> {
     .await?;
     let proxy = proxy().await?;
     let proxy_ref = &proxy;
-    run_job(opts, proxy_ref, || async move { proxy_ref.upgrade().await }).await
+    if now {
+        run_job(opts, proxy_ref, || async move { proxy_ref.upgrade_now().await }).await
+    } else {
+        run_job(opts, proxy_ref, || async move { proxy_ref.upgrade().await }).await
+    }
 }
 
 /// `tulsi upgrade --check [--notify]`. With --notify (the daily user timer), a

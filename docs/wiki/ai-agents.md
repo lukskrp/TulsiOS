@@ -7,7 +7,11 @@ decides what each agent may do. You set it in **Agent Privileges** (in the app m
 
 ## What an agent may change on the system
 
-Every agent has a **level**, chosen by you:
+Every agent has a **level**, chosen by you. In Agent Privileges, each agent has a slider
+running from cool blue (Observe, at the bottom) to warm red (Delegate, at the top). Drag
+the knob up for more privilege, or down for less, and let go on a level. The arrow keys
+work too. Delegate has a yellow warning sign beside it: an agent there changes almost
+everything without asking, so choose it only for an agent you fully trust.
 
 | Level | What the agent does on its own |
 | --- | --- |
@@ -152,6 +156,49 @@ agent from reading or changing your files**.
 To be safe, install agents from the Software Center's **AI Agents** page. To check how
 an agent runs, ask it to run `id -un`: under Starah the answer is `starah-NAME`, not
 your user name.
+
+## Iron-Jarvis
+
+**Iron-Jarvis** (on the AI Agents page, under **Agent apps**) is an agent with a
+dashboard in your browser. It is especially good at browser workflows, and also runs
+coding agents, tools and scheduled automations.
+
+- **Installing it:** it is source-available, not free software (Apache 2.0 with the
+  Commons Clause), so the Software Center shows its licence and asks you to accept it
+  first.
+- **Starting it:** run `iron-jarvis` in a terminal, in a project folder, or use
+  **Open With Starah…** on the folder. Like other agents, it runs as its own account,
+  `starah-iron-jarvis`, and sees only that folder. The dashboard opens at
+  `http://localhost:3000`.
+- **Its models:** add a provider's API key or sign in to Claude Code or Codex in its
+  settings, or point it at a local model (Ollama, vLLM).
+- **Its browser add-on:** this is what lets it work in your tabs. In Chromium, Chrome or
+  Edge, open the extensions page, turn on Developer mode, choose **Load unpacked**, and
+  pick the folder `iron-jarvis` prints when it starts.
+
+⚠ **The add-on works in your own browser,** where you're signed in to your accounts.
+Starah keeps the agent away from your files, but not from the tabs you let the add-on
+use. Load it only if you trust Iron-Jarvis with them.
+
+## Running models on this computer
+
+The Software Center's **Local AI** category lists engines that run models here,
+privately, offline once a model is downloaded. Install picks the build for your graphics
+card.
+
+| Engine | Good for | Needs |
+| --- | --- | --- |
+| Ollama | the easiest start: `ollama run MODEL` | enough memory for a model |
+| llama.cpp | the engine under many others | a GGUF model file |
+| Strata | very large mixture-of-experts models on a gaming PC | an NVIDIA RTX 20-series or newer card, or an AMD RX 7000 or 9000 card, and plenty of memory |
+| Basalt | Strata tuned for NVIDIA's newest cards | an NVIDIA RTX 50-series card |
+| Radiance | AMD's newest cards, several models at once | an AMD RX 9000 card for full speed (it also runs on the processor) |
+| vLLM, mistral.rs | servers for apps and many requests | a graphics card helps |
+
+Jan, KoboldCpp and Unsloth Studio are desktop apps with an engine built in. Open WebUI, a
+chat in your browser for any of the engines, and LM Studio are in the **Unfree** section:
+their licences aren't free. Not sure what fits? **AI Agents › Check What My Computer Can
+Run…**
 
 ## Also good to know
 

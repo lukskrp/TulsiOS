@@ -2,7 +2,9 @@
 # way nixpkgs builds search.nixos.org's packages.json (packages-info.nix).
 # Built once on the build host and cached; no evaluation happens at runtime.
 #
-# Format: JSON array of [attr, pname, version, description, unfree], sorted by attr.
+# Format: JSON array of [attr, pname, version, description, unfree, mainProgram],
+# sorted by attr. mainProgram ("" if the package doesn't say) lets the Software
+# Center try a package without installing it (ADR 0057).
 {
   runCommand,
   nix,
@@ -30,7 +32,8 @@ runCommand "tulsi-package-index"
                     .value.pname,
                     .value.version,
                     ((.value.meta.description // "") | gsub("\\s+"; " ")),
-                    (.value.meta.unfree == true) ])
+                    (.value.meta.unfree == true),
+                    (.value.meta.mainProgram // "") ])
           | sort_by(.[0])
         ' > $out
     echo "indexed $(jq length $out) packages"

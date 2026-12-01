@@ -1,6 +1,7 @@
 //! In-memory package search index (built by nix/packages/package-index.nix).
 //!
-//! File format: JSON array of `[attr, pname, version, description, unfree]`.
+//! File format: JSON array of `[attr, pname, version, description, unfree,
+//! mainProgram]` (`mainProgram` since ADR 0057; older indexes lack it).
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -8,7 +9,14 @@ use std::path::Path;
 use tulsi_client::PackageInfo;
 
 #[derive(Debug, Clone, serde::Deserialize)]
-struct Row(String, String, String, String, bool);
+struct Row(
+    String,
+    String,
+    String,
+    String,
+    bool,
+    #[serde(default)] String,
+);
 
 pub struct Index {
     entries: Vec<Row>,
@@ -234,6 +242,7 @@ fn info(row: &Row) -> PackageInfo {
         license_accepted: false,
         local: false,
         origin: String::new(),
+        main_program: row.5.clone(),
     }
 }
 
@@ -242,7 +251,7 @@ mod tests {
     use super::*;
 
     const FIXTURE: &str = r#"[
-        ["cowsay","cowsay","3.8.4","Program which generates ASCII pictures of a cow with a message",false],
+        ["cowsay","cowsay","3.8.4","Program which generates ASCII pictures of a cow with a message",false,"cowsay"],
         ["firefox","firefox","145.0","Web browser built from Firefox source tree",false],
         ["firefox-esr","firefox-esr","140.5esr","Web browser built from Firefox source tree",false],
         ["gimp","gimp","3.0.6","GNU Image Manipulation Program",false],
@@ -303,6 +312,14 @@ mod tests {
         assert_eq!(idx.suggest("cowsy", 1), ["cowsay"]);
         assert_eq!(idx.suggest("vcl", 1), ["vlc"]);
         assert!(idx.suggest("qqqqqqqq", 3).is_empty());
+    }
+
+    #[test]
+    fn main_program_when_the_index_has_it() {
+        let idx = index();
+        assert_eq!(idx.get("cowsay").unwrap().main_program, "cowsay");
+        // Rows of older indexes (five fields) still load, without one.
+        assert_eq!(idx.get("vlc").unwrap().main_program, "");
     }
 
     #[test]

@@ -133,7 +133,14 @@ in
           calamares
           autostart
           pkgs.glibcLocales
+          # Calamares offers "Install alongside" another system only when
+          # os-prober finds it; Windows' NTFS needs ntfs-3g to be looked into
+          # (ADR 0058). With Windows on the same EFI partition, systemd-boot then
+          # lists Windows Boot Manager on its own.
+          pkgs.os-prober
+          pkgs.ntfs3g
         ];
+        boot.supportedFilesystems = [ "ntfs" ];
         # Calamares runs as the live user and installs through pkexec.
         security.polkit.enablePkexecWrapper = true;
         # KPMcore (Calamares' partitioning) needs its helper.

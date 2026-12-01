@@ -21,6 +21,9 @@ let
     rebuildCommand = cfg.rebuildCommand;
     bootRebuildCommand = cfg.bootRebuildCommand;
     trialTimeoutSecs = cfg.trialTimeout;
+    # Upgrades at the next start, kept only if healthy (ADR 0056).
+    safeUpgrades = cfg.safeUpgrades;
+    healthWaitSecs = cfg.healthWait;
     # How a change on trial starts once only (ADR 0029).
     bootLoader =
       if config.boot.loader.systemd-boot.enable then
@@ -34,8 +37,9 @@ let
     packageIndex = cfg.packageIndex;
     programIndex = cfg.programIndex;
     allowUnfree = config.nixpkgs.config.allowUnfree or false;
-    # Each allow-listed unfree agent with its licence, from the package's own metadata.
-    unfreeAgents = lib.genAttrs (lib.filter (n: pkgs ? ${n}) cfg.unfreeAgents) (
+    # Each allow-listed unfree agent and app (ADR 0054) with its licence, from the
+    # package's own metadata. The key keeps its first name: tulsid treats both the same.
+    unfreeAgents = lib.genAttrs (lib.filter (n: pkgs ? ${n}) (cfg.unfreeAgents ++ cfg.unfreeApps)) (
       n:
       let
         meta = pkgs.${n}.meta;
@@ -121,6 +125,29 @@ in
       '';
     };
 
+    safeUpgrades = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Upgrades (`tulsi upgrade`, the Update Manager) take effect at the next
+        restart, on trial (ADR 0056). After that restart tulsid checks that nothing
+        got worse: no service failed that hadn't before, the login screen and the
+        network service run, the computer is online if it was, and no sound or
+        graphics device is missing. It keeps the upgrade, or undoes it so the
+        system before comes back at the next restart, and leaves a notice either
+        way. Off: upgrades switch at once (`tulsi upgrade --now` always does).
+      '';
+    };
+
+    healthWait = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 180;
+      description = ''
+        Seconds after starting with an upgrade on trial that the health check waits
+        for the system and its network before deciding.
+      '';
+    };
+
     rebuildCommand = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -166,12 +193,40 @@ in
         "antigravity-cli"
         "antigravity-ide"
         "antigravity-hub"
+        # Apache 2.0 with the Commons Clause (ADR 0053).
+        "iron-jarvis"
       ];
       description = ''
         Unfree AI agent CLIs that can be installed (Software Center, `tulsi`) once a
         person accepts their licence. Accepting is recorded in state.json
         (`acceptedLicenses`) and allows exactly that package through
         `nixpkgs.config.allowUnfreePredicate`. Agents cannot accept licences.
+      '';
+    };
+
+    unfreeApps = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      # The Software Center's Unfree section (ADR 0054); categories.json lists the same.
+      default = [
+        "google-chrome"
+        "microsoft-edge"
+        "spotify"
+        "discord"
+        "slack"
+        "zoom-us"
+        "obsidian"
+        "vscode"
+        "postman"
+        "anydesk"
+        "dropbox"
+        "lmstudio"
+        "open-webui"
+      ];
+      description = ''
+        Unfree desktop apps that can be installed (the Software Center's Unfree
+        section, `tulsi`) once a person accepts their licence, exactly as
+        `unfreeAgents`. Accepting a licence is a person's act, never an agent's:
+        tulsid refuses it from an agent.
       '';
     };
 

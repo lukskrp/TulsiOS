@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bring Your Things from Windows
+GenericName=Windows Import
+Comment=Copy your files and bookmarks from Windows on this computer
+Exec=tulsi-windows-import
+Icon=folder-download
+Terminal=false
+Categories=GTK;Utility;
+Keywords=windows;import;migrate;migration;files;bookmarks;edge;chrome;copy;
+StartupNotify=true

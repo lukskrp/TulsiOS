@@ -150,7 +150,9 @@ class Window(Gtk.ApplicationWindow):
         last = out.strip().splitlines()[-1] if out.strip() else "unknown error"
         if ok:
             self.bar.set_message_type(Gtk.MessageType.INFO)
-            self.bar_label.set_markup(f"Upgraded. {_esc(last)} Restart to use the new release.")
+            # A safe upgrade (ADR 0056) says itself what the restart does.
+            tail = "" if "Restart" in last else " Restart to use the new release."
+            self.bar_label.set_markup(f"Upgraded. {_esc(last)}{tail}")
             self.bar.show_all()
             self.status.set_markup("")
         else:

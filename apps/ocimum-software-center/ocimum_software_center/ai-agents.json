@@ -1,5 +1,7 @@
 {
   "comment": "The Software Center's AI Agents page (ADR 0023). Every attr must exist in the package index; the package's build checks it. Unfree ones need tulsi.daemon.unfreeAgents.",
+  "reviewed": "2026-12-01",
+  "review_every_days": 60,
   "sections": [
     {
       "kind": "cloud-cli",
@@ -10,6 +12,11 @@
       "kind": "cloud-ide",
       "title": "Agent IDEs",
       "intro": "Graphical editors built around an agent."
+    },
+    {
+      "kind": "agent-app",
+      "title": "Agent apps",
+      "intro": "Agents with their own window or browser dashboard, for more than code."
     },
     {
       "kind": "local-runner",
@@ -32,6 +39,7 @@
     {"attr": "cursor-cli", "name": "Cursor CLI", "kind": "cloud-cli", "vendor": "Anysphere", "homepage": "https://cursor.com/cli", "needs": "Cursor account", "blurb": "Cursor's agent, without the editor."},
     {"attr": "antigravity-ide", "name": "Google Antigravity", "kind": "cloud-ide", "vendor": "Google", "homepage": "https://antigravity.google", "needs": "Google account", "blurb": "Agent-first development platform: an editor built around agents."},
     {"attr": "antigravity-hub", "name": "Antigravity Hub", "kind": "cloud-ide", "vendor": "Google", "homepage": "https://antigravity.google", "needs": "Google account", "blurb": "Desktop app for running several agents across separate projects."},
+    {"attr": "iron-jarvis", "name": "Iron-Jarvis", "kind": "agent-app", "vendor": "RealDealCPA", "homepage": "https://github.com/RealDealCPA-VR/Iron-Jarvis", "needs": "Any provider's API key, a Claude Code or Codex login, or a local model (Ollama, vLLM)", "blurb": "An agent with a browser dashboard that is strong at browser workflows: it works in your signed-in Chromium tabs through its add-on, runs coding agents, MCP tools and scheduled automations, and remembers. Start it with “iron-jarvis” in a project folder."},
     {"attr": "ollama", "name": "Ollama", "kind": "local-runner", "vendor": "Ollama", "homepage": "https://ollama.com", "needs": "Enough memory for a model (see the check)", "blurb": "Download and run open models with one command. Start it with “ollama serve”, then “ollama run MODEL”.", "variants": {"nvidia": "ollama-cuda", "amd": "ollama-rocm", "other-gpu": "ollama-vulkan"}},
     {"attr": "llama-cpp", "name": "llama.cpp", "kind": "local-runner", "vendor": "ggml.org", "homepage": "https://github.com/ggml-org/llama.cpp", "needs": "A GGUF model file (see the check)", "blurb": "The fast C/C++ engine under many runners: llama-cli, and llama-server with a web chat.", "variants": {"other-gpu": "llama-cpp-vulkan"}}
   ]

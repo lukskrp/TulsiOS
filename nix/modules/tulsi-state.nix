@@ -24,10 +24,12 @@ let
   # Packages made on this machine: tulsi/pkgs/<name>/package.nix next to state.json.
   localPackages = state.localPackages or [ ];
   localPackageFile = name: dirOf cfg.file + "/pkgs/${name}/package.nix";
-  # Licences a person accepted, limited to what tulsid allows (tulsi.daemon.unfreeAgents)
-  # and to local packages.
+  # Licences a person accepted, limited to what tulsid allows (tulsi.daemon.unfreeAgents
+  # and unfreeApps, ADR 0054) and to local packages.
   acceptedUnfree = lib.intersectLists (state.acceptedLicenses or [ ]) (
-    (config.tulsi.daemon.unfreeAgents or [ ]) ++ localPackages
+    (config.tulsi.daemon.unfreeAgents or [ ])
+    ++ (config.tulsi.daemon.unfreeApps or [ ])
+    ++ localPackages
   );
 
   # "vlc" or "python3Packages.requests" -> derivation, with a readable error.

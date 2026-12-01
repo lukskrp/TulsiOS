@@ -228,6 +228,16 @@ def runner(hw: Hardware) -> tuple[str, str]:
     return "ollama", "runs on the processor"
 
 
+def gpu_kind(hw: Hardware) -> str:
+    """Which build of a GPU engine suits this computer (categories.json variants,
+    ADR 0053): "nvidia", "amd", "other-gpu", or "" for none. Without nvidia-smi an
+    NVIDIA card's memory is unknown, so any card that isn't integrated counts."""
+    gpu = hw.dedicated_gpu or next((g for g in hw.gpus if not g.integrated), None)
+    if gpu is None:
+        return ""
+    return gpu.vendor if gpu.vendor in ("nvidia", "amd") else "other-gpu"
+
+
 def verdict(results: list[Fit]) -> str:
     """One line for the Software Center: the largest class that runs well."""
     good = [f for f in results if f.where != "no" and f.speed in ("fast", "usable")]

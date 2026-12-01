@@ -5,12 +5,19 @@ and every change can be undone.
 
 ## Finding software
 
-The column on the left has three ways to look around:
+The column on the left has several ways to look around:
 
 - **Featured:** a short list of good software to start with.
 - **Categories:** Internet, Office, Graphics & Photos, Audio & Video, Games,
-  Education, Development, System & Utilities, Accessibility and Science. Each is a
-  hand-picked list of desktop apps, best first.
+  Education, Development, Local AI, System & Utilities, Accessibility and Science. Each
+  is a hand-picked list of free desktop apps, best first.
+  - **Local AI** has engines and apps that run AI models on this computer. Each says
+    what it needs: some need a particular graphics card. Install picks the build for
+    your graphics card (NVIDIA, AMD or other).
+- **Unfree:** proprietary software, such as Google Chrome, Spotify, Discord, Zoom,
+  Visual Studio Code and LM Studio. Its code can't be seen or changed by others.
+  Installing one shows its licence and asks you to accept it first. Everything else in
+  the Software Center is free software.
 - **All Software:** everything TulsiOS can install, A to Z, 50 at a time.
   - **Previous** and **Next** turn the pages.
   - The letters at the top jump straight to a letter.

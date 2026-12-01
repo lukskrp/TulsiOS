@@ -68,6 +68,8 @@ in
         # The TulsiOS Wiki (help pages, offline), which the Welcome window opens.
         (pkgs.callPackage ../packages/tulsi-wiki.nix { })
       ];
+      # Bring Your Things from Windows (ADR 0058) mounts Windows' NTFS read-only.
+      boot.supportedFilesystems = [ "ntfs" ];
       # Nemo's "Previous Versions…" action and Dolphin's service menu.
       environment.pathsToLink = [
         "/share/nemo"
@@ -96,8 +98,19 @@ in
           TIMELINE_LIMIT_WEEKLY = cfg.weekly;
           TIMELINE_LIMIT_MONTHLY = 0;
           TIMELINE_LIMIT_YEARLY = 0;
+          # The pre/post pairs around agent sessions (ADR 0055): the newest 50 stay.
+          NUMBER_CLEANUP = true;
+          NUMBER_LIMIT = "50";
         };
       };
+
+      # Starah brackets each interactive agent session on a folder in /home with a
+      # pre and a post snapshot; Agent Activity shows and puts back what it changed.
+      services.starah.homeSnapshots = [
+        "${pkgs.snapper}/bin/snapper"
+        "-c"
+        "home"
+      ];
 
       # snapper needs /home/.snapshots to be a subvolume of its own; everyone may
       # look inside (each snapshot keeps the homes' own permissions).

@@ -1,5 +1,6 @@
 # File History and the TulsiOS Welcome window (ADR 0027): earlier versions of
 # files from /home's snapshots, and the first-login window that offers them.
+# Also Agent Activity (ADR 0055) and Bring Your Things from Windows (ADR 0058).
 {
   lib,
   python3Packages,
@@ -10,6 +11,9 @@
   trash-cli,
   snapper,
   xdg-utils,
+  udisks,
+  util-linux,
+  xdg-user-dirs,
 }:
 
 let
@@ -37,6 +41,8 @@ python3Packages.buildPythonApplication {
   pythonImportsCheck = [
     "ocimum_file_history.history"
     "ocimum_file_history.welcome"
+    "ocimum_file_history.agent_activity"
+    "ocimum_file_history.windows_import"
   ];
 
   dontWrapGApps = true;
@@ -49,13 +55,18 @@ python3Packages.buildPythonApplication {
           trash-cli
           snapper
           xdg-utils
+          udisks # udisksctl: mount Windows read-only (ADR 0058)
+          util-linux # lsblk
+          xdg-user-dirs
         ]
       }
     )
   '';
 
   postInstall = ''
-    install -Dm644 data/org.tulsi.FileHistory.desktop data/org.tulsi.Welcome.desktop -t $out/share/applications
+    install -Dm644 data/org.tulsi.FileHistory.desktop data/org.tulsi.Welcome.desktop \
+      data/org.tulsi.AgentActivity.desktop data/org.tulsi.WindowsImport.desktop \
+      -t $out/share/applications
     install -Dm644 data/tulsi-welcome-autostart.desktop $out/etc/xdg/autostart/tulsi-welcome.desktop
     install -Dm644 data/file-history.nemo_action -t $out/share/nemo/actions
     install -Dm644 data/file-history-servicemenu.desktop $out/share/kio/servicemenus/tulsi-file-history.desktop

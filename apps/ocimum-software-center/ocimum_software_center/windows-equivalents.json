@@ -1,0 +1,27 @@
+{
+  "_comment": "Searching a Windows program's name shows free equivalents first (ADR 0058). Keys are lower-case names people type; every attr must be in the package index (checks.featured-index).",
+  "reviewed": "2026-12-01",
+  "review_every_days": 180,
+  "programs": [
+    {"names": ["photoshop", "paint.net", "paint shop pro"], "title": "Photoshop", "attrs": ["gimp", "krita", "pinta"]},
+    {"names": ["illustrator", "coreldraw"], "title": "Illustrator", "attrs": ["inkscape"]},
+    {"names": ["lightroom"], "title": "Lightroom", "attrs": ["darktable", "rawtherapee"]},
+    {"names": ["office", "microsoft office", "word", "excel", "powerpoint", "ms office"], "title": "Microsoft Office", "attrs": ["libreoffice", "onlyoffice-desktopeditors"]},
+    {"names": ["outlook"], "title": "Outlook", "attrs": ["thunderbird", "evolution"]},
+    {"names": ["onenote", "evernote"], "title": "OneNote", "attrs": ["joplin-desktop", "xournalpp"]},
+    {"names": ["notepad++", "notepad"], "title": "Notepad++", "attrs": ["geany", "kdePackages.kate", "xed-editor"]},
+    {"names": ["adobe reader", "acrobat", "acrobat reader"], "title": "Adobe Reader", "attrs": ["evince", "kdePackages.okular", "xournalpp"]},
+    {"names": ["premiere", "premiere pro", "vegas", "davinci"], "title": "Premiere Pro", "attrs": ["kdePackages.kdenlive", "shotcut", "openshot-qt"]},
+    {"names": ["audacity"], "title": "Audacity", "attrs": ["audacity"]},
+    {"names": ["itunes", "windows media player", "groove"], "title": "iTunes", "attrs": ["rhythmbox", "vlc"]},
+    {"names": ["winrar", "7-zip", "7zip", "winzip"], "title": "WinRAR", "attrs": ["file-roller", "p7zip"]},
+    {"names": ["putty"], "title": "PuTTY", "attrs": ["putty", "remmina"]},
+    {"names": ["teamviewer"], "title": "TeamViewer", "attrs": ["remmina", "rustdesk-flutter"]},
+    {"names": ["autocad"], "title": "AutoCAD", "attrs": ["librecad", "freecad"]},
+    {"names": ["obs"], "title": "OBS", "attrs": ["obs-studio"]},
+    {"names": ["skype"], "title": "Skype", "attrs": ["jami"]},
+    {"names": ["keepass", "1password", "lastpass"], "title": "a password manager", "attrs": ["keepassxc"]},
+    {"names": ["ccleaner"], "title": "CCleaner", "attrs": ["bleachbit"]},
+    {"names": ["exe", "windows programs", "wine"], "title": "Windows programs", "attrs": ["bottles", "lutris-free"]}
+  ]
+}

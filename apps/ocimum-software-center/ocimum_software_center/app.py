@@ -44,6 +44,9 @@ class Application(Gtk.Application):
         # show-page: a page by name (ai: the AI Agents page, the desktops' shortcut).
         self._action("show-page", string, self._show_page)
         self._action("undo", None, lambda _: self._win().request_undo())
+        # undo-change "COMMIT SUMMARY": one earlier change, after the same
+        # confirmation as the History page (Agent Activity's Undo, ADR 0055).
+        self._action("undo-change", string, self._undo_change)
         self._action("history", None, lambda _: self._history())
         self._action("upgrade", None, lambda _: self._win().show_updates())
         self._action("quit", None, lambda _: self.quit())
@@ -67,6 +70,12 @@ class Application(Gtk.Application):
         if self.window is None:
             self.do_activate()
         return self.window
+
+    def _undo_change(self, param: str) -> None:
+        commit, _, summary = param.partition(" ")
+        window = self._win()
+        window.present()
+        window.request_undo_change({"commit": commit, "summary": summary or f"change {commit}"})
 
     def _search(self, text: str) -> None:
         window = self._win()

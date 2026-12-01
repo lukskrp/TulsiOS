@@ -47,6 +47,9 @@ class Window(Gtk.ApplicationWindow):
         # Only when the installer left the codecs off (ADR 0035).
         if not welcome.codecs_on():
             self.stack.add_titled(self._media_page(), "media", "Media")
+        # Only when Windows is on a disk here (ADR 0058).
+        if welcome.windows_disk():
+            self.stack.add_titled(self._windows_page(), "windows", "From Windows")
         header = Gtk.HeaderBar(show_close_button=True)
         header.set_custom_title(Gtk.StackSwitcher(stack=self.stack))
         self.set_titlebar(header)
@@ -67,6 +70,7 @@ class Window(Gtk.ApplicationWindow):
              ("ocimum-software-center", "--page", "ai")),
             ("Themes", "the desktop's colours and background", ("ocimum-themes",)),
             ("Drivers", "graphics card, Wi-Fi and other hardware drivers", ("tulsi-drivers-app",)),
+            ("Agent Activity", "what AI agents did, and undoing any of it", ("tulsi-agent-activity",)),
             ("Agent Privileges", "what AI agents may do on their own", ("starah-session", "--show")),
             ("TulsiOS Wiki", "help for all of this, on your computer", ("tulsi-wiki",)),
         ):
@@ -125,6 +129,30 @@ class Window(Gtk.ApplicationWindow):
         buttons.pack_start(self.turn_on, False, False, 0)
         page.pack_start(buttons, True, True, 0)
         self._refresh()
+        return page
+
+    def _windows_page(self) -> Gtk.Widget:
+        page = self._page()
+        page.pack_start(_label("<big><b>Coming from Windows?</b></big>"), False, False, 0)
+        page.pack_start(_label(
+            "Windows is still on this computer. Your documents, pictures, music, videos and "
+            "browser bookmarks can come along: they are copied, so Windows keeps everything, "
+            "and nothing here is replaced."), False, False, 0)
+        for title, text, cmd in (
+            ("Bring Your Things", "copy your files and bookmarks from Windows",
+             ("tulsi-windows-import",)),
+            ("Windows Programs", "many run with Bottles; the Software Center has it in Featured",
+             ("ocimum-software-center", "--page", "featured")),
+            ("Coming from Windows", "where things are, and what to use instead",
+             ("tulsi-wiki", "coming-from-windows")),
+        ):
+            row = Gtk.Box(spacing=12)
+            button = Gtk.Button(label=title)
+            button.set_size_request(170, -1)
+            button.connect("clicked", lambda _b, c=cmd: _launch(*c))
+            row.pack_start(button, False, False, 0)
+            row.pack_start(_label(text, dim=True), True, True, 0)
+            page.pack_start(row, False, False, 0)
         return page
 
     def _media_page(self) -> Gtk.Widget:

@@ -214,7 +214,11 @@ pub trait Manager {
     fn undo_trial(&self) -> zbus::Result<u64>;
     fn dismiss_trial(&self) -> zbus::Result<()>;
     fn check_upgrade(&self) -> zbus::Result<String>;
+    /// At the next start, on trial, kept if the system is healthy (ADR 0056),
+    /// unless the machine is set to upgrade at once.
     fn upgrade(&self) -> zbus::Result<u64>;
+    /// At once, without the trial and its health check.
+    fn upgrade_now(&self) -> zbus::Result<u64>;
 
     #[zbus(property)]
     fn busy(&self) -> zbus::Result<bool>;
@@ -295,6 +299,10 @@ pub struct PackageInfo {
     pub local: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub origin: String,
+    /// The program the package is run by (`meta.mainProgram`), for trying it
+    /// without installing (ADR 0057); empty if it doesn't say.
+    #[serde(default, rename = "mainProgram", skip_serializing_if = "String::is_empty")]
+    pub main_program: String,
 }
 
 /// What someone tried to install, for `Match` (ADR 0018): the names it goes by

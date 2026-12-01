@@ -253,14 +253,20 @@ class Window(Gtk.ApplicationWindow):
             self.bar_label.set_markup(f"Waiting for a restart: {summary}")
             self.bar.add_button("Undo", 2)
             self.bar.add_button("Restart Now", 1)
+        elif state == "testing" and trial.get("kind") == "upgrade":
+            # An upgrade is kept or undone by tulsid's health check (ADR 0056).
+            self.bar.set_message_type(Gtk.MessageType.INFO)
+            self.bar_label.set_markup(f"Checking the upgrade after restarting: {summary}")
         elif state == "testing":
             self.bar.set_message_type(Gtk.MessageType.QUESTION)
             self.bar_label.set_markup(f"You started with new drivers: {summary}. Does everything work?")
             self.bar.add_button("Go Back", 2)
             self.bar.add_button("Keep", 3)
-        elif state == "reverted":
-            self.bar.set_message_type(Gtk.MessageType.WARNING)
-            self.bar_label.set_markup(f"Undone: {summary}. {_esc(trial.get('notice', ''))}")
+        elif state in ("reverted", "kept"):
+            undone = state == "reverted"
+            self.bar.set_message_type(Gtk.MessageType.WARNING if undone else Gtk.MessageType.INFO)
+            self.bar_label.set_markup(
+                f"{'Undone' if undone else 'Kept'}: {summary}. {_esc(trial.get('notice', ''))}")
             self.bar.add_button("OK", 4)
         else:
             self.bar.hide()

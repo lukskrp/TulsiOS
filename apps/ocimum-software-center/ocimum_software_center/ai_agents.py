@@ -6,7 +6,8 @@ import json
 from dataclasses import dataclass, field
 from importlib import resources
 
-KINDS = ("cloud-cli", "cloud-ide", "local-runner")
+# agent-app: agents with their own window or browser dashboard (Iron-Jarvis, ADR 0053).
+KINDS = ("cloud-cli", "cloud-ide", "agent-app", "local-runner")
 
 
 @dataclass

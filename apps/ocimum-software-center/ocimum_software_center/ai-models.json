@@ -1,5 +1,7 @@
 {
   "comment": "Example open models per size class for tulsi-ai-check (ADR 0023). Models change every few months: update the examples and 'as_of', keep the classes. params_b is the smallest size in the class, in billions of parameters; the memory it needs is worked out from it.",
+  "reviewed": "2026-12-01",
+  "review_every_days": 60,
   "as_of": "2026-11",
   "classes": [
     {"id": "tiny", "params_b": 3, "label": "up to 3B", "good_for": "quick questions, autocomplete, summaries", "examples": ["qwen3:1.7b", "llama3.2:3b", "gemma3:1b"]},

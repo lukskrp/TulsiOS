@@ -10,6 +10,9 @@
 //!   keeps it within [`Config::trial_timeout_secs`] of starting, the change is
 //!   undone, so the restart after brings back the system before.
 //!
+//! An upgrade (ADR 0056) is put on trial the same way, but kept by a health check
+//! after the start ([`crate::health`]) rather than by the person.
+//!
 //! The person keeps it (`KeepTrial`) once they see it works. When tulsid starts
 //! in a boot that isn't the new system (the person went back), the change is
 //! undone and a notice is left for them.
@@ -32,12 +35,31 @@ pub enum State {
     /// Undone without the person asking (they went back, or didn't keep it in
     /// time); the notice says why. Cleared by `DismissTrial`.
     Reverted,
+    /// An upgrade kept on its own: the system was as healthy after starting as
+    /// before (ADR 0056); the notice says so. Cleared by `DismissTrial`.
+    Kept,
+}
+
+/// What is on trial, which decides who keeps it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    /// A driver change (ADR 0029): only the person can see the screen works.
+    #[default]
+    Driver,
+    /// An upgrade (ADR 0056): kept when the health check passes, undone when not.
+    Upgrade,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Trial {
     pub state: State,
+    #[serde(default)]
+    pub kind: Kind,
+    /// The system's health before the change (upgrades), to compare after starting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<crate::health::Health>,
     /// The commit that made the change.
     pub commit: String,
     pub summary: String,
@@ -219,7 +241,7 @@ pub enum Check {
 
 pub fn check(trial: &Trial, booted: Option<&str>, this_boot: &str) -> Check {
     match trial.state {
-        State::Reverted => Check::Nothing,
+        State::Reverted | State::Kept => Check::Nothing,
         _ if trial.boot_id == this_boot => Check::Nothing,
         _ if booted.is_some() && booted == trial.new_system.as_deref() => Check::Testing,
         _ => Check::Revert,
@@ -237,6 +259,8 @@ mod tests {
     fn trial(state: State) -> Trial {
         Trial {
             state,
+            kind: Kind::Driver,
+            before: None,
             commit: "abc".into(),
             summary: "Drivers".into(),
             old_generation: Some(4),
@@ -285,11 +309,24 @@ mod tests {
     }
 
     #[test]
-    fn reverted_stays_until_dismissed() {
-        assert_eq!(
-            check(&trial(State::Reverted), Some("/nix/store/old"), "boot-2"),
-            Check::Nothing
-        );
+    fn reverted_and_kept_stay_until_dismissed() {
+        for state in [State::Reverted, State::Kept] {
+            assert_eq!(
+                check(&trial(state), Some("/nix/store/old"), "boot-2"),
+                Check::Nothing
+            );
+        }
+    }
+
+    #[test]
+    fn older_trial_files_are_driver_trials() {
+        let t: Trial = serde_json::from_str(
+            r#"{"state":"pending","commit":"c","summary":"s","oldGeneration":1,"newGeneration":2,
+                "newSystem":"/nix/store/n","bootLoader":"grub","bootId":"b","at":0}"#,
+        )
+        .unwrap();
+        assert_eq!(t.kind, Kind::Driver);
+        assert!(t.before.is_none());
     }
 
     #[test]

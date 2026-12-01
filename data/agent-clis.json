@@ -14,6 +14,7 @@
     {"name": "copilot", "title": "GitHub Copilot CLI", "attr": "github-copilot-cli", "markers": {}},
     {"name": "amp", "title": "Amp", "attr": "amp-cli", "markers": {}},
     {"name": "cursor", "title": "Cursor CLI", "attr": "cursor-cli", "markers": {}},
-    {"name": "agy", "title": "Antigravity CLI", "attr": "antigravity-cli", "markers": {}}
+    {"name": "agy", "title": "Antigravity CLI", "attr": "antigravity-cli", "markers": {}},
+    {"name": "iron-jarvis", "title": "Iron-Jarvis", "attr": "iron-jarvis", "markers": {}}
   ]
 }

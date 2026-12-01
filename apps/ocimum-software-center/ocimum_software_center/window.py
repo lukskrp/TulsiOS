@@ -9,6 +9,7 @@ offer Undo.
 
 from __future__ import annotations
 
+import subprocess
 import threading
 
 from gi.repository import Gio, GLib, Gtk
@@ -84,10 +85,12 @@ class Window(Gtk.ApplicationWindow):
         self.featured_lists: list[Gtk.ListBox] = []
         self.category_lists: list[Gtk.ListBox] = []
         self._browse = {"offset": 0, "total": 0, "serial": 0, "loaded": False}
+        all_categories = categories.load()
+        self._category_pages = {c.page for c in all_categories}
         pages: list[tuple[str, str, str, Gtk.Widget] | None] = [
             ("featured", "Featured", "starred-symbolic", self._build_featured_page()),
         ]
-        for category in categories.load():
+        for category in all_categories:
             pages.append((category.page, category.title, category.icon,
                           self._build_category_page(category)))
         pages += [
@@ -250,8 +253,12 @@ class Window(Gtk.ApplicationWindow):
         page.pack_start(top, False, False, 6)
         listbox = _listbox()
         for app in category.apps:
-            package = Package(attr=app.attr, pname=app.name, description=app.blurb)
-            package.installed = app.attr in self.installed
+            # The build for this computer's graphics (ollama-cuda, strata-rocm, …; ADR 0053).
+            attr = app.attr_for(self._gpu_kind()) if app.variants else app.attr
+            description = app.blurb + (f" Needs: {app.needs}." if app.needs else "")
+            package = Package(attr=attr, pname=app.name, description=description,
+                              unfree=category.unfree)
+            package.installed = attr in self.installed
             listbox.add(self._package_row(package))
         frame = Gtk.Frame()
         frame.add(listbox)
@@ -262,6 +269,18 @@ class Window(Gtk.ApplicationWindow):
         page.pack_start(more, False, False, 0)
         self.category_lists.append(listbox)
         return _scrolled(page)
+
+    def _gpu_kind(self) -> str:
+        """This computer's graphics, for picking an engine's build: read once from
+        /sys (no nvidia-smi, so the window opens quickly)."""
+        if not hasattr(self, "_gpu_kind_cache"):
+            from . import ai_check
+
+            try:
+                self._gpu_kind_cache = ai_check.gpu_kind(ai_check.detect(use_nvidia_smi=False))
+            except Exception:  # noqa: BLE001 - a guess failing must not stop the window
+                self._gpu_kind_cache = ""
+        return self._gpu_kind_cache
 
     def _build_all_page(self) -> Gtk.Widget:
         """Every package A–Z, a page at a time (tulsid Browse, ADR 0051): letters to
@@ -543,6 +562,13 @@ class Window(Gtk.ApplicationWindow):
             frame.add(listbox)
             sections.pack_start(frame, False, False, 0)
             self.ai_lists.append(listbox)
+            if section.kind == "local-runner" and "cat-local-ai" in self._category_pages:
+                # Every other engine (Strata, Basalt, vLLM, …) is in the Local AI category.
+                more = Gtk.Button.new_with_mnemonic("_More Engines in Local AI…")
+                more.set_halign(Gtk.Align.START)
+                more.set_relief(Gtk.ReliefStyle.NONE)
+                more.connect("clicked", lambda _b: self.stack.set_visible_child_name("cat-local-ai"))
+                sections.pack_start(more, False, False, 0)
         page.pack_start(_scrolled(sections), True, True, 0)
 
         # The check (in a terminal) writes its result; show it when it does.
@@ -790,11 +816,33 @@ class Window(Gtk.ApplicationWindow):
         self.client.search(query, MAX_RESULTS, done, failed)
 
     def _show_results(self, packages: list[Package], query: str) -> None:
+        from . import equivalents
+
         _clear(self.search_list)
-        if not packages:
+        # A Windows program's name: its free equivalents first (ADR 0058).
+        windows = equivalents.match(query)
+        if not packages and windows is None:
             self.search_empty.body.set_text(f"Nothing matches “{query}”.")
             self.search_stack.set_visible_child_name("empty")
             return
+        if windows is not None:
+            note = Gtk.Label(xalign=0, wrap=True, margin=10)
+            note.set_markup(f"<b>Instead of {GLib.markup_escape_text(windows.title)}</b>, "
+                            "these free programs do the same job:")
+            header = Gtk.ListBoxRow(activatable=False, selectable=False)
+            header.add(note)
+            header.show_all()
+            self.search_list.add(header)
+            packages = [p for p in packages if p.attr not in windows.attrs]
+            serial = self._search_serial
+            for i, attr in enumerate(windows.attrs):
+                def add(info: dict | None, pos=i + 1, attr=attr) -> None:
+                    if serial != self._search_serial:
+                        return  # a newer search is showing
+                    row = self._package_row(Package.from_json(info) if info else Package(attr=attr))
+                    self.search_list.insert(row, pos)
+
+                self.client.package_info(attr, add, lambda _e, add=add: add(None))
         for package in packages:
             self.search_list.add(self._package_row(package))
         self.search_stack.set_visible_child_name("results")
@@ -803,7 +851,16 @@ class Window(Gtk.ApplicationWindow):
         row = PackageRow(package)
         row.set_busy(self.jobs.busy)
         row.connect("requested", self._on_row_requested)
+        row.connect("try-requested", self._on_try_requested)
         return row
+
+    def _on_try_requested(self, _row: PackageRow, attr: str, program: str) -> None:
+        """Runs it without installing (ADR 0057), in its own window, so the
+        Software Center stays free for other changes."""
+        try:
+            subprocess.Popen(["tulsi-try", attr, program], start_new_session=True)
+        except OSError as e:
+            self.show_message(f"Cannot try {attr}: {e}", error=True)
 
     def _on_row_requested(self, _row: PackageRow, attr: str, install: bool) -> None:
         if install:

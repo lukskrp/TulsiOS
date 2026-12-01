@@ -143,3 +143,15 @@ def drivers_needed() -> str | None:
         return None
     first = rec.stdout.strip().splitlines()[:1]
     return first[0].removeprefix("Recommended: ") if first else ""
+
+
+def windows_disk() -> bool:
+    """Whether a disk here has an NTFS or BitLocker partition (Windows, most
+    likely), for the Welcome window's "Coming from Windows?" page (ADR 0058).
+    Nothing is mounted to find out."""
+    try:
+        from . import windows_import
+
+        return bool(windows_import.partitions())
+    except (OSError, ValueError):
+        return False

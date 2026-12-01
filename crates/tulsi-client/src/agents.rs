@@ -116,6 +116,7 @@ pub fn declared_agents() -> Vec<String> {
 )]
 trait StarahBroker {
     fn ask(&self, action: &str, description: &str) -> zbus::Result<(u64, String, String)>;
+    fn record(&self, user: &str, action: &str, change: &str, summary: &str) -> zbus::Result<()>;
     #[zbus(signal)]
     fn decided(&self, id: u64, approved: bool, status: &str) -> zbus::Result<()>;
 }
@@ -167,6 +168,25 @@ pub async fn starah_ask(
         Ok(Ok(decision)) => decision,
         Ok(Err(e)) => Decision::Rejected(format!("cannot ask Starah: {e}")),
         Err(_) => Decision::Rejected("nobody answered the request in Starah".into()),
+    }
+}
+
+/// Tells Starah's broker (as root: tulsid) that agent account `user` made change
+/// `commit` (`summary`), allowed as `action`. Starah's audit log then names the
+/// commit and who approved it, for Agent Activity (ADR 0055). Best effort: a
+/// system without Starah, or an older one, just has no record.
+pub async fn starah_record(user: &str, action: &str, commit: &str, summary: &str) -> Result<(), String> {
+    let recorded = async {
+        let conn = zbus::Connection::system().await?;
+        StarahBrokerProxy::new(&conn)
+            .await?
+            .record(user, action, commit, summary)
+            .await
+    };
+    match tokio::time::timeout(Duration::from_secs(10), recorded).await {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(e)) => Err(format!("cannot record the change in Starah: {e}")),
+        Err(_) => Err("Starah did not answer".into()),
     }
 }
 

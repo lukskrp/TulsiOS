@@ -26,8 +26,8 @@ use crate::config::Config;
 use crate::git::FileChange;
 use crate::index::Index;
 use crate::matching::{NameMap, ProgramIndex};
-use crate::trial::{self, Trial};
-use crate::{git, localpkg, matching, nixfile, polkit, upgrade};
+use crate::trial::{self, Kind, Trial};
+use crate::{git, health, localpkg, matching, nixfile, polkit, upgrade};
 
 /// Upper bound for `Search` results.
 const MAX_SEARCH_RESULTS: u32 = 500;
@@ -276,6 +276,7 @@ impl Manager {
                     license_accepted: state.accepted_licenses.contains(name),
                     local: true,
                     origin: meta.origin,
+                    main_program: String::new(),
                 })
             })
             .collect()
@@ -327,7 +328,7 @@ impl Manager {
 
     fn try_lock(&self) -> Result<OwnedMutexGuard<()>> {
         if let Some(t) = trial::load(&self.cfg) {
-            if t.state != trial::State::Reverted {
+            if !matches!(t.state, trial::State::Reverted | trial::State::Kept) {
                 return Err(TulsiError::Busy(format!(
                     "a change waits for a restart to be tried ({}): restart, then keep it or \
                      undo it first (tulsi-drivers keep | tulsi-drivers undo)",
@@ -425,6 +426,7 @@ impl Manager {
             _ => trial::boot_command(&cfg),
         };
         let old_generation = trial::generation(&cfg.system_profile);
+        let action = action.to_string();
         tokio::spawn(async move {
             let _guard = guard;
             eprintln!("tulsid: job {job}: {message}");
@@ -432,12 +434,27 @@ impl Manager {
                 run_transaction(&cfg, &emitter, job, &changes, &commit_message, &command).await;
             let (success, text) = match result {
                 Ok(commit) => {
+                    // An agent's change: Starah records which commit it was and who
+                    // approved it (Agent Activity, ADR 0055).
+                    if by.starts_with("starah-") {
+                        let (by, action, commit, message) =
+                            (by.clone(), action.clone(), commit.clone(), message.clone());
+                        tokio::spawn(async move {
+                            if let Err(e) =
+                                tulsi_client::agents::starah_record(&by, &action, &commit, &message)
+                                    .await
+                            {
+                                eprintln!("tulsid: {e}");
+                            }
+                        });
+                    }
                     let done = format!("{message} (commit {commit})");
                     match kind {
                         JobKind::Normal => (true, done),
                         JobKind::StartTrial => (
                             true,
-                            start_trial(&cfg, &commit, &message, old_generation, done).await,
+                            start_trial(&cfg, &commit, &message, old_generation, done, Kind::Driver, None)
+                                .await,
                         ),
                         JobKind::EndTrial { notice } => {
                             if let Err(e) = trial::disarm(&cfg).await {
@@ -556,6 +573,87 @@ impl Manager {
         )
     }
 
+    /// The upgrade job (`Upgrade`, `UpgradeNow`); `on_trial`: built for the next
+    /// start and kept by the health check (ADR 0056).
+    async fn upgrade_job(&self, hdr: &Header<'_>, conn: &Connection, on_trial: bool) -> Result<u64> {
+        self.authorize(conn, hdr, ACTION_UPGRADE).await?;
+        let guard = self.try_lock()?;
+        let by = self.caller_name(conn, hdr).await;
+        let job = self.next_job.fetch_add(1, Ordering::Relaxed);
+        let emitter = SignalEmitter::new(conn, OBJECT_PATH)?.into_owned();
+        let cfg = self.cfg.clone();
+        tokio::spawn(async move {
+            let _guard = guard;
+            eprintln!("tulsid: job {job}: upgrade{}", if on_trial { " (on trial)" } else { "" });
+            let result = run_upgrade(&cfg, &emitter, job, &by, on_trial).await;
+            let (success, text) = match result {
+                Ok(text) => (true, text),
+                Err(e) => (false, e),
+            };
+            eprintln!(
+                "tulsid: job {job} {}: {text}",
+                if success { "succeeded" } else { "failed" }
+            );
+            let _ = Manager::finished(&emitter, job, success, &text).await;
+        });
+        Ok(job)
+    }
+
+    /// Once the start is over: keeps the upgrade on trial when the system is as
+    /// healthy as before it, else undoes it (the system before comes back at the
+    /// next restart). Either way a notice says what happened.
+    fn check_health_later(&self, conn: &Connection, t: Trial) {
+        let conn = conn.clone();
+        let wait = std::time::Duration::from_secs(self.cfg.health_wait_secs);
+        let before = t.before.clone().unwrap_or_default();
+        tokio::spawn(async move {
+            let found = health::check_after_start(&before, wait).await;
+            let Ok(iface) = conn
+                .object_server()
+                .interface::<_, Manager>(OBJECT_PATH)
+                .await
+            else {
+                return;
+            };
+            let manager = iface.get().await;
+            let Some(mut t) = trial::load(&manager.cfg) else {
+                return;
+            };
+            if t.state != trial::State::Testing || t.boot_id != trial::boot_id() {
+                return; // kept or undone meanwhile
+            }
+            let what = t.summary.trim_start_matches("tulsi: ").to_string();
+            if found.is_empty() {
+                let _guard = manager.lock.clone().lock_owned().await;
+                if let Err(e) = trial::disarm(&manager.cfg).await {
+                    eprintln!("tulsid: warning: {e}");
+                }
+                t.state = trial::State::Kept;
+                t.notice = Some(format!(
+                    "Checked after restarting and kept ({what}): everything that worked \
+                     before still works."
+                ));
+                if let Err(e) = trial::save(&manager.cfg, &t) {
+                    eprintln!("tulsid: warning: {e}");
+                }
+                eprintln!("tulsid: health check passed; kept: {what}");
+            } else {
+                eprintln!("tulsid: health check failed: {}", found.join("; "));
+                let notice = format!(
+                    "The upgrade was undone, because after restarting {}. The system \
+                     before comes back when you restart.",
+                    found.join("; ")
+                );
+                if let Err(e) = manager
+                    .revert_trial(&conn, &t, Some(notice), "tulsid".into())
+                    .await
+                {
+                    eprintln!("tulsid: could not undo the upgrade: {e:?}");
+                }
+            }
+        });
+    }
+
     /// At start-up: a change on trial is now on test (started with it), or
     /// undone (started with something else). With GRUB, also its time limit.
     pub async fn check_trial(&self, conn: &Connection) {
@@ -589,6 +687,12 @@ impl Manager {
                 }
                 return;
             }
+        }
+        // An upgrade: kept or undone by the health check, not the person (ADR 0056).
+        // (GRUB's time limit below stays as a fallback: it only undoes a trial
+        // still being tested.)
+        if t.state == trial::State::Testing && t.kind == Kind::Upgrade {
+            self.check_health_later(conn, t.clone());
         }
         if t.state == trial::State::Testing && self.cfg.boot_loader != "systemd-boot" {
             let left = (t.tested_at.unwrap_or_else(trial::now) + self.cfg.trial_timeout_secs)
@@ -794,6 +898,7 @@ impl Manager {
             trial::State::Reverted => {
                 Err(TulsiError::Invalid("that change was already undone".into()))
             }
+            trial::State::Kept => Err(TulsiError::Invalid("that change was already kept".into())),
             trial::State::Testing => {
                 trial::disarm(&self.cfg).await.map_err(TulsiError::Failed)?;
                 trial::remove(&self.cfg);
@@ -812,7 +917,7 @@ impl Manager {
     ) -> Result<u64> {
         self.authorize(conn, &hdr, ACTION_TRIAL).await?;
         let t = trial::load(&self.cfg)
-            .filter(|t| t.state != trial::State::Reverted)
+            .filter(|t| !matches!(t.state, trial::State::Reverted | trial::State::Kept))
             .ok_or_else(|| TulsiError::Invalid("no change is on trial".into()))?;
         let by = self.caller_name(conn, &hdr).await;
         self.revert_trial(conn, &t, None, by).await
@@ -825,7 +930,9 @@ impl Manager {
         #[zbus(connection)] conn: &Connection,
     ) -> Result<()> {
         self.authorize(conn, &hdr, ACTION_TRIAL).await?;
-        if trial::load(&self.cfg).is_some_and(|t| t.state == trial::State::Reverted) {
+        if trial::load(&self.cfg)
+            .is_some_and(|t| matches!(t.state, trial::State::Reverted | trial::State::Kept))
+        {
             trial::remove(&self.cfg);
         }
         Ok(())
@@ -847,27 +954,19 @@ impl Manager {
         #[zbus(header)] hdr: Header<'_>,
         #[zbus(connection)] conn: &Connection,
     ) -> Result<u64> {
-        self.authorize(conn, &hdr, ACTION_UPGRADE).await?;
-        let guard = self.try_lock()?;
-        let by = self.caller_name(conn, &hdr).await;
-        let job = self.next_job.fetch_add(1, Ordering::Relaxed);
-        let emitter = SignalEmitter::new(conn, OBJECT_PATH)?.into_owned();
-        let cfg = self.cfg.clone();
-        tokio::spawn(async move {
-            let _guard = guard;
-            eprintln!("tulsid: job {job}: upgrade");
-            let result = run_upgrade(&cfg, &emitter, job, &by).await;
-            let (success, text) = match result {
-                Ok(text) => (true, text),
-                Err(e) => (false, e),
-            };
-            eprintln!(
-                "tulsid: job {job} {}: {text}",
-                if success { "succeeded" } else { "failed" }
-            );
-            let _ = Manager::finished(&emitter, job, success, &text).await;
-        });
-        Ok(job)
+        // Safe upgrades (ADR 0056): at the next start, kept if healthy.
+        let on_trial = self.cfg.safe_upgrades && !self.cfg.boot_loader.is_empty();
+        self.upgrade_job(&hdr, conn, on_trial).await
+    }
+
+    /// Like `Upgrade`, but switching at once rather than at the next start,
+    /// without the health check (`tulsi upgrade --now`); undone like any change.
+    async fn upgrade_now(
+        &self,
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> Result<u64> {
+        self.upgrade_job(&hdr, conn, false).await
     }
 
     /// The latest `limit` changes as JSON, newest first. `action` is always filled
@@ -999,6 +1098,8 @@ async fn start_trial(
     message: &str,
     old_generation: Option<u64>,
     done: String,
+    kind: Kind,
+    before: Option<health::Health>,
 ) -> String {
     let new_generation = trial::generation(&cfg.system_profile);
     let (Some(old), Some(new)) = (old_generation, new_generation) else {
@@ -1009,6 +1110,8 @@ async fn start_trial(
     }
     let t = Trial {
         state: trial::State::Pending,
+        kind,
+        before,
         commit: commit.to_string(),
         summary: message.to_string(),
         old_generation: Some(old),
@@ -1024,6 +1127,17 @@ async fn start_trial(
         return format!("{done}. Warning: it could not be put on trial ({e}); it takes effect when you restart.");
     }
     let armed = trial::arm(cfg, old, new).await;
+    if kind == Kind::Upgrade {
+        let warning = match armed {
+            Err(e) => format!(" (Warning: the boot menu couldn't be set: {e}.)"),
+            Ok(()) => String::new(),
+        };
+        return format!(
+            "{done}. Restart the computer to finish: TulsiOS then checks that everything \
+             that worked before still works, and keeps the upgrade, or goes back to the \
+             system before on its own.{warning}"
+        );
+    }
     let back = match (cfg.boot_loader.as_str(), armed) {
         ("systemd-boot", Ok(())) => {
             "If the screen stays black, restart again: the system before comes back.".to_string()
@@ -1089,6 +1203,7 @@ async fn run_upgrade(
     emitter: &SignalEmitter<'static>,
     job: u64,
     by: &str,
+    on_trial: bool,
 ) -> std::result::Result<String, String> {
     let dir = &cfg.flake_dir;
     let say = |line: String| async move {
@@ -1128,6 +1243,24 @@ async fn run_upgrade(
         new: Some(new),
     };
     let message = git::commit_message(&summary, ACTION_UPGRADE, by);
+    if on_trial {
+        // How the system is now, to compare with after the restart.
+        let before = health::measure().await;
+        let old_generation = trial::generation(&cfg.system_profile);
+        let command = trial::boot_command(cfg);
+        let commit = run_transaction(cfg, emitter, job, &[change], &message, &command).await?;
+        let done = format!("{summary} (commit {commit})");
+        return Ok(start_trial(
+            cfg,
+            &commit,
+            &summary,
+            old_generation,
+            done,
+            Kind::Upgrade,
+            Some(before),
+        )
+        .await);
+    }
     let commit =
         run_transaction(cfg, emitter, job, &[change], &message, &cfg.rebuild_command).await?;
     Ok(format!(

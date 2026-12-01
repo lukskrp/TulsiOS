@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Agent Activity
+GenericName=What AI Agents Did
+Comment=See what AI agents changed on this computer, and undo it
+Exec=tulsi-agent-activity
+Icon=preferences-system-privacy
+Terminal=false
+Categories=GTK;System;Security;
+Keywords=agent;ai;starah;undo;audit;log;history;assistant;claude;
+StartupNotify=true

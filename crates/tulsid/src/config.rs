@@ -52,6 +52,18 @@ pub struct Config {
     /// With GRUB, how long after starting a change on trial is undone unless kept.
     #[serde(default = "trial_timeout")]
     pub trial_timeout_secs: u64,
+    /// Upgrades take effect at the next start, on trial, and are kept only if the
+    /// system is as healthy as before (ADR 0056); false: they switch at once.
+    #[serde(default = "yes")]
+    pub safe_upgrades: bool,
+    /// How long after starting with an upgrade the health check waits for the
+    /// system (and its network) before deciding.
+    #[serde(default = "health_wait")]
+    pub health_wait_secs: u64,
+}
+
+fn health_wait() -> u64 {
+    180
 }
 
 fn system_profile() -> PathBuf {

@@ -39,6 +39,8 @@ class PackageRow(Gtk.ListBoxRow):
         "requested": (GObject.SignalFlags.RUN_FIRST, None, (str, bool)),
         # (attr, keep?): keep the download a package made on this computer is built from
         "keep-requested": (GObject.SignalFlags.RUN_FIRST, None, (str, bool)),
+        # (attr, program): try it without installing (ADR 0057)
+        "try-requested": (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
     }
 
     def __init__(self, package: Package, kept: bool | None = None):
@@ -72,6 +74,14 @@ class PackageRow(Gtk.ListBoxRow):
         self.button.set_size_request(96, -1)
         self.button.connect("clicked", self._on_clicked)
         box.pack_end(self.button, False, False, 0)
+        # Try it first, without installing (ADR 0057).
+        self.try_button = Gtk.Button(label="Try", valign=Gtk.Align.CENTER)
+        self.try_button.set_tooltip_text(
+            f"Run {package.title} without installing it; nothing on the system changes")
+        self.try_button.connect(
+            "clicked", lambda _b: self.emit("try-requested", package.attr, package.main_program))
+        self.try_button.set_no_show_all(True)
+        box.pack_end(self.try_button, False, False, 0)
         # Projects that live on donations say so (ADR 0032).
         gift = donation(package)
         if gift:
@@ -95,6 +105,7 @@ class PackageRow(Gtk.ListBoxRow):
             self.button.set_label("Install")
             style.add_class("suggested-action")
             self.button.set_tooltip_text(f"Install {self.package.title} on this system")
+        self.try_button.set_visible(self.package.can_try)
 
     def _on_clicked(self, _button) -> None:
         self.emit("requested", self.package.attr, not self.package.installed)

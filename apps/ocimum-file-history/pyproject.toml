@@ -14,6 +14,8 @@ dependencies = ["PyGObject"]
 ocimum-file-history = "ocimum_file_history.app:main"
 tulsi-file-history = "ocimum_file_history.cli:main"
 tulsi-welcome = "ocimum_file_history.welcome_app:main"
+tulsi-agent-activity = "ocimum_file_history.activity_app:main"
+tulsi-windows-import = "ocimum_file_history.windows_app:main"
 
 [tool.setuptools.packages.find]
 include = ["ocimum_file_history*"]

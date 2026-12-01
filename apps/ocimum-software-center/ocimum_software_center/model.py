@@ -59,6 +59,8 @@ class Package:
     # Made on this computer (a local package), and where it came from.
     local: bool = False
     origin: str = ""
+    # The program it runs as (meta.mainProgram), for Try (ADR 0057).
+    main_program: str = ""
 
     @classmethod
     def from_json(cls, data: dict) -> "Package":
@@ -74,7 +76,14 @@ class Package:
             license_accepted=bool(data.get("license_accepted")),
             local=bool(data.get("local")),
             origin=data.get("origin") or "",
+            main_program=data.get("mainProgram") or "",
         )
+
+    @property
+    def can_try(self) -> bool:
+        """Free, from nixpkgs, not installed, and says which program to run (ADR 0057).
+        Unfree packages keep their licence step: they are installed, not tried."""
+        return bool(self.main_program) and not (self.installed or self.unfree or self.local)
 
     @property
     def needs_license(self) -> bool:

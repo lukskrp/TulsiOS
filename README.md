@@ -11,6 +11,19 @@ without making you write Nix every time you want to change something.
   Nix-managed browser policy.
 - **Ocimum Assistant**: ask in plain language for a configuration change; review the
   diff; approve; done. System actions are also exposed as an MCP server.
+- **Starah and Agent Activity**: AI agents get only the privileges you choose, and
+  everything they did, to the system and to your files, can be seen and undone.
+- **Safe upgrades and Try**: an upgrade is kept only if everything that worked
+  before still works after the restart; any app can be tried without installing it.
+
+### Leaving Windows 10?
+
+If your PC can't run Windows 11, TulsiOS is made for it: X11 (XLibre) keeps older
+graphics cards working, older NVIDIA ones included; the installer can install
+alongside Windows; **Bring Your Things** copies your documents, pictures and browser
+bookmarks over (Windows keeps its copy); searching *Photoshop* or *Office* shows the
+free programs that do the same job; and many Windows programs run with Bottles. See
+[Coming from Windows](docs/wiki/coming-from-windows.md).
 
 > Status: **Phase 6: built on [tulsipkgs](https://github.com/lukskrp/tulsipkgs), TulsiOS's
 > fork of nixpkgs, with Ocimum Desktop on Cinnamon 6.8. Software Center, Assistant, `tulsi`

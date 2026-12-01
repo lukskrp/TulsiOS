@@ -94,7 +94,8 @@ first; flakes only see tracked files.
 | What is managed | `tulsi status` (packages, extensions, services) |
 | What changed | `tulsi history [N]`: `ID  DATE  SUMMARY  (user)` or `(agent NAME)` |
 | Undo | `tulsi undo` (latest), `tulsi undo ID` (one earlier change; later ones stay), `tulsi -n undo ID` (preview). Alias `rollback` |
-| Upgrade TulsiOS | `tulsi upgrade --check`, then `tulsi upgrade` |
+| Upgrade TulsiOS | `tulsi upgrade --check`, then `tulsi upgrade` (takes effect at the next restart, kept only if healthy; `--now`: at once) |
+| What agents did | `tulsi-agent-activity --list [--files]` (people only: agents can't read Starah's record) |
 | What a download is | `tulsi inspect FILE` (JSON) |
 | Keep a Recipe's download | `tulsi keep-source NAME on|off` |
 | Version | `tulsi version` |
@@ -175,8 +176,10 @@ Opening a port on public networks, or turning the firewall off, is the person's
 call: say what it exposes and ask first.
 
 - **Flatpak:** TulsiOS doesn't install Flatpaks; offer the nixpkgs package.
-- **Unfree software:** the AI agents on the Software Center's AI Agents page
-  install once the person accepts their licence there. Anything else unfree needs
+- **Unfree software:** the AI agents on the Software Center's AI Agents page and the
+  apps in its Unfree section (`--page cat-unfree`: Chrome, Spotify, Discord, VS Code,
+  LM Studio, …) install once the person accepts their licence there; you can't accept
+  it for them. Anything else unfree needs
   `nixpkgs.config.allowUnfree = true;` through `tulsi config`. Tell the person
   that this is what they are agreeing to.
 
@@ -282,6 +285,14 @@ opens the same window.
     is there now goes to the trash first);
   - `tulsi-file-history free --keep N` frees space by deleting older snapshots.
     Ask the person first: it can't be undone.
+- **Your own sessions are snapshotted:** when the history is on, Starah takes a
+  snapshot of /home before an interactive agent session and one after. The person
+  sees what you changed in Agent Activity and can put any file back, so say what you
+  changed and why.
+- **Trying instead of installing:** to show the person an app, suggest the Software
+  Center's **Try** button (`tulsi-try ATTR PROGRAM`): nothing is installed.
+- **Files from Windows:** `tulsi-windows-import --list`, then
+  `tulsi-windows-import --copy USER [--bookmarks]` (copies, never replaces).
 - **Turning the history on** is the person's choice: `tulsi-welcome`, or
   `tulsi-welcome --turn-on-history` (asks them; needs btrfs).
 - **Disk space:** old system versions and unused store paths are removed weekly
@@ -290,8 +301,11 @@ opens the same window.
 ## Upgrades
 
 Installed machines follow TulsiOS' release branch. `tulsi upgrade --check` says
-whether a newer release is out. `tulsi upgrade` moves to it, can be undone like
-any change, and needs a restart to finish. The desktop announces new releases.
+whether a newer release is out. `tulsi upgrade` moves to it at the next restart:
+TulsiOS then checks that nothing got worse (services, login screen, network, sound,
+graphics) and keeps it, or undoes it so the restart after goes back
+(`tulsi trial status` says which). `tulsi upgrade --now` switches at once without
+that check. Either can be undone like any change. The desktop announces new releases.
 
 ## The desktop
 
@@ -305,7 +319,11 @@ any change, and needs a restart to finish. The desktop announces new releases.
   Assistant (Super+A). Suggest them to people who prefer windows to terminals.
 - **AI agents and local models:**
   - The Software Center's AI Agents page (`ocimum-software-center --page ai`)
-    lists agent CLIs and local runners.
+    lists agent CLIs, agent apps (Iron-Jarvis) and local runners. The Local AI
+    category (`--page cat-local-ai`) lists more engines: `strata` (`strata-rocm` on
+    AMD), `basalt-llm` (NVIDIA RTX 50-series only), `radiance-llm` (AMD RX 9000), `vllm`,
+    `mistral-rs`, `jan`, `koboldcpp`, `unsloth-desktop` (`open-webui` and `lmstudio`
+    are unfree).
   - `tulsi-ai-check` (`--json` for data) says which model sizes this computer can
     run and which Ollama package suits its graphics card.
   - Install them with `tulsi install ATTR`, never with curl scripts, npm -g, pip

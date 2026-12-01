@@ -16,6 +16,8 @@ connection needed.
   Intel, Broadcom), and what to do if the screen stays black.
 - [Programs from other Linux distributions](other-linux-programs.html): downloaded
   programs and AppImages, Run Anyway and `tulsi-run`.
+- [Coming from Windows](coming-from-windows.html): installing alongside Windows,
+  bringing your files and bookmarks over, and what to use instead.
 - [Windows programs](windows-programs.html): Bottles for Windows programs, Lutris
   and Steam for games, and why they run as you.
 - [Sharing files and networks](sharing.html): LocalSend between your phone and
@@ -35,8 +37,8 @@ connection needed.
 - [Updating](updating.html): releases, older versions, and home snapshots.
 - [Backing up](backup.html): your files and software list, to a USB drive and back.
 - [USB sticks](usb-sticks.html): write ISOs with verification, and format sticks.
-- [Disk space](disk-space.html): what TulsiOS cleans up on its own, and how to free
-  more.
+- [Disk space](disk-space.html): what TulsiOS cleans up on its own, how to free
+  more, and the partition editors.
 
 Open these pages from the app menu (**TulsiOS Wiki**), from the Welcome window, or
 in a terminal with `tulsi-wiki` (for example `tulsi-wiki ai-agents`).

@@ -831,6 +831,7 @@ mod tests {
                 license_accepted: false,
                 local: false,
                 origin: String::new(),
+                main_program: String::new(),
             }])
         }
         async fn package_info(&self, attr: &str) -> Result<PackageInfo, String> {

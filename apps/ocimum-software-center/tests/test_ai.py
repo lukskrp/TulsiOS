@@ -83,6 +83,21 @@ def test_nvidia_card_from_nvidia_smi(tmp_path, monkeypatch):
     assert "graphics card" in ai_check.verdict(list(fit.values()))
 
 
+def test_gpu_kind(tmp_path):
+    """ADR 0053: which build of an engine the category pages install."""
+    nvidia = make_root(tmp_path / "n", ram_gib=16, cards=[("0x10de", "", None), ("0x8086", "", None)])
+    # Without nvidia-smi the NVIDIA card's memory is unknown; it still counts.
+    assert ai_check.gpu_kind(ai_check.detect(nvidia, use_nvidia_smi=False)) == "nvidia"
+    amd = make_root(tmp_path / "a", ram_gib=16, cards=[("0x1002", "Radeon RX 9070", 16 * GiB)])
+    assert ai_check.gpu_kind(ai_check.detect(amd, use_nvidia_smi=False)) == "amd"
+    apu = make_root(tmp_path / "p", ram_gib=16, cards=[("0x1002", "", 512 * 1024 * 1024)])
+    assert ai_check.gpu_kind(ai_check.detect(apu, use_nvidia_smi=False)) == ""
+    intel = make_root(tmp_path / "i", ram_gib=16, cards=[("0x8086", "", None)])
+    assert ai_check.gpu_kind(ai_check.detect(intel, use_nvidia_smi=False)) == ""
+    other = make_root(tmp_path / "o", ram_gib=16, cards=[("0x1234", "Some card", 8 * GiB)])
+    assert ai_check.gpu_kind(ai_check.detect(other, use_nvidia_smi=False)) == "other-gpu"
+
+
 def test_tiny_machine_verdict(tmp_path):
     _, fit = check(make_root(tmp_path, ram_gib=2, threads=2, avx2=False))
     assert all(f.where == "no" for f in fit.values())
@@ -104,10 +119,11 @@ def test_render_and_cache(tmp_path, monkeypatch, capsys):
 
 def test_agent_list():
     sections = ai_agents.load()
-    assert [s.kind for s in sections] == ["cloud-cli", "cloud-ide", "local-runner"]
+    assert [s.kind for s in sections] == ["cloud-cli", "cloud-ide", "agent-app", "local-runner"]
     attrs = ai_agents.attrs(sections)
     assert len(attrs) == len(set(attrs))
-    for name in ("opencode", "claude-code", "codex", "antigravity-cli", "ollama", "llama-cpp"):
+    for name in ("opencode", "claude-code", "codex", "antigravity-cli", "iron-jarvis", "ollama",
+                 "llama-cpp"):
         assert name in attrs
     for section in sections:
         for agent in section.agents:

@@ -38,10 +38,18 @@
       ocimum.softwareCenter.enable = true;
       ocimum.gtk3o.enable = true;
 
+      # Try (ADR 0057) without a network: a stand-in `nix build` that "fetches"
+      # sl, which is in the store but not installed.
+      system.extraDependencies = [ pkgs.sl ];
+      environment.etc."try-test/nix".source = pkgs.writeShellScript "fake-nix" ''
+        echo "copying path '${pkgs.sl}' from 'https://cache.nixos.org'..." >&2
+        echo ${pkgs.sl}
+      '';
       environment.systemPackages = [
         pkgs.git
         pkgs.glib.bin # gdbus, to call tulsid directly
         pkgs.jq
+        pkgs.xterm # where a terminal program is tried
         pkgs.yad
         (pkgs.writeShellScriptBin "sc-action" ''
           # sc-action ACTION [ARG]: activate a Software Center Gtk.Application action
@@ -114,6 +122,17 @@
           assert gtk_libs(zpid) == ["${gtk3o}"], gtk_libs(zpid)
           machine.succeed(f"kill {zpid}")
 
+      with subtest("fastfetch shows TulsiOS's logo, not NixOS's"):
+          # The system-wide config (branding.nix) names TulsiOS's logo file ...
+          out = machine.succeed(alice("fastfetch --pipe --structure OS"))
+          print(out)
+          assert out.splitlines()[0].lstrip().startswith(".-==--::..."), out
+          assert "TulsiOS" in out, out
+          # ... and tulsipkgs' fastfetch has it built in, for people's own configs.
+          out = machine.succeed(alice("fastfetch --config none --pipe --structure OS"))
+          assert out.splitlines()[0].lstrip().startswith(".-==--::..."), out
+          assert "tulsios" in machine.succeed("fastfetch --list-logos").lower()
+
       with subtest("--page ai shows the AI Agents page in the running app (ADR 0023)"):
           # Hands over to the running instance and exits.
           machine.succeed(alice("timeout 20 ocimum-software-center --page ai"))
@@ -149,6 +168,35 @@
           machine.succeed(alice("sc-action show-page all"))
           machine.sleep(3)
           machine.screenshot("02-all-software")
+          machine.succeed(alice("sc-action show-page featured"))
+
+      with subtest("the Local AI and Unfree categories (ADRs 0053, 0054)"):
+          machine.succeed(alice("timeout 20 ocimum-software-center --page cat-local-ai"))
+          machine.sleep(2)
+          machine.screenshot("02-local-ai")
+          machine.succeed(alice("timeout 20 ocimum-software-center --page cat-unfree"))
+          machine.sleep(2)
+          machine.screenshot("02-unfree")
+          # Each Unfree app is allowed by tulsid, with its licence to show.
+          for attr in ["spotify", "google-chrome", "iron-jarvis", "lmstudio"]:
+              machine.succeed(f"jq -e '.unfreeAgents[\"{attr}\"].name | length > 0' /etc/tulsi/tulsid.json")
+          print(machine.succeed("jq -c '.unfreeAgents[\"iron-jarvis\"]' /etc/tulsi/tulsid.json"))
+          machine.succeed(alice("sc-action show-page featured"))
+
+      with subtest("Try runs a package without installing it (ADR 0057)"):
+          machine.succeed(alice("sc-action search sl"))
+          machine.sleep(2)
+          machine.screenshot("02-try-button")
+          before = machine.succeed("cat /etc/nixos/tulsi/state.json")
+          machine.succeed(alice("TULSI_TRY_NIX=/etc/try-test/nix tulsi-try sl sl >/tmp/try.log 2>&1 &"))
+          wait_window("Try sl")
+          # A terminal program runs in a terminal; nothing is installed.
+          machine.wait_until_succeeds("pgrep -u alice -f 'xterm -e bash -c .*-sl-.*/bin/sl'", timeout=60)
+          machine.sleep(1)
+          machine.screenshot("02-trying")
+          assert machine.succeed("cat /etc/nixos/tulsi/state.json") == before
+          machine.fail("command -v sl")
+          machine.succeed("pkill -u alice -f tulsi-try; pkill -u alice xterm || true")
           machine.succeed(alice("sc-action show-page featured"))
 
       with subtest("installing goes through confirmation and tulsid"):

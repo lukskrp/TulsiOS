@@ -16,6 +16,7 @@ ocimum-approve = "ocimum_software_center.approve:main"
 tulsi-adopt = "ocimum_software_center.adopt:main"
 tulsi-ai-check = "ocimum_software_center.ai_check:main"
 tulsi-webapp = "ocimum_software_center.webapps:main"
+tulsi-try = "ocimum_software_center.try_app:main"
 
 [tool.setuptools.packages.find]
 include = ["ocimum_software_center*"]

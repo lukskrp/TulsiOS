@@ -1,5 +1,7 @@
 {
   "_comment": "The Software Center's category pages (ADR 0051): desktop apps worth finding, by kind. Every attr must be in the package index and free (checks.ai-agents-index). Everything else is in All Software and Search.",
+  "reviewed": "2026-12-01",
+  "review_every_days": 180,
   "categories": [
     {
       "id": "internet",
@@ -192,6 +194,27 @@
       ]
     },
     {
+      "id": "local-ai",
+      "title": "Local AI",
+      "icon": "applications-engineering",
+      "intro": "Run AI models on this computer: private, and offline once a model is downloaded. Engines serve a model to your apps and agents; some need a particular graphics card. Not sure what fits? AI Agents › Check What My Computer Can Run.",
+      "apps": [
+        {"attr": "ollama", "name": "Ollama", "blurb": "Downloads and runs open models with one command: “ollama run MODEL”.", "needs": "Enough memory for a model", "variants": {"nvidia": "ollama-cuda", "amd": "ollama-rocm", "other-gpu": "ollama-vulkan"}},
+        {"attr": "llama-cpp", "name": "llama.cpp", "blurb": "The fast engine under many others: llama-cli, and llama-server with a web chat.", "needs": "A GGUF model file", "variants": {"other-gpu": "llama-cpp-vulkan"}},
+        {"attr": "strata", "name": "Strata", "blurb": "Runs very large mixture-of-experts models on a gaming PC.", "needs": "An NVIDIA RTX 20-series or newer, or an AMD RX 7000 or 9000, and plenty of memory", "variants": {"amd": "strata-rocm"}},
+        {"attr": "basalt-llm", "name": "Basalt", "blurb": "A fork of Strata tuned for NVIDIA's newest cards, with OpenAI and Anthropic APIs.", "needs": "An NVIDIA RTX 50-series (Blackwell) graphics card"},
+        {"attr": "radiance-llm", "name": "Radiance", "blurb": "An engine written for AMD's newest cards; serves several models at once.", "needs": "An AMD Radeon RX 9000 (RDNA4) card for full speed; also runs on the processor"},
+        {"attr": "vllm", "name": "vLLM", "blurb": "A high-throughput server for many requests at once, as companies use.", "needs": "A graphics card with plenty of memory"},
+        {"attr": "mistral-rs", "name": "mistral.rs", "blurb": "A fast engine written in Rust, for text and vision models.", "needs": "Enough memory for a model"},
+        {"attr": "exo", "name": "exo", "blurb": "Runs one big model across several computers on your network.", "needs": "Two or more computers on the same network"},
+        {"attr": "ramalama", "name": "RamaLama", "blurb": "Runs models in containers, picking the right engine for your hardware.", "needs": "Podman or Docker"},
+        {"attr": "llama-swap", "name": "llama-swap", "blurb": "Switches between several models on one address, loading each when it is asked for.", "needs": "An engine such as llama.cpp"},
+        {"attr": "jan", "name": "Jan", "blurb": "A desktop chat app that downloads and runs models for you, offline.", "needs": "Enough memory for a model"},
+        {"attr": "koboldcpp", "name": "KoboldCpp", "blurb": "A one-program chat and story-writing app built on llama.cpp.", "needs": "A GGUF model file"},
+        {"attr": "unsloth-desktop", "name": "Unsloth Studio", "blurb": "Runs and fine-tunes models on your own data, in a desktop app.", "needs": "An NVIDIA graphics card to train; runs models on others"}
+      ]
+    },
+    {
       "id": "system",
       "title": "System & Utilities",
       "icon": "applications-utilities",
@@ -250,6 +273,29 @@
         {"attr": "qucs-s", "name": "Qucs-S", "blurb": "Simulates electronic circuits."},
         {"attr": "avogadro2", "name": "Avogadro", "blurb": "Builds and views molecules."},
         {"attr": "gramps", "name": "Gramps", "blurb": "Researches and records your family tree."}
+      ]
+    },
+    {
+      "id": "unfree",
+      "title": "Unfree",
+      "icon": "application-certificate",
+      "unfree": true,
+      "intro": "Proprietary software: its code can't be seen or changed by others. Each asks you to accept its licence before installing. Everything in the other categories is free software.",
+      "apps": [
+        {"attr": "google-chrome", "name": "Google Chrome", "blurb": "Google's web browser, signed in to your Google account."},
+        {"attr": "microsoft-edge", "name": "Microsoft Edge", "blurb": "Microsoft's web browser."},
+        {"attr": "spotify", "name": "Spotify", "blurb": "Music and podcasts."},
+        {"attr": "discord", "name": "Discord", "blurb": "Voice, video and text chat with friends and communities."},
+        {"attr": "slack", "name": "Slack", "blurb": "Chat for teams at work."},
+        {"attr": "zoom-us", "name": "Zoom", "blurb": "Video meetings."},
+        {"attr": "obsidian", "name": "Obsidian", "blurb": "Notes in plain files, linked together."},
+        {"attr": "vscode", "name": "Visual Studio Code", "blurb": "Microsoft's code editor, with its extension store and sign-in."},
+        {"attr": "postman", "name": "Postman", "blurb": "Builds and tests web APIs."},
+        {"attr": "anydesk", "name": "AnyDesk", "blurb": "Controls another computer, or lets someone help on yours."},
+        {"attr": "dropbox", "name": "Dropbox", "blurb": "Keeps a folder in sync with your Dropbox."},
+        {"attr": "lmstudio", "name": "LM Studio", "blurb": "Downloads and runs AI models on this computer, in a desktop app."},
+        {"attr": "open-webui", "name": "Open WebUI", "blurb": "A ChatGPT-style chat in your browser for Ollama or any OpenAI-compatible engine. Its licence forbids removing its branding."},
+        {"attr": "iron-jarvis", "name": "Iron-Jarvis", "blurb": "An AI agent with a browser dashboard: browser workflows, coding agents, tools and automations."}
       ]
     }
   ]

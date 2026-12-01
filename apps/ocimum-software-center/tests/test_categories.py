@@ -33,6 +33,52 @@ def test_load_keeps_order_and_defaults():
     assert c.icon == "applications-other" and c.intro == ""
 
 
+def test_needs_variants_and_unfree():
+    """ADR 0053/0054: what an engine needs, its graphics builds, the Unfree category."""
+    text = json.dumps({"categories": [
+        {"id": "ai", "title": "AI", "apps": [
+            {"attr": "eng", "name": "Eng", "blurb": "e.", "needs": "A card",
+             "variants": {"nvidia": "eng-cuda", "amd": "eng-rocm"}},
+            {"attr": "plain", "name": "Plain", "blurb": "p."},
+        ]},
+        {"id": "unfree", "title": "Unfree", "unfree": True, "apps": [
+            {"attr": "prop", "name": "Prop", "blurb": "p."},
+        ]},
+    ]})
+    ai, unfree = categories.load(text)
+    eng, plain = ai.apps
+    assert eng.needs == "A card" and plain.needs == "" and plain.variants == {}
+    assert eng.attr_for("nvidia") == "eng-cuda"
+    assert eng.attr_for("amd") == "eng-rocm"
+    assert eng.attr_for("other-gpu") == "eng" and eng.attr_for("") == "eng"
+    assert not ai.unfree and unfree.unfree
+    assert categories.attrs([ai]) == ["eng", "eng-cuda", "eng-rocm", "plain"]
+
+
+def test_unknown_graphics_is_refused():
+    text = json.dumps({"categories": [{"id": "x", "title": "X", "apps": [
+        {"attr": "e", "name": "E", "blurb": "e.", "variants": {"intel-arc": "e-sycl"}},
+    ]}]})
+    try:
+        categories.load(text)
+    except ValueError as error:
+        assert "intel-arc" in str(error)
+    else:
+        raise AssertionError("an unknown graphics kind was accepted")
+
+
+def test_local_ai_and_unfree_categories():
+    cats = {c.id: c for c in categories.load()}
+    local = cats["local-ai"]
+    assert not local.unfree
+    names = {a.attr for a in local.apps}
+    assert {"ollama", "llama-cpp", "strata", "basalt-llm", "radiance-llm", "unsloth-desktop"} <= names
+    # The Unfree section is last, and the only unfree category.
+    assert list(cats)[-1] == "unfree" and cats["unfree"].unfree
+    assert [c.id for c in cats.values() if c.unfree] == ["unfree"]
+    assert "iron-jarvis" in {a.attr for a in cats["unfree"].apps}
+
+
 def test_paging():
     assert categories.page_count(0) == 1
     assert categories.page_count(50) == 1

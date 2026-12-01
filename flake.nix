@@ -204,9 +204,10 @@
             ;
           gtk3-o-abi = pkgs.gtk3-o.abiCheck;
           # ADR 0023: every package on the AI Agents page is in the index, and the
-          # unfree ones can be installed (tulsi.daemon.unfreeAgents).
+          # unfree ones can be installed (tulsi.daemon.unfreeAgents). ADR 0054: the
+          # Unfree section's apps are on tulsi.daemon.unfreeApps.
           ai-agents-index = pkgs.callPackage ./nix/tests/ai-agents-index.nix {
-            inherit (self.nixosConfigurations.tulsi-vm.config.tulsi.daemon) unfreeAgents;
+            inherit (self.nixosConfigurations.tulsi-vm.config.tulsi.daemon) unfreeAgents unfreeApps;
           };
           vm-toplevel = self.nixosConfigurations.tulsi-vm.config.system.build.toplevel;
           state-packages = test ./nix/tests/state-packages.nix;
@@ -220,6 +221,10 @@
           starah-setup = test ./nix/tests/starah-setup.nix;
           # ADR 0052: Open With Starah from the file manager.
           starah-open = test ./nix/tests/starah-open.nix;
+          # ADR 0055: Agent Activity (changes with their approval, session snapshots).
+          agent-activity = test ./nix/tests/agent-activity.nix;
+          # ADR 0058: Bring Your Things from Windows (NTFS, read-only, no overwrites).
+          windows-import = test ./nix/tests/windows-import.nix;
           adopt = test ./nix/tests/adopt.nix;
           # ADR 0019: the Nix Editor with nixd, offline, and its guide.
           nix-editor = test ./nix/tests/nix-editor.nix;
@@ -236,6 +241,8 @@
           home-snapshots = test ./nix/tests/home-snapshots.nix;
           # ADR 0029: drivers take effect at the next restart, on trial; undone unless kept.
           drivers-trial = test ./nix/tests/drivers-trial.nix;
+          # ADR 0056: upgrades at the next restart, kept or undone by a health check.
+          safe-upgrade = test ./nix/tests/safe-upgrade.nix;
           # ADR 0029: NVIDIA's driver builds for the kernel and XLibre loads it.
           drivers-nvidia = test ./nix/tests/drivers-nvidia.nix;
           # ADR 0031: Fresh is the terminal editor; nano is gone.
