@@ -12,7 +12,7 @@
 | 6a | tulsipkgs + TulsiOS cache | flake on tulsipkgs; CI builds TulsiOS-owned packages and pushes them to cache.skarptech.org | done |
 | 6b | Ocimum Desktop | hard fork of Cinnamon 6.8 built by tulsipkgs; branding, TulsiOS defaults, Tulsi applets | in progress |
 | 7 | Installer ISO + release | Calamares ISO installs TulsiOS (Ocimum, SonicDE or dwm) on Hyper-V / bare metal | in progress |
-| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.3.0 released (2026-12-02) |
+| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.4.0 released (2026-12-02) |
 
 ## Phase 3 (done)
 - [x] Toolkit decision: GTK 3 via GTK3-O, GUI apps in Python + PyGObject (ADR 0005)
@@ -336,11 +336,13 @@ Each one is a release people can test.
       - the first network upgrade by hand (0.2 → 0.3). The 0.1.0 → 0.2.0 upgrade from the
         terminal already worked on a real machine (an ASUS desktop, 2026-11-30);
       - the upgrade-from-the-previous-release check;
-      - FreeToken (it needs PyTorch with CUDA in the cache);
-      - Steam (Unfree, turning on `programs.steam`) and Heroic in the Software Center;
+      - FreeToken (it needs PyTorch with CUDA in the cache).
+- [x] **0.4.0** (2026-12-02), an update for installed machines (no new ISO):
       - Windows Box (ADR 0060): a real Windows for the programs Bottles can't run;
-      - Express (ADR 0061): the newest agents and tools right away, in ~/Express.
-- [ ] **0.4 "Trust":**
+      - Express (ADR 0061): the newest agents and tools right away, in ~/Express;
+      - Steam (Unfree, turning on `programs.steam`) and Heroic in the Software Center;
+      - Starah: read-only home folders in sessions, a Setup window for small screens.
+- [ ] **0.4.x "Trust":**
       - signed checksums and a hosted ISO;
       - a scripted release pipeline;
       - a tested LUKS install;
