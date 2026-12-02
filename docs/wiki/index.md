@@ -20,6 +20,10 @@ connection needed.
   bringing your files and bookmarks over, and what to use instead.
 - [Windows programs](windows-programs.html): Bottles for Windows programs, Lutris
   and Steam for games, and why they run as you.
+- [Express](express.html): the newest coding agents and developer tools right away,
+  in the Express folder, with their own Undo.
+- [Windows Box](windows-box.html): a real Windows in a virtual machine, for the
+  programs Bottles can't run, with its programs in your menu.
 - [Sharing files and networks](sharing.html): LocalSend between your phone and
   computers, Tailscale, LibreOffice, and showing the screen on a TV.
 - [Media and files](media-and-files.html): what opens PDFs, pictures, music,

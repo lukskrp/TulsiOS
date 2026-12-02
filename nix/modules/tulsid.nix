@@ -221,6 +221,8 @@ in
         "dropbox"
         "lmstudio"
         "open-webui"
+        # Turned on through programs.steam by tulsi-state.nix (ADR 0054 addendum).
+        "steam"
       ];
       description = ''
         Unfree desktop apps that can be installed (the Software Center's Unfree

@@ -29,11 +29,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796149874,
-        "narHash": "sha256-F559TDraWLvNd3OinRvTW9ak28i5DK5o/Nhv4JtgZNE=",
+        "lastModified": 1796246741,
+        "narHash": "sha256-IbKUzGNIz6X/jj0RFfqSfqBmvz68pWsIZ1gcpYWHpYw=",
         "owner": "lukskrp",
         "repo": "starah",
-        "rev": "7a1970c96dabf096222991cdedb8116cf7015518",
+        "rev": "51eafe1dd23366f4aecf2affa037d8687185cff5",
         "type": "github"
       },
       "original": {

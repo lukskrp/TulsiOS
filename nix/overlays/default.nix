@@ -13,6 +13,8 @@ final: prev: {
   tulsi-wiki = final.callPackage ../packages/tulsi-wiki.nix { };
   tulsi-drivers = final.callPackage ../packages/tulsi-drivers.nix { };
   tulsi-firewall = final.callPackage ../packages/tulsi-firewall.nix { };
+  tulsi-windows-box = final.callPackage ../packages/tulsi-windows-box.nix { };
+  tulsi-express = final.callPackage ../packages/tulsi-express.nix { };
   tulsi-run = final.callPackage ../packages/tulsi-run.nix { };
   tulsi-update-manager = final.callPackage ../packages/tulsi-update-manager.nix { };
   tulsi-backup = final.callPackage ../packages/tulsi-backup.nix { };

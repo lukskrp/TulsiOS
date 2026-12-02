@@ -336,8 +336,10 @@ Each one is a release people can test.
       - the first network upgrade by hand (0.2 → 0.3). The 0.1.0 → 0.2.0 upgrade from the
         terminal already worked on a real machine (an ASUS desktop, 2026-11-30);
       - the upgrade-from-the-previous-release check;
-      - FreeToken (it needs PyTorch with CUDA in the cache) and Steam (the
-        `programs.steam` module).
+      - FreeToken (it needs PyTorch with CUDA in the cache);
+      - Steam (Unfree, turning on `programs.steam`) and Heroic in the Software Center;
+      - Windows Box (ADR 0060): a real Windows for the programs Bottles can't run;
+      - Express (ADR 0061): the newest agents and tools right away, in ~/Express.
 - [ ] **0.4 "Trust":**
       - signed checksums and a hosted ISO;
       - a scripted release pipeline;

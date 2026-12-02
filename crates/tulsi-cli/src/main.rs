@@ -155,6 +155,15 @@ async fn run(opts: &Options, args: &[&str]) -> Result<ExitCode, String> {
                 keep: *setting == "on",
             }]
         }
+        ["service", "enable", "steam"] => {
+            // Steam is an app (ADR 0054's addendum): installing it turns on its module.
+            eprintln!(
+                "tulsi: Steam is an app, not a service: install it from the Software Center's
+                 Unfree section (it asks you to accept Steam's licence once); installing it
+                 turns on everything it needs (32-bit graphics, controllers)."
+            );
+            return Ok(ExitCode::from(2));
+        }
         ["service", "enable", name] if setting_not_service(name).is_some() => {
             let option = setting_not_service(name).unwrap_or_default();
             eprintln!(
@@ -378,7 +387,6 @@ fn setting_not_service(name: &str) -> Option<&'static str> {
         "incus" => "virtualisation.incus.enable",
         "waydroid" => "virtualisation.waydroid.enable",
         "containerd" => "virtualisation.containerd.enable",
-        "steam" => "programs.steam.enable",
         "nix-ld" => "programs.nix-ld.enable",
         "gamemode" => "programs.gamemode.enable",
         _ => return None,

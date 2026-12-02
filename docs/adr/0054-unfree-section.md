@@ -32,6 +32,7 @@ Status: accepted (2026-12-01).
     - AI: LM Studio, Open WebUI, Iron-Jarvis.
 - **Steam is not in the list.** It needs the `programs.steam` system module (32-bit
   libraries and udev rules), not just a package. Offering it is a follow-up.
+  (Done 2026-12-02: see the addendum.)
 - **`checks.ai-agents-index`** enforces both directions:
   - free categories hold only free software;
   - the Unfree category holds only unfree software, each allowed by
@@ -52,3 +53,20 @@ Status: accepted (2026-12-01).
 - **`checks.ai-agents-index`:** both rules, and a deliberately misplaced entry tried
   once to see it fail.
 - **`checks.software-center`:** the Unfree page, with a screenshot.
+
+## Addendum (2026-12-02): Steam
+
+- **Steam is on `unfreeApps` and in the Unfree category,** and is installed like the
+  others: the licence once, then `state.json`, History and Undo.
+- **`tulsi-state.nix` turns its module on.** A small table of packages that need their
+  module (`modulePackages`) turns `steam` in the state's packages into
+  `programs.steam.enable`.
+  - That brings 32-bit graphics, the controllers' udev rules and Steam's runtime.
+  - The package isn't added a second time.
+  - Accepting Steam's licence also allows the unfree packages the module brings along
+    (`licenceCompanions`: `steam-unwrapped`, `steam-run`).
+- **Removing Steam turns the module off.**
+- **Remote Play's firewall ports stay closed;** the Firewall app allows them.
+- **Heroic** (free, GPL-3.0) joins the Games category and Featured, next to Lutris.
+- **`checks.steam-state`** evaluates a system with Steam in its state, and without.
+

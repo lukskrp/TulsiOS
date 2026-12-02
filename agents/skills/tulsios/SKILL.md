@@ -129,12 +129,13 @@ that worked.
 | Virtual machines | `virtualisation.libvirtd.enable = true;` `programs.virt-manager.enable = true;` and `"libvirtd"` in `extraGroups` |
 | Open a firewall port | Not by hand: use `tulsi-firewall allow 8080` (below) |
 | GPU or Wi-Fi drivers (NVIDIA, Intel/AMD video decoding, Broadcom) | Not by hand: use `tulsi-drivers` (below) |
-| Steam | `programs.steam.enable = true;` `nixpkgs.config.allowUnfree = true;` |
+| Steam | Not here: it's an app. The person installs it from the Software Center's Unfree section (they accept its licence); that turns on `programs.steam` |
 | Kernel parameter | `boot.kernelParams = [ "quiet" ];` |
 | Serial ports (Arduino…) | `"dialout"` in `extraGroups` |
 
-`tulsi service enable docker` (or podman, libvirtd, steam…) refuses and points
-here: those aren't `services.*` options.
+`tulsi service enable docker` (or podman, libvirtd…) refuses and points
+here: those aren't `services.*` options. `tulsi service enable steam` points to the
+Software Center.
 
 **Drivers** (ADR 0029): `tulsi-drivers` detects the GPUs, Wi-Fi and processor and
 writes its own block of `tulsi.drivers.*` settings in `configuration.nix`. Don't
@@ -328,6 +329,11 @@ that check. Either can be undone like any change. The desktop announces new rele
     run and which Ollama package suits its graphics card.
   - Install them with `tulsi install ATTR`, never with curl scripts, npm -g, pip
     or mise.
+  - **Express** (ADR 0061) is the person's fast lane: `tulsi-express add
+    npm:@openai/codex` puts the newest release in `~/Express` for them alone (any
+    mise tool; runtimes from Nix; its own `history` and `undo`). Agents from it still
+    start under Starah and see `~/Express` read-only. Only the person runs
+    `tulsi-express`: tell them the command, don't run it.
 
 ## With the TulsiOS MCP server
 

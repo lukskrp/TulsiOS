@@ -1,6 +1,6 @@
 {
   "_comment": "The Software Center's Featured page (ADR 0034): good software to start with, by what people want to do. Every attr must be in the package index (checks.featured-index).",
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-02",
   "review_every_days": 180,
   "sections": [
     {
@@ -12,10 +12,11 @@
     },
     {
       "title": "Windows programs and games",
-      "intro": "Windows programs run as you, with access to your files: install only programs you trust.",
+      "intro": "Windows programs run as you, with access to your files: install only programs you trust. For the ones Bottles can't run, Windows Box (in the menu) runs a real Windows. Steam is in the Unfree section.",
       "apps": [
         {"attr": "bottles", "name": "Bottles", "blurb": "Runs Windows programs, each in its own bottle with the right Wine or Proton. Opening a .exe offers it."},
-        {"attr": "lutris-free", "name": "Lutris", "blurb": "One library for games from GOG, Epic, Steam, Humble and emulators."}
+        {"attr": "lutris-free", "name": "Lutris", "blurb": "One library for games from GOG, Epic, Steam, Humble and emulators."},
+        {"attr": "heroic", "name": "Heroic", "blurb": "Your Epic, GOG and Amazon games in one library, with Wine or Proton set up for you."}
       ]
     },
     {

@@ -17,7 +17,26 @@ let
   # file, and the module system needs those names even under mkIf false.
   state = if cfg.enable then lib.importJSON cfg.file else { };
 
-  packageNames = state.packages or [ ];
+  # Packages that need their NixOS module rather than only themselves: installing
+  # one from the Software Center turns the module on (and removing it, off). The
+  # option paths are written out below (not computed from the state), so the module
+  # system knows them without reading the state first.
+  # Steam: 32-bit graphics, its controllers' udev rules, its runtime (ADR 0054's
+  # addendum). The module installs its own wrapped package.
+  modulePackages = {
+    steam = true;
+  };
+  # Unfree packages a module brings along with the one whose licence was accepted.
+  licenceCompanions = {
+    steam = [
+      "steam-unwrapped"
+      "steam-run"
+    ];
+  };
+
+  allPackageNames = state.packages or [ ];
+  packageNames = lib.filter (n: !(modulePackages ? ${n})) allPackageNames;
+  withModules = lib.filter (n: modulePackages ? ${n}) allPackageNames;
   firefoxExtensions = state.browserExtensions.firefox or [ ];
   chromiumExtensions = state.browserExtensions.chromium or [ ];
   services = state.services or { };
@@ -26,11 +45,13 @@ let
   localPackageFile = name: dirOf cfg.file + "/pkgs/${name}/package.nix";
   # Licences a person accepted, limited to what tulsid allows (tulsi.daemon.unfreeAgents
   # and unfreeApps, ADR 0054) and to local packages.
-  acceptedUnfree = lib.intersectLists (state.acceptedLicenses or [ ]) (
+  acceptedDirectly = lib.intersectLists (state.acceptedLicenses or [ ]) (
     (config.tulsi.daemon.unfreeAgents or [ ])
     ++ (config.tulsi.daemon.unfreeApps or [ ])
     ++ localPackages
   );
+  acceptedUnfree =
+    acceptedDirectly ++ lib.concatMap (n: licenceCompanions.${n} or [ ]) acceptedDirectly;
 
   # "vlc" or "python3Packages.requests" -> derivation, with a readable error.
   resolvePackage =
@@ -85,6 +106,9 @@ in
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       { environment.systemPackages = map resolvePackage packageNames; }
+
+      # Steam: its module, not just the package.
+      { programs.steam.enable = lib.mkIf (builtins.elem "steam" withModules) true; }
 
       (lib.mkIf (keptSources != [ ]) { system.extraDependencies = keptSources; })
 

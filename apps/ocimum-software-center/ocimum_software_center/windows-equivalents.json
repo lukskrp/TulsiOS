@@ -1,6 +1,6 @@
 {
   "_comment": "Searching a Windows program's name shows free equivalents first (ADR 0058). Keys are lower-case names people type; every attr must be in the package index (checks.featured-index).",
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-02",
   "review_every_days": 180,
   "programs": [
     {"names": ["photoshop", "paint.net", "paint shop pro"], "title": "Photoshop", "attrs": ["gimp", "krita", "pinta"]},
@@ -22,6 +22,7 @@
     {"names": ["skype"], "title": "Skype", "attrs": ["jami"]},
     {"names": ["keepass", "1password", "lastpass"], "title": "a password manager", "attrs": ["keepassxc"]},
     {"names": ["ccleaner"], "title": "CCleaner", "attrs": ["bleachbit"]},
+    {"names": ["epic games", "epic games launcher", "epic games store", "gog galaxy", "amazon games"], "title": "Epic, GOG and Amazon games", "attrs": ["heroic"]},
     {"names": ["exe", "windows programs", "wine"], "title": "Windows programs", "attrs": ["bottles", "lutris-free"]}
   ]
 }

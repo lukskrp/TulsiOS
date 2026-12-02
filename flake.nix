@@ -104,6 +104,8 @@
             tulsi-wiki
             tulsi-drivers
             tulsi-firewall
+            tulsi-windows-box
+            tulsi-express
             tulsi-run
             tulsi-update-manager
             tulsi-backup
@@ -191,6 +193,8 @@
             ocimum-themes
             tulsi-drivers
             tulsi-firewall
+            tulsi-windows-box
+            tulsi-express
             tulsi-run
             tulsi-update-manager
             tulsi-backup
@@ -263,6 +267,12 @@
           ocimum-spices = test ./nix/tests/ocimum-spices.nix;
           # ADR 0048: firewalld with Home/Public profiles, the Firewall app.
           firewall = test ./nix/tests/firewall.nix;
+          # ADR 0060: Windows Box, a Windows VM (rootless Podman, dockur) whose
+          # programs open as windows through FreeRDP; stand-ins for Windows.
+          windows-box = test ./nix/tests/windows-box.nix;
+          # ADR 0061: Express, mise tools in ~/Express (runtimes from Nix, history and
+          # undo), agents from it under Starah with ~/Express read-only.
+          express = test ./nix/tests/express.nix;
           # ADR 0043: Night Light with each display's brightness and gamma; screenshots unaffected.
           night-light = test ./nix/tests/night-light.nix;
           # ADR 0050: Bluetooth and sound on dwm and Ocimum, with the install defaults.
@@ -334,6 +344,34 @@
             # A kept download is part of the system, so cleanup leaves it (ADR 0018).
             assert builtins.elem "kept-1.0-kept.tar.gz" kept;
             pkgs.writeText "local-package-eval" "frob and kept are installed from tulsi/pkgs; kept's download is kept";
+          # ADR 0054's addendum: Steam installed from the Software Center (state.json,
+          # licence accepted) turns on programs.steam; without it, nothing of Steam.
+          steam-state =
+            let
+              system =
+                file:
+                (lib.nixosSystem {
+                  modules = [
+                    self.nixosModules.default
+                    ./nix/hosts/vm
+                    { tulsi.state.file = lib.mkForce file; }
+                  ];
+                }).config;
+              on = system ./nix/tests/steam/state.json;
+              off = system ./nix/tests/local/state.json;
+              names = map lib.getName on.environment.systemPackages;
+              allowed = on.nixpkgs.config.allowUnfreePredicate;
+            in
+            assert on.programs.steam.enable;
+            assert on.hardware.graphics.enable32Bit;
+            # The module's Steam, not a second one from the package list.
+            assert builtins.length (lib.filter (n: n == "steam") names) == 1;
+            assert builtins.elem "heroic" names;
+            # Accepting Steam's licence allows what its module brings, nothing else.
+            assert allowed { pname = "steam-unwrapped"; };
+            assert !(allowed { pname = "spotify"; });
+            assert !off.programs.steam.enable;
+            pkgs.writeText "steam-state" "steam in state.json turns on programs.steam; heroic is a package";
         };
     };
 }

@@ -13,6 +13,9 @@ without making you write Nix every time you want to change something.
   diff; approve; done. System actions are also exposed as an MCP server.
 - **Starah and Agent Activity**: AI agents get only the privileges you choose, and
   everything they did, to the system and to your files, can be seen and undone.
+- **Express**: the newest coding agents and developer tools the day they're released,
+  in the Express folder in your home (mise, with the runtimes from Nix), with their
+  own Undo; agents from it still run under Starah.
 - **Safe upgrades and Try**: an upgrade is kept only if everything that worked
   before still works after the restart; any app can be tried without installing it.
 
@@ -22,7 +25,9 @@ If your PC can't run Windows 11, TulsiOS is made for it: X11 (XLibre) keeps olde
 graphics cards working, older NVIDIA ones included; the installer can install
 alongside Windows; **Bring Your Things** copies your documents, pictures and browser
 bookmarks over (Windows keeps its copy); searching *Photoshop* or *Office* shows the
-free programs that do the same job; and many Windows programs run with Bottles. See
+free programs that do the same job; many Windows programs run with Bottles, and the
+ones that don't can run in **Windows Box**, a real Windows whose programs open as
+ordinary windows. See
 [Coming from Windows](docs/wiki/coming-from-windows.md).
 
 > Status: **Phase 6: built on [tulsipkgs](https://github.com/lukskrp/tulsipkgs), TulsiOS's

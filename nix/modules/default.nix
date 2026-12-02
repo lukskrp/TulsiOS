@@ -40,5 +40,7 @@
     ./file-actions.nix
     ./network-displays.nix
     ./firewall.nix
+    ./windows-box.nix
+    ./express.nix
   ];
 }

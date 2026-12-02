@@ -1,6 +1,6 @@
 {
   "_comment": "The Software Center's category pages (ADR 0051): desktop apps worth finding, by kind. Every attr must be in the package index and free (checks.ai-agents-index). Everything else is in All Software and Search.",
-  "reviewed": "2026-12-01",
+  "reviewed": "2026-12-02",
   "review_every_days": 180,
   "categories": [
     {
@@ -120,7 +120,7 @@
       "id": "games",
       "title": "Games",
       "icon": "applications-games",
-      "intro": "Free games, emulators and game libraries.",
+      "intro": "Free games, emulators and game libraries. Steam is in Unfree.",
       "apps": [
         {"attr": "aisleriot", "name": "Solitaire", "blurb": "Over 80 solitaire card games."},
         {"attr": "gnome-mines", "name": "Mines", "blurb": "Clears hidden mines from a minefield."},
@@ -140,6 +140,7 @@
         {"attr": "pingus", "name": "Pingus", "blurb": "Guide the penguins to safety (like Lemmings)."},
         {"attr": "xonotic", "name": "Xonotic", "blurb": "A fast first-person arena shooter."},
         {"attr": "lutris-free", "name": "Lutris", "blurb": "One library for games from GOG, Epic, Steam, Humble and emulators."},
+        {"attr": "heroic", "name": "Heroic", "blurb": "Your Epic, GOG and Amazon games in one library, with Wine or Proton set up for you."},
         {"attr": "bottles", "name": "Bottles", "blurb": "Runs Windows programs and games."},
         {"attr": "retroarch", "name": "RetroArch", "blurb": "Plays games from classic consoles."},
         {"attr": "dolphin-emu", "name": "Dolphin", "blurb": "Plays GameCube and Wii games."},
@@ -295,6 +296,7 @@
         {"attr": "dropbox", "name": "Dropbox", "blurb": "Keeps a folder in sync with your Dropbox."},
         {"attr": "lmstudio", "name": "LM Studio", "blurb": "Downloads and runs AI models on this computer, in a desktop app."},
         {"attr": "open-webui", "name": "Open WebUI", "blurb": "A ChatGPT-style chat in your browser for Ollama or any OpenAI-compatible engine. Its licence forbids removing its branding."},
+        {"attr": "steam", "name": "Steam", "blurb": "Valve's game store and library. Proton plays most Windows games; turns on 32-bit graphics and controller support."},
         {"attr": "iron-jarvis", "name": "Iron-Jarvis", "blurb": "An AI agent with a browser dashboard: browser workflows, coding agents, tools and automations."}
       ]
     }

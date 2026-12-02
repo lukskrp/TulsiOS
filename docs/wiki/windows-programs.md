@@ -7,11 +7,13 @@ use them directly. These apps do it for you:
 | You want to | Use |
 | --- | --- |
 | Run a Windows program (a .exe or .msi) | **Bottles** |
+| Play your Epic, GOG and Amazon games | **Heroic** |
 | Play games from GOG, Epic, Humble, or emulators | **Lutris** |
 | Play your Steam games | **Steam** (Proton is built in) |
 
 The installer offers Bottles and Lutris on its "Extra software" page. Otherwise
-install them from the Software Center: both are on its **Featured** page.
+install them from the Software Center: Bottles, Lutris and Heroic are on its
+**Featured** page, Steam is in its **Unfree** section.
 
 ## Bottles
 
@@ -34,6 +36,10 @@ Visual C++, fonts). A program that breaks one bottle can't break another.
 Bottles is free software, made by its community:
 <https://usebottles.com/funding/>.
 
+If a program doesn't work in Bottles (Microsoft Office with add-ins, some tax,
+banking or device programs), [Windows Box](windows-box.html) runs it in a real
+Windows, in a virtual machine.
+
 ## Lutris
 
 Lutris keeps your games in one library: from GOG, Epic, Steam, Humble and others,
@@ -41,15 +47,22 @@ plus emulators for older consoles. Its community writes install scripts for many
 games, which set up Wine or Proton for you. Search for a game on
 [lutris.net](https://lutris.net), or add one from a store you sign in to.
 
+## Heroic
+
+Heroic signs in to the Epic Games Store, GOG and Amazon Games and keeps your games
+from them in one library. It downloads and sets up Wine or Proton for each game, and
+syncs saves where the store allows it. Install it from the Software Center
+(**Featured** or **Games**).
+
 ## Steam
 
-Steam is unfree, so it isn't in the Software Center by default. To install it, add
-these lines with `tulsi config`:
+Steam is in the Software Center's **Unfree** section: it isn't free software, so it
+asks you to accept Steam's licence once. Installing it also turns on what Steam
+needs: 32-bit graphics libraries and support for game controllers. Removing it
+turns those off again (History can undo either).
 
-```nix
-programs.steam.enable = true;
-nixpkgs.config.allowUnfree = true;
-```
+To play with friends on other computers through Steam Remote Play, allow
+**Steam Remote Play** in the [Firewall](firewall.html) app.
 
 In Steam, **Settings › Compatibility › Enable Steam Play for all other titles** runs
 Windows games with Proton.
