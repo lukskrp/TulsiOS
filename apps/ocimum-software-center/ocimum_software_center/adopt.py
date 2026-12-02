@@ -185,6 +185,20 @@ def windows_action(path: str, bottles: str | None) -> tuple[str, object]:
     return "install", "bottles"
 
 
+def windows_box_program() -> str | None:
+    """Windows Box (ADR 0060), the real-Windows fallback for programs Bottles can't
+    run. Its app is on every desktop; it sets itself up the first time."""
+    found = shutil.which("tulsi-windows-box")
+    if found:
+        return found
+    system = "/run/current-system/sw/bin/tulsi-windows-box"
+    return system if os.path.exists(system) else None
+
+
+def windows_box_command(path: str, program: str | None) -> list[str] | None:
+    return [program, "--open", path] if program else None
+
+
 RUN_ANYWAY_KINDS = ("binary", "appimage")
 RUN_ANYWAY_WARNING = (
     "Run Anyway starts it once, as it is, in a compatibility environment: it runs as you, "

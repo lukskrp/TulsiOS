@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Box
+Comment=Run Windows programs that don't work with Bottles, in a real Windows
+Keywords=windows;vm;virtual machine;exe;office;remoteapp;winapps;winboat;
+Exec=tulsi-windows-box
+Icon=computer
+Terminal=false
+Categories=System;Emulator;
+StartupNotify=true

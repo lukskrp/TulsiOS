@@ -69,7 +69,7 @@ Search the Software Center for the Windows program you know: searching
 | WinRAR, 7-Zip | Archive Manager (File Roller), 7-Zip (p7zip) |
 | Windows Media Player, iTunes | VLC, Rhythmbox |
 | TeamViewer | RustDesk, Remmina |
-| A .exe program | Bottles |
+| A .exe program | Bottles; if it doesn't work there, [Windows Box](windows-box.html) |
 
 ## Where things are
 

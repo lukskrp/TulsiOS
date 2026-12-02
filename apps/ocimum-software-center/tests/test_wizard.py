@@ -19,6 +19,14 @@ def test_windows_programs_open_with_bottles_or_install_it():
     assert windows_action("/tmp/a.exe", None) == ("install", "bottles")
 
 
+def test_windows_box_is_offered_when_its_app_is_there():
+    from ocimum_software_center.adopt import windows_box_command
+
+    assert windows_box_command("/tmp/a.exe", "/bin/tulsi-windows-box") == \
+        ["/bin/tulsi-windows-box", "--open", "/tmp/a.exe"]
+    assert windows_box_command("/tmp/a.exe", None) is None
+
+
 def test_the_step_bar_marks_where_you_are():
     bar = step_bar_markup("details", escape)
     assert "<b>4 Details</b>" in bar

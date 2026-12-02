@@ -237,6 +237,18 @@ if command -v gh >/dev/null && (cd "$TULSIPKGS" && gh auth status) >/dev/null 2>
   say ""
   say "Open update issues (tulsi-agents builds, tulsi-sync conflicts):"
   say "${issues:-- none}"
+  say ""
+  # Windows Box's image (ADR 0060): dockur follows Microsoft's download pages, so
+  # stay near its releases. The pin is tulsi.windowsBox.image in windows-box.nix.
+  pinned=$(sed -n 's/.*finalImageTag = "\(.*\)";/\1/p' "$TULSIOS/nix/modules/windows-box.nix")
+  latest=$(gh release view -R dockur/windows --json tagName --jq .tagName 2>/dev/null | sed 's/^v//')
+  if [ -n "$latest" ] && [ "$latest" != "$pinned" ]; then
+    say "Windows Box: dockur/windows $latest is out (TulsiOS pins $pinned). Update the"
+    say "digest and hash in nix/modules/windows-box.nix (nix-prefetch-docker), then run"
+    say "checks.windows-box and set up a real Windows once."
+  else
+    say "Windows Box: dockur/windows ${pinned:-?} is the newest."
+  fi
 else
   say "- gh isn't set up here: see the pull requests and issues of tulsipkgs on GitHub."
 fi

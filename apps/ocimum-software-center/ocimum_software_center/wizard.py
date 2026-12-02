@@ -41,6 +41,8 @@ from .adopt import (
     run_anyway_command,
     run_anyway_program,
     windows_action,
+    windows_box_command,
+    windows_box_program,
 )
 
 STEPS = (
@@ -72,6 +74,10 @@ WINDOWS_TEXT = (
 WINDOWS_WARNING = (
     "Windows programs run as you, with access to your files. Run only programs you "
     "trust, from where their makers publish them."
+)
+WINDOWS_BOX_TEXT = (
+    "Didn't work in Bottles? Windows Box runs it in a real Windows, in a virtual "
+    "machine on this computer; its window opens on your desktop like any other."
 )
 
 
@@ -318,6 +324,14 @@ class Wizard:
         button.connect("clicked", lambda _b: self._windows_go(action, arg))
         page.pack_start(button, False, False, 0)
         self.windows_button = button
+        # ADR 0060: the real-Windows fallback, second to Bottles.
+        box = windows_box_command(self.req.file, windows_box_program())
+        if box:
+            page.pack_start(self.label(WINDOWS_BOX_TEXT, dim=True), False, False, 0)
+            box_button = self.Gtk.Button.new_with_mnemonic("Run in Windows _Box")
+            box_button.set_halign(self.Gtk.Align.END)
+            box_button.connect("clicked", lambda _b: self._windows_go("open", box))
+            page.pack_start(box_button, False, False, 0)
 
     def _windows_go(self, action: str, arg) -> None:
         if action == "open":

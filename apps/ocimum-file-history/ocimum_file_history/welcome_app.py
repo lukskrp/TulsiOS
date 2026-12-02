@@ -143,6 +143,8 @@ class Window(Gtk.ApplicationWindow):
              ("tulsi-windows-import",)),
             ("Windows Programs", "many run with Bottles; the Software Center has it in Featured",
              ("ocimum-software-center", "--page", "featured")),
+            ("Windows Box", "for the programs Bottles can't run: a real Windows, its programs "
+             "in ordinary windows", ("tulsi-windows-box",)),
             ("Coming from Windows", "where things are, and what to use instead",
              ("tulsi-wiki", "coming-from-windows")),
         ):
