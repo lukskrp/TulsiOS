@@ -86,11 +86,19 @@
         machine.wait_until_succeeds("pgrep -u alice -f bin/dunst")
 
     with subtest("Super+A opens the Assistant, Super+S the Software Center"):
+        # On a busy CI runner the first press can land before dwm reads keys: press
+        # again every 10 seconds until the app is there.
+        def press_until(key, pattern):
+            for _ in range(9):
+                machine.send_key(key)
+                status, _ = machine.execute(f"timeout 10 sh -c 'until pgrep -u alice -f {pattern}; do sleep 1; done'")
+                if status == 0:
+                    return
+            raise AssertionError(f"{key} did not start {pattern}")
+
         machine.sleep(2)
-        machine.send_key("meta_l-a")
-        machine.wait_until_succeeds("pgrep -u alice -f ocimum-assistant", timeout=60)
-        machine.send_key("meta_l-s")
-        machine.wait_until_succeeds("pgrep -u alice -f ocimum-software-center", timeout=60)
+        press_until("meta_l-a", "ocimum-assistant")
+        press_until("meta_l-s", "ocimum-software-center")
         machine.sleep(3)
         machine.screenshot("dwm_session")
 

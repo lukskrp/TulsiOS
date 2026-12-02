@@ -12,7 +12,7 @@
 | 6a | tulsipkgs + TulsiOS cache | flake on tulsipkgs; CI builds TulsiOS-owned packages and pushes them to cache.skarptech.org | done |
 | 6b | Ocimum Desktop | hard fork of Cinnamon 6.8 built by tulsipkgs; branding, TulsiOS defaults, Tulsi applets | in progress |
 | 7 | Installer ISO + release | Calamares ISO installs TulsiOS (Ocimum, SonicDE or dwm) on Hyper-V / bare metal | in progress |
-| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.2.0 released (2026-11-30) |
+| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.3.0 released (2026-12-02) |
 
 ## Phase 3 (done)
 - [x] Toolkit decision: GTK 3 via GTK3-O, GUI apps in Python + PyGObject (ADR 0005)
@@ -321,17 +321,23 @@ stated time. So it's mostly hardening, not more features.
 ### Milestones
 Each one is a release people can test.
 - [x] **0.2.0** (2026-11-30): features complete enough to test widely.
-- [ ] **0.3 "Real hardware":**
+- [x] **0.3.0** (2026-12-02):
+      - from testing 0.2.0: browsing the Software Center by category and A–Z (ADR 0051),
+        and Open With Starah from the file manager (ADR 0052);
+      - the Local AI category (Strata, Basalt, Radiance and more) and Iron-Jarvis
+        (ADR 0053); the Unfree section (ADR 0054);
+      - Agent Activity (ADR 0055), safe upgrades (ADR 0056), Try before install
+        (ADR 0057), Coming from Windows (ADR 0058), the weekly upkeep (ADR 0059);
+      - twelve more Omarchy themes, a partition editor and a calculator on every desktop;
+      - CI green with the split groups.
+- [ ] **0.3.x "Real hardware"** (carried over from 0.3):
       - the hardware matrix and hand-install checklist ([TESTING.md](TESTING.md)) filled in;
       - fix what breaks, laptops first (suspend, keys, touchpad, Wi-Fi);
       - the first network upgrade by hand (0.2 → 0.3). The 0.1.0 → 0.2.0 upgrade from the
         terminal already worked on a real machine (an ASUS desktop, 2026-11-30);
-      - CI green with the split groups, plus the upgrade-from-the-previous-release check;
-      - from testing 0.2.0: browsing the Software Center by category and A–Z (ADR 0051),
-        and Open With Starah from the file manager (ADR 0052);
-      - the Local AI category (Strata, Basalt, Radiance and more) and Iron-Jarvis
-        (ADR 0053); the Unfree section (ADR 0054). Still to do: FreeToken (it needs
-        PyTorch with CUDA in the cache) and Steam (the `programs.steam` module).
+      - the upgrade-from-the-previous-release check;
+      - FreeToken (it needs PyTorch with CUDA in the cache) and Steam (the
+        `programs.steam` module).
 - [ ] **0.4 "Trust":**
       - signed checksums and a hosted ISO;
       - a scripted release pipeline;
