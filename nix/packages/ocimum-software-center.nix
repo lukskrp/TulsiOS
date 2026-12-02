@@ -38,12 +38,17 @@ python3Packages.buildPythonApplication {
   dependencies = [ python3Packages.pygobject3 ];
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook ];
+  preCheck = ''
+    export TULSI_AGENT_CLIS=${../../data/agent-clis.json}
+  '';
   pythonImportsCheck = [ "ocimum_software_center.model" ];
 
   # Wrap once: python's wrapper plus the GApps environment.
   dontWrapGApps = true;
   preFixup = ''
     makeWrapperArgs+=("''${gappsWrapperArgs[@]}")
+    # The agent CLIs' Express specs and licences (ADR 0061), for the AI Agents page.
+    makeWrapperArgs+=(--set-default TULSI_AGENT_CLIS ${../../data/agent-clis.json})
   '';
 
   postInstall = ''

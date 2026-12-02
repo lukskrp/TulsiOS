@@ -87,6 +87,10 @@ class Window(Gtk.ApplicationWindow):
         self._browse = {"offset": 0, "total": 0, "serial": 0, "loaded": False}
         all_categories = categories.load()
         self._category_pages = {c.page for c in all_categories}
+        # Express (ADR 0061): the newest agents and tools in ~/Express.
+        from . import express_model, express_ui
+        self.express = express_ui.Express(self)
+        has_express = express_model.program() is not None
         pages: list[tuple[str, str, str, Gtk.Widget] | None] = [
             ("featured", "Featured", "starred-symbolic", self._build_featured_page()),
         ]
@@ -98,6 +102,10 @@ class Window(Gtk.ApplicationWindow):
             None,
             ("search", "Search", "system-search-symbolic", self._build_search_page()),
             ("ai", "AI Agents", "org.tulsi.AIAgents", self._build_ai_page()),
+        ]
+        if has_express:
+            pages.append(("express", "Express", "media-seek-forward-symbolic", self.express.page()))
+        pages += [
             ("installed", "Installed", "emblem-ok-symbolic", self._build_installed_page()),
             ("extensions", "Extensions", "application-x-addon-symbolic",
              self._build_extensions_page()),
@@ -562,6 +570,10 @@ class Window(Gtk.ApplicationWindow):
             frame.add(listbox)
             sections.pack_start(frame, False, False, 0)
             self.ai_lists.append(listbox)
+            if section.kind == "cloud-cli":
+                newest = self.express.agents_box([a.attr for a in section.agents])
+                if newest is not None:
+                    sections.pack_start(newest, False, False, 0)
             if section.kind == "local-runner" and "cat-local-ai" in self._category_pages:
                 # Every other engine (Strata, Basalt, vLLM, …) is in the Local AI category.
                 more = Gtk.Button.new_with_mnemonic("_More Engines in Local AI…")

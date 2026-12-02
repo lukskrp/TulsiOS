@@ -11,6 +11,9 @@ records every change so it can be undone.
 - **Never** write to `/etc/nixos` yourself, or run `nixos-rebuild`, `nix-env -i`,
   `nix profile install`, `sudo`, `curl … | sh` installers or mise to change the
   system.
+- **~/Express is the person's** (ADR 0061): its tools are yours to run, but never add
+  to it, upgrade it or change it (`tulsi-express` refuses agents, and it is
+  read-only in your session). Suggest it to the person when they want a newer release.
 - **Use the smallest scope:**
   - a program needed once: `nix run nixpkgs#ATTR` or `nix shell nixpkgs#ATTR`;
   - a project's toolchain: a `flake.nix` dev shell (`nix develop`) or the

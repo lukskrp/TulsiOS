@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tulsi-express"
+version = "0.1.0"
+description = "Express: the newest agents and tools right away, in ~/Express, with mise (ADR 0061)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+tulsi-express = "tulsi_express.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tulsi_express*"]
+
+[tool.setuptools.package-data]
+tulsi_express = ["README.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

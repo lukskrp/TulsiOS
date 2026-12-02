@@ -1,6 +1,6 @@
 # ADR 0012: AI agent CLIs: fast-tracked updates and accepted licences
 
-Status: accepted (2026-11-14)
+Status: accepted (2026-11-14). Amended by ADR 0061 (Express: mise in ~/Express, per person).
 
 ## Context
 
