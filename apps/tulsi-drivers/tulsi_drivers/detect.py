@@ -1,12 +1,14 @@
 """What hardware this computer has, from /sys and /proc (ADR 0029).
 
-Only what drivers depend on: graphics cards, Wi-Fi cards and the processor.
+Only what drivers depend on: graphics cards, Wi-Fi cards and the processor; and
+the firmware's Secure Boot state (ADR 0063).
 `detect(root)` reads below `root`, so tests use fake trees; `TULSI_DRIVERS_ROOT`
 does the same for the apps (the Welcome window's VM test).
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import asdict, dataclass, field
@@ -51,10 +53,24 @@ class CPU:
     microcode: str | None  # the revision loaded now
 
 
+# EFI_GLOBAL_VARIABLE: the firmware's own variables, SecureBoot and SetupMode.
+EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
+
+
+@dataclass
+class Firmware:
+    uefi: bool  # started in UEFI mode (not BIOS/legacy)
+    secure_boot: bool = False  # the firmware checks signatures now
+    setup_mode: bool = False  # no platform key: the next start can enroll keys
+    keys: bool = False  # this computer's Secure Boot keys exist (tulsi.secureBoot)
+    enroll_ready: bool = False  # and wait on the EFI partition for Setup Mode
+
+
 @dataclass
 class Hardware:
     devices: list[Device] = field(default_factory=list)
     cpu: CPU | None = None
+    firmware: Firmware | None = None
 
     @property
     def gpus(self) -> list[Device]:
@@ -68,6 +84,7 @@ class Hardware:
         return {
             "devices": [asdict(d) | {"bus_id": d.bus_id} for d in self.devices],
             "cpu": asdict(self.cpu) if self.cpu else None,
+            "firmware": asdict(self.firmware) if self.firmware else None,
         }
 
 
@@ -176,7 +193,37 @@ def detect_cpu(root: Path = Path("/")) -> CPU | None:
     )
 
 
+def _efi_flag(efivars: Path, name: str) -> bool:
+    """A one-byte EFI variable (after its four bytes of attributes) is 1."""
+    try:
+        data = (efivars / f"{name}-{EFI_GLOBAL}").read_bytes()
+    except OSError:
+        return False
+    return len(data) >= 5 and data[4] == 1
+
+
+def detect_firmware(root: Path = Path("/")) -> Firmware:
+    efi = root / "sys/firmware/efi"
+    if not efi.is_dir():
+        return Firmware(uefi=False)
+    efivars = efi / "efivars"
+    # Written at each start by tulsi.secureBoot's tulsi-secure-boot-status service.
+    try:
+        status = json.loads((root / "run/tulsi/secure-boot.json").read_text())
+    except (OSError, ValueError):
+        status = {}
+    return Firmware(
+        uefi=True,
+        secure_boot=_efi_flag(efivars, "SecureBoot"),
+        setup_mode=_efi_flag(efivars, "SetupMode"),
+        keys=bool(status.get("keys")),
+        enroll_ready=bool(status.get("enrollReady")),
+    )
+
+
 def detect(root: Path | None = None, ids_files: list[Path] | None = None) -> Hardware:
     if root is None:
         root = Path(os.environ.get("TULSI_DRIVERS_ROOT", "/"))
-    return Hardware(devices=detect_devices(root, ids_files), cpu=detect_cpu(root))
+    return Hardware(
+        devices=detect_devices(root, ids_files), cpu=detect_cpu(root), firmware=detect_firmware(root)
+    )

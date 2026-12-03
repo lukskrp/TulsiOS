@@ -9,7 +9,8 @@ machines. Write it to a stick with `dd` (Linux) or Etcher/Rufus in DD mode (Wind
     sudo dd if=tulsios-0.1.0-x86_64-linux.iso of=/dev/sdX bs=4M conv=fsync status=progress
 
 It is not signed for Secure Boot; turn Secure Boot off (in Hyper-V: Gen 2 VM, Security →
-untick "Enable Secure Boot").
+untick "Enable Secure Boot"). After installing, Drivers can turn Secure Boot on with the
+computer's own keys (ADR 0063, wiki "Secure Boot").
 
 ## What is in it
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import replace
 from pathlib import Path
@@ -200,7 +201,7 @@ def test_broadcom_without_driver_recommends_wl(tmp_path, ids):
 def test_broadcom_with_open_driver_stays(tmp_path, ids):
     hw = hw_of(tmp_path, ids, BROADCOM_OPEN)
     rows = catalogue.rows(hw, Settings(), SYSTEM)
-    assert rows[-1].kind == "cpu"
+    assert [r.kind for r in rows][-2:] == ["cpu", "secureboot"]
     wifi = next(r for r in rows if r.kind == "wifi")
     assert wifi.choices == []  # 43a3 isn't one of wl's cards
     assert not catalogue.recommend(hw, Settings(), SYSTEM).broadcom
@@ -208,7 +209,7 @@ def test_broadcom_with_open_driver_stays(tmp_path, ids):
 
 def test_cpu_row_says_microcode(tmp_path, ids):
     rows = catalogue.rows(hw_of(tmp_path, ids, AMD, cpu="AuthenticAMD"), Settings(), SYSTEM)
-    cpu = rows[-1]
+    cpu = next(r for r in rows if r.kind == "cpu")
     assert cpu.subtitle == "AMD processor"
     assert "every start" in cpu.status and "0x2c" in cpu.status
 
@@ -304,3 +305,108 @@ def test_printer_drivers_are_an_opt_in_extra_that_needs_unfree(tmp_path, ids):
     assert "nixpkgs.config.allowUnfree = true;" in text
     assert config.parse(text).printers
     assert not config.parse(config.with_settings(text, Settings())).printers
+
+
+# ---------------------------------------------------------------- Secure Boot (ADR 0063)
+
+EFI = detect.EFI_GLOBAL
+
+
+def firmware_root(tmp_path, uefi=True, secure_boot=False, setup_mode=False, status=None) -> Path:
+    root = tmp_path / "fw"
+    if uefi:
+        efivars = root / "sys/firmware/efi/efivars"
+        efivars.mkdir(parents=True)
+        # Four bytes of attributes, then the value.
+        (efivars / f"SecureBoot-{EFI}").write_bytes(b"\x06\x00\x00\x00" + bytes([secure_boot]))
+        (efivars / f"SetupMode-{EFI}").write_bytes(b"\x06\x00\x00\x00" + bytes([setup_mode]))
+    if status is not None:
+        (root / "run/tulsi").mkdir(parents=True)
+        (root / "run/tulsi/secure-boot.json").write_text(json.dumps(status))
+    return root
+
+
+def sb_row(fw, current, system=None):
+    hw = detect.Hardware(firmware=fw)
+    return next(r for r in catalogue.rows(hw, current, system or SYSTEM) if r.kind == "secureboot")
+
+
+def test_firmware_state_from_efivars(tmp_path):
+    fw = detect.detect_firmware(firmware_root(tmp_path, secure_boot=True))
+    assert fw.uefi and fw.secure_boot and not fw.setup_mode and not fw.keys
+    fw = detect.detect_firmware(
+        firmware_root(tmp_path / "b", setup_mode=True, status={"keys": True, "enrollReady": True})
+    )
+    assert fw.setup_mode and not fw.secure_boot and fw.keys and fw.enroll_ready
+    assert not detect.detect_firmware(firmware_root(tmp_path / "c", uefi=False)).uefi
+
+
+def test_secure_boot_needs_uefi_and_systemd_boot():
+    row = sb_row(detect.Firmware(uefi=False), Settings())
+    assert "BIOS" in row.status and not row.extras
+    row = sb_row(detect.Firmware(uefi=True), Settings(), {**SYSTEM, "bootLoader": "grub"})
+    assert "GRUB" in row.status and not row.extras
+
+
+def test_secure_boot_steps():
+    system = {**SYSTEM, "bootLoader": "systemd-boot"}
+    off = sb_row(detect.Firmware(uefi=True), Settings(), system)
+    assert off.status == "Off." and not off.extras[0].on and not off.extras[0].recommended
+    # Never recommended for the person.
+    assert not catalogue.recommend(detect.Hardware(firmware=detect.Firmware(uefi=True)), Settings(), system).secure_boot
+    chosen = Settings(secure_boot=True)
+    assert "next start" in sb_row(detect.Firmware(uefi=True), chosen, system).status
+    running = {**system, "secureBoot": True}
+    making = sb_row(detect.Firmware(uefi=True), chosen, running)
+    assert "Making" in making.status and not making.action
+    waiting = sb_row(detect.Firmware(uefi=True, keys=True), chosen, running)
+    assert "Keep the change" in waiting.status and not waiting.action
+    ready = sb_row(detect.Firmware(uefi=True, keys=True, enroll_ready=True), chosen, running)
+    assert ready.action == "firmware-setup" and "Setup Mode" in ready.status
+    setup = sb_row(detect.Firmware(uefi=True, setup_mode=True, keys=True, enroll_ready=True), chosen, running)
+    assert "boot menu adds" in setup.status and not setup.action
+    on = sb_row(detect.Firmware(uefi=True, secure_boot=True, keys=True, enroll_ready=True), chosen, running)
+    assert on.status == "On, with this computer's own keys."
+    # Turning it off first needs the firmware's Secure Boot off: the usual boot loader isn't signed.
+    assert not on.extras[0].available and "firmware" in on.extras[0].reason
+
+
+def test_secure_boot_line_round_trip():
+    text = config.with_settings(BASE, Settings(secure_boot=True))
+    assert "tulsi.secureBoot.enable = true;" in text
+    assert "allowUnfree" not in text  # Lanzaboote is free software
+    assert config.parse(text).secure_boot
+    assert config.with_settings(text, Settings()) == BASE
+    from tulsi_drivers import system
+
+    assert "own keys" in system.summary(Settings(), Settings(secure_boot=True))
+
+
+def test_cli_asks_the_person_before_secure_boot(monkeypatch, capsys):
+    from tulsi_drivers import cli, system
+
+    monkeypatch.setattr(system, "current_settings", lambda: Settings())
+    monkeypatch.setattr(system, "read_config", lambda: BASE)
+    monkeypatch.setattr(
+        detect, "detect", lambda *a, **k: detect.Hardware(firmware=detect.Firmware(uefi=True))
+    )
+    monkeypatch.setattr(catalogue, "load_system", lambda *a: {**SYSTEM, "bootLoader": "systemd-boot"})
+    applied = []
+    monkeypatch.setattr(system, "apply", lambda new, at_restart=True: applied.append(new) or (True, ""))
+    assert cli.main(["set", "secure-boot"]) == 3
+    assert "BitLocker" in capsys.readouterr().err and not applied
+    assert cli.main(["set", "secure-boot", "--accept-firmware-keys"]) == 0
+    assert applied and applied[0].secure_boot
+
+
+def test_cli_refuses_to_turn_it_off_while_the_firmware_enforces_it(monkeypatch, capsys):
+    from tulsi_drivers import cli, system
+
+    monkeypatch.setattr(system, "current_settings", lambda: Settings(secure_boot=True))
+    monkeypatch.setattr(
+        detect, "detect", lambda *a, **k: detect.Hardware(firmware=detect.Firmware(uefi=True, secure_boot=True))
+    )
+    monkeypatch.setattr(catalogue, "load_system", lambda *a: {**SYSTEM, "bootLoader": "systemd-boot", "secureBoot": True})
+    monkeypatch.setattr(system, "apply", lambda *a, **k: pytest.fail("must not apply"))
+    assert cli.main(["set", "--off", "secure-boot"]) == 1
+    assert "firmware" in capsys.readouterr().err

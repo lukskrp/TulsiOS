@@ -10,6 +10,14 @@
       url = "github:lukskrp/starah";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Lanzaboote: Secure Boot with the computer's own keys (ADR 0063), off unless
+    # the person turns it on in Drivers. Pinned to a release.
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      # Only its own development checks use it.
+      inputs.pre-commit.follows = "";
+    };
   };
 
   outputs =
@@ -17,6 +25,7 @@
       self,
       nixpkgs,
       starah,
+      lanzaboote,
       ...
     }:
     let
@@ -54,6 +63,7 @@
           imports = [
             ./nix/modules
             starah.nixosModules.default
+            lanzaboote.nixosModules.lanzaboote
           ];
           # A bootstrapped system flake uses this source tree as its input…
           tulsi.daemon.bootstrap.source = lib.mkDefault self.outPath;
@@ -71,6 +81,10 @@
               [
                 nixpkgs.outPath
                 starah.outPath
+                # Secure Boot's boot loader tool is built from these (ADR 0063).
+                lanzaboote.outPath
+                lanzaboote.inputs.crane.outPath
+                lanzaboote.inputs.rust-overlay.outPath
               ];
           # What each installer extra downloads (per-extra manifests for the
           # online check, ADR 0047). Pure evaluation: no builds, no network.
@@ -277,6 +291,10 @@
           night-light = test ./nix/tests/night-light.nix;
           # ADR 0050: Bluetooth and sound on dwm and Ocimum, with the install defaults.
           bluetooth-audio = test ./nix/tests/bluetooth-audio.nix;
+          # ADR 0062: zram swap with the kernel tuned for it, and turned off on request.
+          zram = test ./nix/tests/zram.nix;
+          # ADR 0063: Secure Boot with own keys: on trial, kept, enrolled, enforced.
+          secure-boot = test ./nix/tests/secure-boot.nix;
           # Mint parity for printers/scanners: CUPS drivers, Avahi, SANE+AirScan,
           # simple-scan on Ocimum/dwm and skanlite on SonicDE.
           printing-scanning = test ./nix/tests/printing-scanning.nix;

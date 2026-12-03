@@ -45,6 +45,7 @@ class Settings:
     games32: bool = False
     broadcom: bool = False
     printers: bool = False  # the manufacturers' unfree printer drivers (ADR 0033)
+    secure_boot: bool = False  # Secure Boot with this computer's own keys (ADR 0063)
     unfree: bool = False  # the block allows unfree software
 
     @property
@@ -93,6 +94,8 @@ def render(settings: Settings, unfree_elsewhere: bool = False) -> list[str]:
         lines.append("tulsi.drivers.broadcomWifi.enable = true;")
     if settings.printers:
         lines.append("tulsi.printingScanning.unfreeDrivers = true;")
+    if settings.secure_boot:
+        lines.append("tulsi.secureBoot.enable = true;")
     # Unfree software stays allowed once allowed: by then the Software Center may
     # have installed unfree apps that would stop building without it.
     if (settings.unfree or settings.needs_unfree) and not unfree_elsewhere:
@@ -143,6 +146,7 @@ def parse(config: str) -> Settings:
         games32=on("games32Bit"),
         broadcom=on("broadcomWifi.enable"),
         printers=re.search(r"tulsi\.printingScanning\.unfreeDrivers\s*=\s*true\s*;", body) is not None,
+        secure_boot=re.search(r"tulsi\.secureBoot\.enable\s*=\s*true\s*;", body) is not None,
         unfree=_UNFREE.search(body) is not None and _UNFREE.search(body).group(2) == "true",
     )
 

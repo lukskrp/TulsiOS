@@ -31,6 +31,9 @@ down, do this again.
 - **BitLocker:** if Windows' disk is encrypted with BitLocker, turn BitLocker off in
   Windows first (or save its recovery key). Otherwise neither the installer nor Bring
   Your Things can see your files.
+- **Secure Boot:** turn it off in the firmware to install. Afterwards Drivers can turn
+  it on again with your computer's own keys, and Windows keeps starting
+  ([Secure Boot](secure-boot.html)).
 
 ## Bring your things over
 

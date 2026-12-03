@@ -40,7 +40,7 @@ jobs:
               state-packages tulsid browser-extensions mcp assistant
               starah-setup nix-editor ocimum-themes-vm agent-skills cleanup
               agent-gating home-snapshots editor codecs default-apps
-              network-displays express
+              network-displays express zram
           - group: vm-desktop
             kvm: true
             maxjobs: 2
@@ -57,7 +57,7 @@ jobs:
             maxjobs: 2
             checks: >-
               vm-toplevel dwm-session drivers-trial drivers-nvidia
-              printing-scanning safe-upgrade
+              printing-scanning safe-upgrade secure-boot
           - group: vm-sonic
             kvm: true
             maxjobs: 2

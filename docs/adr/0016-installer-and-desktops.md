@@ -153,7 +153,8 @@ tulsid's bootstrap generated that flake on first boot, and only for the developm
   `PATH`, so sessions had no `/run/wrappers/bin`: pkexec and sudo were the unprivileged
   store binaries ("pkexec must be setuid root"). The launcher now hands the session the
   login `PATH`, and `checks.live-session` checks it.
-- **Known limits of the ISO.** It is not signed for Secure Boot (turn Secure Boot off).
+- **Known limits of the ISO.** It is not signed for Secure Boot (turn Secure Boot off);
+  Drivers turns it on with the computer's own keys after installing (ADR 0063).
   The VirtualBox guest module is an out-of-tree kernel module, which an offline install
   cannot build; installs inside VirtualBox need a network for it.
 - **Rebasing.** dwm releases need the systray patch rebased. dwm changes rarely, and the

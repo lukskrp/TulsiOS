@@ -79,6 +79,10 @@ def test_extra_software_ticked_in_the_installer():
     assert choices_from_globalstorage(gs(), KBD, "26.05").codecs
     assert choices_from_globalstorage(gs(packagechooser_media="codecs"), KBD, "26.05").codecs
     assert not choices_from_globalstorage(gs(packagechooser_media="free"), KBD, "26.05").codecs
+    # The "Memory" page: zram only when the person picked it.
+    assert not choices_from_globalstorage(gs(), KBD, "26.05").zram
+    assert not choices_from_globalstorage(gs(packagechooser_memory="off"), KBD, "26.05").zram
+    assert choices_from_globalstorage(gs(packagechooser_memory="zram"), KBD, "26.05").zram
     # Several at once (the page is optionalmultiple).
     c = choices_from_globalstorage(gs(packagechooser_extras="libreoffice,bottles,lutris,vlc,xournal,solitaire"), KBD, "26.05")
     assert c.extras == ["libreoffice", "bottles", "lutris", "vlc", "xournal", "solitaire"]

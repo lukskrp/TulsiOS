@@ -36,6 +36,10 @@ connection needed.
   and what TulsiOS opens.
 - [Bluetooth and sound](bluetooth-and-sound.html): pairing headsets, mice and
   keyboards, choosing where sound plays, and a headset's microphone.
+- [Secure Boot](secure-boot.html): installing with it off, turning it on with your
+  computer's own keys, BitLocker, and turning it off.
+- [Memory and swap](memory.html): compressed swap in memory (zram): turning it on,
+  checking it, and turning it off.
 - [Printers and scanners](printing-scanning.html): USB and network printers/scanners,
   Document Scanner, and pre-installed drivers.
 - [Updating](updating.html): releases, older versions, and home snapshots.

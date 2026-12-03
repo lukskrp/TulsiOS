@@ -296,7 +296,7 @@ stated time. So it's mostly hardening, not more features.
       - a tested LUKS option in the installer;
       - a written policy for how fast upstream security fixes reach `stable`, using point
         releases (0.x.y);
-      - Secure Boot supported, or documented as off;
+      - [x] Secure Boot supported, or documented as off (ADR 0063: own keys, from Drivers);
       - Starah's sandbox matches its docs (Phase 6b: "Landlock/network rules per agent").
 - [ ] **Everyone can use it:**
       - **Translations:** the installer, the greeter, the Welcome window and the core TulsiOS
@@ -343,10 +343,11 @@ Each one is a release people can test.
       - Steam (Unfree, turning on `programs.steam`) and Heroic in the Software Center;
       - Starah: read-only home folders in sessions, a Setup window for small screens.
 - [ ] **0.4.x "Trust":**
+      - [x] compressed swap in RAM (zram), opt-in: an installer page or one line (ADR 0062);
       - signed checksums and a hosted ISO;
       - a scripted release pipeline;
       - a tested LUKS install;
-      - the Secure Boot decision;
+      - [x] the Secure Boot decision: own keys, opt-in from Drivers (ADR 0063);
       - the security-update policy and its first point release;
       - cache backups.
 - [ ] **0.5 "Everyone":**

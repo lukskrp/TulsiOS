@@ -69,6 +69,8 @@ class Choices:
     extras: list[str] = field(default_factory=list)
     # The common media codecs (the installer's "Media" page; ticked by default).
     codecs: bool = True
+    # Compressed swap in RAM (the installer's "Memory" page; off by default, ADR 0062).
+    zram: bool = False
 
 
 _HOSTNAME = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
@@ -311,6 +313,12 @@ def configuration_nix(c: Choices) -> str:
         ]
     if media:
         out += [""] + media
+    if c.zram:
+        out += [
+            "",
+            "  # Compressed swap in memory (zram), chosen in the installer (ADR 0062).",
+            "  tulsi.memory.zram.enable = true;",
+        ]
     out += [
         "",
         "  # The TulsiOS release this machine was installed with. Keep it as it is:",

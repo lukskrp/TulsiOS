@@ -184,6 +184,15 @@ in
           reason = "It doesn't build with Linux ${kp.kernel.version}.";
         };
         microcode = config.hardware.cpu.intel.updateMicrocode || config.hardware.cpu.amd.updateMicrocode;
+        # Secure Boot (ADR 0063) needs systemd-boot; whether this system has it on.
+        bootLoader =
+          if config.boot.loader.grub.enable then
+            "grub"
+          else if config.boot.loader.systemd-boot.enable || config.boot.lanzaboote.enable then
+            "systemd-boot"
+          else
+            "";
+        secureBoot = config.tulsi.secureBoot.enable;
       };
     })
 

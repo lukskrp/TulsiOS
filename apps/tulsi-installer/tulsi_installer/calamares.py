@@ -84,4 +84,6 @@ def choices_from_globalstorage(gs: dict[str, Any], kbd_model_map: str, state_ver
         extras=extras,
         # The "Media" page: "codecs" (the default) or "free".
         codecs=(gs.get("packagechooser_media") or "codecs") != "free",
+        # The "Memory" page: "off" (the default) or "zram".
+        zram=gs.get("packagechooser_memory") == "zram",
     )

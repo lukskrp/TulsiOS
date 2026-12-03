@@ -355,6 +355,21 @@ mod tests {
     }
 
     #[test]
+    fn lanzaboote_entries_are_found_the_same_way() {
+        // Secure Boot (ADR 0063): signed entries in EFI/Linux, with the command line
+        // bootctl reads from them.
+        let list = r#"[
+            {"id": "nixos-generation-2-m4mino.efi", "type": "type2", "options": "init=/nix/store/secure-system/init loglevel=4"},
+            {"id": "nixos-generation-1-nl77xm.efi", "type": "type2", "options": "init=/nix/store/plain-system/init loglevel=4"},
+            {"id": "auto-windows"}
+        ]"#;
+        assert_eq!(
+            entry_for(list, "/nix/store/plain-system").as_deref(),
+            Some("nixos-generation-1-nl77xm.efi")
+        );
+    }
+
+    #[test]
     fn boot_command_replaces_switch() {
         let cfg: Config = serde_json::from_str(
             r#"{"flakeDir": "/etc/nixos", "rebuildCommand": ["nixos-rebuild", "switch", "--flake", "/etc/nixos#h"]}"#,

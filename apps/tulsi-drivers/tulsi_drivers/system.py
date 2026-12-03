@@ -61,6 +61,10 @@ def summary(old: config.Settings, new: config.Settings) -> str:
     ):
         if getattr(old, field) != getattr(new, field):
             parts.append(("" if getattr(new, field) else "no ") + label)
+    if old.secure_boot != new.secure_boot:
+        parts.append(
+            "Secure Boot with this computer's own keys" if new.secure_boot else "TulsiOS's usual boot loader (no Secure Boot)"
+        )
     return "Drivers: " + (", ".join(parts) if parts else "no change")
 
 
@@ -104,3 +108,9 @@ def trial_status() -> dict:
 
 def restart() -> None:
     subprocess.run(["systemctl", "reboot"], check=False)
+
+
+def restart_to_firmware() -> tuple[bool, str]:
+    """Restart into the firmware's settings (Secure Boot's Setup Mode, ADR 0063)."""
+    done = _run("systemctl", "reboot", "--firmware-setup")
+    return done.returncode == 0, (done.stdout + done.stderr).strip()

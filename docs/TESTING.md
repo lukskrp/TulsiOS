@@ -49,6 +49,10 @@ Do it per machine and per desktop. SonicDE needs a network connection during ins
 ### Hardware in the installed system
 - [ ] **Graphics:** the right driver. For NVIDIA, the Drivers app offers it, and a trial
       boot keeps or reverts it.
+- [ ] **Secure Boot** (ADR 0063): Drivers → Secure Boot on, Keep, Restart into Firmware
+      Settings, clear the keys and enable Secure Boot; TulsiOS enrolls its keys and
+      `bootctl status` says "enabled (user)"; Windows still starts (dual boot), and
+      BitLocker asks for its recovery key once.
 - [ ] **Displays:** an external monitor (hot-plug and mirror/extend); HiDPI scaling is
       readable.
 - [ ] **Wi-Fi:** connect, reconnect after suspend, and the Home/Public firewall prompt.
@@ -58,6 +62,7 @@ Do it per machine and per desktop. SonicDE needs a network connection during ins
       microphone, volume and mute keys.
 - [ ] **Laptops:**
   - [ ] Suspend and resume (lid and menu).
+  - [ ] With "Compressed memory (zram)" picked on the installer's Memory page, `swapon --show` lists `/dev/zram0` (half the RAM) before any swap partition; with the default, no zram.
   - [ ] Brightness keys.
   - [ ] Battery shown.
   - [ ] Touchpad tap and two-finger scroll.

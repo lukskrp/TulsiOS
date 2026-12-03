@@ -17,7 +17,7 @@ from importlib import resources
 from pathlib import Path
 
 from .config import Nvidia, Settings
-from .detect import CPU, Device, Hardware
+from .detect import CPU, Device, Firmware, Hardware
 
 SYSTEM_FILE = Path(os.environ.get("TULSI_DRIVERS_SYSTEM", "/etc/tulsi/drivers.json"))
 
@@ -60,17 +60,22 @@ class Extra:
     settings_on: Settings
     settings_off: Settings
     recommended: bool = False
+    available: bool = True  # can be changed now
+    reason: str = ""  # why not
 
 
 @dataclass
 class Row:
     id: str
-    kind: str  # "gpu", "wifi", "cpu", "graphics"
+    kind: str  # "gpu", "wifi", "cpu", "graphics", "printers", "secureboot"
     title: str
     subtitle: str
     status: str  # what runs now
     choices: list[Choice] = field(default_factory=list)
     extras: list[Extra] = field(default_factory=list)
+    # A button for the next step: "firmware-setup" (restart into the firmware's settings).
+    action: str = ""
+    action_label: str = ""
 
     def to_json(self) -> dict:
         def choice(c: Choice) -> dict:
@@ -87,6 +92,7 @@ class Row:
             "status": self.status,
             "choices": [choice(c) for c in self.choices],
             "extras": [extra(e) for e in self.extras],
+            "action": self.action,
         }
 
 
@@ -384,6 +390,62 @@ def _cpu_row(cpu: CPU, system: dict) -> Row:
     return Row(id="cpu", kind="cpu", title=cpu.model, subtitle=f"{cpu.vendor} processor", status=status)
 
 
+SECURE_BOOT_DETAIL = (
+    "The computer then starts only boot loaders and kernels signed with keys made on it, "
+    "plus what Microsoft signed (Windows, the firmware of graphics cards). It takes a "
+    "restart, then one change in the firmware's settings. If Windows uses BitLocker, have "
+    "its recovery key at hand: Windows asks for it once after the keys change."
+)
+
+
+def _secure_boot_row(fw: Firmware | None, current: Settings, system: dict) -> Row:
+    """Secure Boot with this computer's own keys (ADR 0063): its state and next step."""
+    row = Row(
+        id="secure-boot",
+        kind="secureboot",
+        title="Secure Boot",
+        subtitle="Only signed boot loaders and kernels start",
+        status="",
+    )
+    if fw is None or not fw.uefi:
+        row.status = "This computer starts in BIOS (legacy) mode; Secure Boot needs UEFI mode."
+        return row
+    if system.get("bootLoader") == "grub":
+        row.status = "TulsiOS starts here with GRUB; Secure Boot needs its UEFI boot loader (systemd-boot)."
+        return row
+    # The running system already has signed entries (not only the next start).
+    running = bool(system.get("secureBoot"))
+    if fw.secure_boot:
+        row.status = "On, with this computer's own keys." if current.secure_boot else "On."
+    elif not current.secure_boot:
+        row.status = "Off."
+    elif not running:
+        row.status = "Turned on for the next start."
+    elif fw.setup_mode and fw.enroll_ready:
+        row.status = (
+            "The firmware is ready for this computer's keys: restart, and the boot menu adds "
+            "them by itself (after a short countdown, then it restarts once)."
+        )
+    elif fw.enroll_ready:
+        row.status = (
+            "Next: restart into the firmware settings. There, clear the Secure Boot keys (often "
+            "called “Reset to Setup Mode”, “Clear Secure Boot keys” or “Delete all keys”) and "
+            "set Secure Boot to Enabled. At the next start TulsiOS adds its keys by itself."
+        )
+        row.action, row.action_label = "firmware-setup", "Restart into Firmware Settings"
+    elif fw.keys:
+        row.status = "Keep the change (Drivers asks after restarting): then the keys are made ready for the firmware."
+    else:
+        row.status = "Making this computer's keys… (open Drivers again in a minute)"
+    extra = _extra("secure-boot", "Secure Boot with this computer's own keys", SECURE_BOOT_DETAIL, current, "secure_boot", True)
+    if fw.secure_boot and current.secure_boot:
+        # TulsiOS's usual boot loader isn't signed: the firmware would refuse it.
+        extra.available = False
+        extra.reason = "To turn it off, first turn Secure Boot off in the firmware settings, then here."
+    row.extras = [extra]
+    return row
+
+
 def rows(hw: Hardware, current: Settings, system: dict | None = None) -> list[Row]:
     system = load_system() if system is None else system
     out: list[Row] = []
@@ -444,6 +506,7 @@ def rows(hw: Hardware, current: Settings, system: dict | None = None) -> list[Ro
     )
     if hw.cpu:
         out.append(_cpu_row(hw.cpu, system))
+    out.append(_secure_boot_row(hw.firmware, current, system))
     return out
 
 

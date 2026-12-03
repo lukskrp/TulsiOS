@@ -23,6 +23,8 @@
     ./cache.nix
     ./adopt.nix
     ./kernel.nix
+    ./memory.nix
+    ./secure-boot.nix
     ./bluetooth-sound.nix
     ./branding.nix
     ./cleanup.nix

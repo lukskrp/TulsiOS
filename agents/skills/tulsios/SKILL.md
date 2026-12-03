@@ -118,6 +118,10 @@ Keep the rest of the file as it is and add to it. If the rebuild fails it is
 rolled back and the error's last lines say why; `tulsi undo` takes back an edit
 that worked.
 
+**Memory:** compressed swap in RAM (zram, ADR 0062) is opt-in:
+`tulsi.memory.zram.enable = true;`. If the person runs out of memory, check
+`swapon --show` and offer that line (their choice) before a swap file.
+
 **Groups:** each person already has a block `users.users."NAME" = { … extraGroups
 = [ "networkmanager" "wheel" … ]; };`. Add the group to that list. A second
 `extraGroups` line for the same person is an error ("already defined").
@@ -140,6 +144,11 @@ Software Center.
 **Drivers** (ADR 0029): `tulsi-drivers` detects the GPUs, Wi-Fi and processor and
 writes its own block of `tulsi.drivers.*` settings in `configuration.nix`. Don't
 write `hardware.nvidia.*` or `videoDrivers` yourself.
+
+**Secure Boot** (ADR 0063) is the `secure-boot` extra in Drivers. It changes the
+firmware's keys, which no undo reaches: never turn it on or off for the person
+(`--accept-firmware-keys` is theirs to give). Point them to Drivers → Secure Boot
+and the wiki page. Never run `sbctl enroll-keys` or write `boot.lanzaboote.*`.
 
 ```sh
 tulsi-drivers list            # devices, current drivers, choice ids (--json for data)

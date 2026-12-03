@@ -5,6 +5,7 @@
     tulsi-drivers set CHOICE... [--off EXTRA...] [--accept-unfree] [--dry-run]
     tulsi-drivers status                 the drivers chosen, and a change on trial
     tulsi-drivers keep | undo            keep, or undo, a driver change after restarting
+    tulsi-drivers firmware-setup         restart into the firmware's settings (Secure Boot)
 
 A change takes effect at the next restart. If that start fails (a black
 screen), restart again: the driver before comes back by itself.
@@ -23,6 +24,14 @@ UNFREE_NOTE = (
     "This driver is unfree. Choosing it turns on unfree software for the whole system\n"
     "(nixpkgs.config.allowUnfree = true): the Software Center can then install unfree\n"
     "apps too. NVIDIA's licence: https://www.nvidia.com/en-us/drivers/nvidia-license/"
+)
+
+SECURE_BOOT_NOTE = (
+    "Secure Boot with this computer's own keys (ADR 0063) changes the keys in the\n"
+    "firmware, which no TulsiOS undo reaches. It takes a restart, then clearing the\n"
+    "firmware's Secure Boot keys (Setup Mode) and turning Secure Boot on there; the next\n"
+    "start enrolls this computer's keys and Microsoft's. If Windows uses BitLocker, have\n"
+    "its recovery key at hand. Only the person at the computer decides this, never an agent."
 )
 
 
@@ -63,7 +72,12 @@ def cmd_list(args) -> int:
             print(line)
         for e in row.extras:
             mark = "[x]" if e.on else "[ ]"
-            print(f"  {mark} {e.id}: {e.label}{' [recommended]' if e.recommended else ''}")
+            line = f"  {mark} {e.id}: {e.label}{' [recommended]' if e.recommended else ''}"
+            if not e.available:
+                line += f" — {e.reason}"
+            print(line)
+        if row.action == "firmware-setup":
+            print("  Next step: tulsi-drivers firmware-setup")
         print()
     return 0
 
@@ -123,6 +137,9 @@ def cmd_set(args) -> int:
                 else:
                     new = replace(new, broadcom=item.settings.broadcom)
             else:
+                if not item.available:
+                    print(f"tulsi-drivers: {item.label}: {item.reason}", file=sys.stderr)
+                    return 1
                 # An extra is one setting, on or off.
                 target = item.settings_off if off else item.settings_on
                 fields = [
@@ -137,6 +154,10 @@ def cmd_set(args) -> int:
     if new.needs_unfree and not (current.unfree or args.accept_unfree):
         print(UNFREE_NOTE, file=sys.stderr)
         print("Run again with --accept-unfree to accept.", file=sys.stderr)
+        return 3
+    if new.secure_boot and not current.secure_boot and not args.accept_firmware_keys:
+        print(SECURE_BOOT_NOTE, file=sys.stderr)
+        print("Run again with --accept-firmware-keys to go ahead.", file=sys.stderr)
         return 3
     print(system.summary(current, new))
     if args.dry_run:
@@ -168,6 +189,13 @@ def cmd_status(args) -> int:
     return 0
 
 
+def cmd_firmware_setup(_args) -> int:
+    ok, out = system.restart_to_firmware()
+    if out:
+        print(out)
+    return 0 if ok else 1
+
+
 def cmd_trial(action: str):
     def run(_args) -> int:
         ok, out = system.trial(action)
@@ -192,6 +220,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("choices", nargs="*")
     p.add_argument("--off", action="append", default=[], metavar="EXTRA", help="turn an extra off")
     p.add_argument("--accept-unfree", action="store_true", help="accept the driver's licence and unfree software")
+    p.add_argument(
+        "--accept-firmware-keys", action="store_true", help="go ahead with Secure Boot's own keys (the person's choice)"
+    )
     p.add_argument("--dry-run", action="store_true", help="show the new configuration.nix, change nothing")
     p.add_argument("--now", action="store_true", help=argparse.SUPPRESS)  # no restart (tests, extras)
     p.set_defaults(func=cmd_set)
@@ -200,6 +231,9 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_status)
     sub.add_parser("keep", help="keep the driver change you restarted with").set_defaults(func=cmd_trial("keep"))
     sub.add_parser("undo", help="undo the driver change on trial").set_defaults(func=cmd_trial("undo"))
+    sub.add_parser("firmware-setup", help="restart into the firmware's settings (Secure Boot's Setup Mode)").set_defaults(
+        func=cmd_firmware_setup
+    )
     args = parser.parse_args(argv)
     if args.command == "set" and not args.choices and not args.off:
         parser.error("set needs a CHOICE or --off EXTRA")

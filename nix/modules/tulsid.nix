@@ -26,7 +26,8 @@ let
     healthWaitSecs = cfg.healthWait;
     # How a change on trial starts once only (ADR 0029).
     bootLoader =
-      if config.boot.loader.systemd-boot.enable then
+      # Lanzaboote (Secure Boot, ADR 0063) is systemd-boot with signed entries.
+      if config.boot.loader.systemd-boot.enable || config.boot.lanzaboote.enable then
         "systemd-boot"
       else if config.boot.loader.grub.enable then
         "grub"

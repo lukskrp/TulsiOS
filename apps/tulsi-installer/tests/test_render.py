@@ -250,6 +250,13 @@ def test_codecs_and_microsoft_fonts_are_settings(tmp_path):
     assert json.loads(render.initial_state(initial, ["lutris"]))["packages"] == ["firefox", "lutris-free"]
 
 
+def test_zram_only_when_chosen(tmp_path):
+    assert "zram" not in render.configuration_nix(choices())
+    text = render.configuration_nix(choices(zram=True))
+    assert "tulsi.memory.zram.enable = true;" in text
+    nix_parses(text, tmp_path)
+
+
 def test_vlc_is_a_setting_that_makes_it_the_player(tmp_path):
     text = render.configuration_nix(choices(codecs=False, extras=["vlc"]))
     assert "tulsi.defaultApps.vlc.enable = true;" in text

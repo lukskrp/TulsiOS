@@ -110,11 +110,16 @@ class Window(Gtk.ApplicationWindow):
         for e in row.extras:
             check = Gtk.CheckButton(label=e.label + ("  (recommended)" if e.recommended and not e.on else ""))
             check.set_active(e.on)
+            check.set_sensitive(e.available)
             check.connect("toggled", self._extra_toggled, e)
             box.pack_start(check, False, False, 0)
-            d = _label(_esc(e.detail), dim=True)
+            d = _label(_esc(e.detail if e.available else e.reason), dim=True)
             d.set_margin_start(26)
             box.pack_start(d, False, False, 0)
+        if row.action == "firmware-setup":
+            button = Gtk.Button(label=row.action_label, halign=Gtk.Align.START)
+            button.connect("clicked", lambda _b: self._firmware_setup())
+            box.pack_start(button, False, False, 0)
         frame = Gtk.Frame()
         inner = Gtk.Box(margin=12)
         inner.pack_start(box, True, True, 0)
@@ -189,8 +194,44 @@ class Window(Gtk.ApplicationWindow):
         dialog.destroy()
         return response == Gtk.ResponseType.ACCEPT
 
+    def _confirm_secure_boot(self) -> bool:
+        dialog = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text="Turn on Secure Boot with this computer's own keys?",
+        )
+        dialog.format_secondary_markup(
+            "It takes three steps:\n\n"
+            "1. Restart: TulsiOS starts with signed boot entries and makes this computer's keys.\n"
+            "2. Restart into the firmware settings: clear the Secure Boot keys (Setup Mode) and "
+            "set Secure Boot to Enabled.\n"
+            "3. The next start adds this computer's keys, and Microsoft's, so Windows and your "
+            "graphics card still start.\n\n"
+            "The keys in the firmware are outside TulsiOS's Undo. <b>If Windows uses BitLocker</b>, "
+            "have its recovery key at hand: Windows asks for it once after the keys change."
+        )
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        go = dialog.add_button("Continue", Gtk.ResponseType.ACCEPT)
+        go.get_style_context().add_class("suggested-action")
+        response = dialog.run()
+        dialog.destroy()
+        return response == Gtk.ResponseType.ACCEPT
+
+    def _firmware_setup(self) -> None:
+        ok, out = system.restart_to_firmware()
+        if not ok:
+            last = out.strip().splitlines()[-1] if out.strip() else "unknown error"
+            self.status.set_markup(
+                _esc(f"Can't restart into the firmware settings ({last}). Restart and press the "
+                     "firmware's key (often F2, F10, F12 or Delete) while the maker's logo shows.")
+            )
+
     def _apply(self) -> None:
         if self.chosen.needs_unfree and not self.current.unfree and not self._confirm_unfree():
+            return
+        if self.chosen.secure_boot and not self.current.secure_boot and not self._confirm_secure_boot():
             return
         self.apply_button.set_sensitive(False)
         self.revert.set_sensitive(False)
