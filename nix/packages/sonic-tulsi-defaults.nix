@@ -1,6 +1,7 @@
 # TulsiOS defaults for SonicDE (ADR 0020), all of which users can change:
 # - a look-and-feel, "TulsiOS (Silver)": Sonic's own default (Silver Light with
-#   a bottom panel) plus the Tulsi Leaf wallpaper, the TulsiOS start button, and
+#   a bottom panel, or Silver Dark with `dark`: tulsi.appearance, ADR 0069) plus
+#   the Tulsi Leaf wallpaper, the TulsiOS start button, and
 #   the panel's pinned apps: files, browser, terminal, Software Center, Assistant;
 # - chosen for new users through /etc/xdg/kdeglobals;
 # Super+A for the Assistant is X-KDE-Shortcuts in the Assistant's own .desktop
@@ -11,10 +12,13 @@
   python3,
   silver,
   cinnamon,
+  dark ? false,
 }:
 
 let
-  base = "org.kde.silverlightbottompanel.desktop";
+  base =
+    if dark then "org.kde.silverdarkbottompanel.desktop" else "org.kde.silverlightbottompanel.desktop";
+  variant = if dark then "Silver Dark" else "Silver Light";
   id = "org.tulsios.sonic.desktop";
   ocimum = "${cinnamon.src}/files/usr/share";
   wallpaper = "${ocimum}/backgrounds/ocimum/tulsios-leaf.png";
@@ -63,7 +67,7 @@ in
 runCommand "sonic-tulsi-defaults"
   {
     nativeBuildInputs = [ python3 ];
-    passthru = { inherit id launchers; };
+    passthru = { inherit id launchers base; };
     meta.description = "TulsiOS defaults for SonicDE: look-and-feel, panel and shortcuts";
   }
   ''
@@ -79,7 +83,7 @@ runCommand "sonic-tulsi-defaults"
     m = json.load(open(p))
     m["KPlugin"] = {k: v for k, v in m["KPlugin"].items() if not k.startswith(("Name[", "Description["))}
     m["KPlugin"].update(Id="${id}", Name="TulsiOS (Silver)",
-                        Description="Silver Light with a bottom panel, TulsiOS's apps pinned and its wallpaper",
+                        Description="${variant} with a bottom panel, TulsiOS's apps pinned and its wallpaper",
                         Website="https://github.com/lukskrp/TulsiOS")
     json.dump(m, open(p, "w"), indent=4)
     EOF

@@ -1,0 +1,23 @@
+/* TulsiOS installer, light. The pages use Qt's light palette; the sidebar stays
+   TulsiOS's dark green-black, and the button that goes on is TulsiOS green. */
+
+#sidebarApp {
+    background-color: #1b1f1c;
+}
+
+#sidebarApp QPushButton {
+    color: #c9d1ca;
+}
+
+QPushButton:default {
+    background-color: #3f8a4f;
+    color: #ffffff;
+    border: 1px solid #2f6b3c;
+    border-radius: 4px;
+    padding: 4px 14px;
+}
+
+QPushButton:default:disabled {
+    background-color: #b9d3be;
+    color: #f4f7f4;
+}

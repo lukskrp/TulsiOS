@@ -1,0 +1,143 @@
+--- a/src/calamares/CalamaresWindow.cpp	2026-12-06 19:22:11.183499094 +0200
++++ b/src/calamares/CalamaresWindow.cpp	2026-12-06 19:22:31.660938747 +0200
+@@ -16,6 +16,8 @@
+ #include "Branding.h"
+ #include "CalamaresConfig.h"
+ #include "DebugWindow.h"
++#include "GlobalStorage.h"
++#include "JobQueue.h"
+ #include "Settings.h"
+ #include "ViewManager.h"
+ 
+@@ -28,6 +30,10 @@
+ 
+ #include <QApplication>
+ #include <QBoxLayout>
++#include <QDir>
++#include <QPalette>
++#include <QPushButton>
++#include <QStyle>
+ #include <QCloseEvent>
+ #if QT_VERSION < QT_VERSION_CHECK( 6, 0, 0 )
+ #include <QDesktopWidget>
+@@ -45,6 +51,81 @@
+ 
+ #include <algorithm>
+ 
++// TulsiOS: a dark/light switch, for brandings that ship stylesheet-dark.qss and
++// stylesheet-light.qss next to branding.desc. It starts dark; the button sits with
++// the sidebar's About button. The choice is in GlobalStorage as
++// "tulsiosAppearance" ("dark" or "light"), so jobs can carry it into the system.
++static QString
++tulsiosThemeFile( bool dark )
++{
++    const QString dir = QFileInfo( Calamares::Branding::instance()->descriptorPath() ).absolutePath();
++    return QDir( dir ).filePath( dark ? QStringLiteral( "stylesheet-dark.qss" )
++                                      : QStringLiteral( "stylesheet-light.qss" ) );
++}
++
++static bool
++tulsiosHasThemes()
++{
++    return QFileInfo::exists( tulsiosThemeFile( true ) ) && QFileInfo::exists( tulsiosThemeFile( false ) );
++}
++
++static QPalette
++tulsiosPalette( bool dark )
++{
++    QPalette p = QApplication::style()->standardPalette();
++    if ( !dark )
++    {
++        return p;
++    }
++    const QColor window( 0x23, 0x27, 0x24 );
++    const QColor base( 0x1b, 0x1f, 0x1c );
++    const QColor button( 0x30, 0x36, 0x31 );
++    const QColor text( 0xe6, 0xea, 0xe6 );
++    const QColor dim( 0x7d, 0x86, 0x7e );
++    const QColor accent( 0x3f, 0x8a, 0x4f );
++    p.setColor( QPalette::Window, window );
++    p.setColor( QPalette::WindowText, text );
++    p.setColor( QPalette::Base, base );
++    p.setColor( QPalette::AlternateBase, window );
++    p.setColor( QPalette::ToolTipBase, base );
++    p.setColor( QPalette::ToolTipText, text );
++    p.setColor( QPalette::PlaceholderText, dim );
++    p.setColor( QPalette::Text, text );
++    p.setColor( QPalette::Button, button );
++    p.setColor( QPalette::ButtonText, text );
++    p.setColor( QPalette::BrightText, Qt::white );
++    p.setColor( QPalette::Light, button.lighter( 140 ) );
++    p.setColor( QPalette::Midlight, button.lighter( 120 ) );
++    p.setColor( QPalette::Mid, button.darker( 120 ) );
++    p.setColor( QPalette::Dark, base.darker( 130 ) );
++    p.setColor( QPalette::Shadow, Qt::black );
++    p.setColor( QPalette::Highlight, accent );
++    p.setColor( QPalette::HighlightedText, Qt::white );
++    p.setColor( QPalette::Link, QColor( 0x7c, 0xc6, 0x8a ) );
++    p.setColor( QPalette::LinkVisited, QColor( 0x9a, 0xc9, 0xa4 ) );
++    for ( auto role : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText } )
++    {
++        p.setColor( QPalette::Disabled, role, dim );
++    }
++    return p;
++}
++
++static void
++tulsiosApplyTheme( bool dark )
++{
++    QApplication::setStyle( QStringLiteral( "Fusion" ) );
++    QApplication::setPalette( tulsiosPalette( dark ) );
++    QFile qss( tulsiosThemeFile( dark ) );
++    if ( qss.open( QFile::ReadOnly ) )
++    {
++        qApp->setStyleSheet( QString::fromUtf8( qss.readAll() ) );
++    }
++    if ( auto* gs = Calamares::JobQueue::instanceGlobalStorage() )
++    {
++        gs->insert( QStringLiteral( "tulsiosAppearance" ), dark ? QStringLiteral( "dark" ) : QStringLiteral( "light" ) );
++    }
++}
++
+ static QSize
+ desktopSize( QWidget* w )
+ {
+@@ -203,6 +284,38 @@
+             debug, &Calamares::DebugWindowManager::visibleChanged, debugWindowBtn, &QPushButton::setChecked );
+     }
+ 
++    if ( tulsiosHasThemes() )
++    {
++        QPushButton* themeButton = new QPushButton;
++        themeButton->setObjectName( "tulsiosThemeButton" );
++        themeButton->setFlat( true );
++        auto label = [ themeButton ]( bool dark )
++        {
++            // What clicking does: the other mode.
++            themeButton->setText( dark ? QCoreApplication::translate( "calamares-sidebar", "Light mode", "@button" )
++                                       : QCoreApplication::translate( "calamares-sidebar", "Dark mode", "@button" ) );
++            themeButton->setToolTip(
++                dark ? QCoreApplication::translate( "calamares-sidebar", "Switch to a light theme", "@tooltip" )
++                     : QCoreApplication::translate( "calamares-sidebar", "Switch to a dark theme", "@tooltip" ) );
++            themeButton->setAccessibleName( themeButton->text() );
++            themeButton->setIcon( QIcon::fromTheme( dark ? QStringLiteral( "weather-clear-symbolic" )
++                                                         : QStringLiteral( "weather-clear-night-symbolic" ) ) );
++        };
++        themeButton->setProperty( "tulsiosDark", true );
++        tulsiosApplyTheme( true );
++        label( true );
++        QObject::connect( themeButton,
++                          &QPushButton::clicked,
++                          [ themeButton, label ]()
++                          {
++                              const bool dark = !themeButton->property( "tulsiosDark" ).toBool();
++                              themeButton->setProperty( "tulsiosDark", dark );
++                              tulsiosApplyTheme( dark );
++                              label( dark );
++                          } );
++        extraButtons->addWidget( themeButton );
++    }
++
+     Calamares::unmarginLayout( sideLayout );
+     return sideBox;
+ }

@@ -3,7 +3,7 @@ componentName:  tulsios
 welcomeStyleCalamares:   false
 welcomeExpandingLogo:   true
 windowExpanding:    normal
-windowSize: 820px,560px
+windowSize: 820px,620px
 windowPlacement: center
 sidebar: widget
 navigation: widget

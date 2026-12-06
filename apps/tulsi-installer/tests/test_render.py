@@ -275,6 +275,18 @@ def test_lunduke_video_is_a_setting_too(tmp_path):
     assert json.loads(render.initial_state(initial, ["lunduke-video"]))["packages"] == []
 
 
+def test_appearance(tmp_path):
+    # Dark unless the installer's sidebar switch said light (ADR 0069).
+    text = render.configuration_nix(choices())
+    assert 'tulsi.appearance = "dark";' in text
+    nix_parses(text, tmp_path)
+    text = render.configuration_nix(choices(appearance="light"))
+    assert 'tulsi.appearance = "light";' in text and "Light, as the installer looked" in text
+    nix_parses(text, tmp_path)
+    with pytest.raises(InvalidChoice):
+        render.validate(choices(appearance="purple"))
+
+
 def test_one_toolkit_family(tmp_path):
     assert "tulsi.toolkit" not in render.configuration_nix(choices())
     text = render.configuration_nix(choices(one_toolkit=True))

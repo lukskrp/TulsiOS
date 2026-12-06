@@ -46,5 +46,6 @@
     ./express.nix
     ./home-system.nix
     ./toolkit.nix
+    ./appearance.nix
   ];
 }

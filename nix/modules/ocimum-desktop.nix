@@ -13,6 +13,8 @@
 
 let
   cfg = config.ocimum.desktop;
+  # Mint-Y-Dark unless the installer's switch (tulsi.appearance, ADR 0069) said light.
+  mintY = if config.tulsi.appearance == "light" then "Mint-Y" else "Mint-Y-Dark";
   # Both ship with the Ocimum fork (the `cinnamon` package).
   wallpaper = "${pkgs.cinnamon}/share/backgrounds/ocimum/tulsios-leaf.png";
   startIcons = {
@@ -318,11 +320,11 @@ in
       exec-arg='-e'
 
       [org.cinnamon.desktop.interface]
-      gtk-theme='Mint-Y-Dark'
+      gtk-theme='${mintY}'
       icon-theme='Mint-Y'
 
       [org.cinnamon.theme]
-      name='Mint-Y-Dark'
+      name='${mintY}'
 
       [org.cinnamon.desktop.wm.preferences]
       theme='Mint-Y'

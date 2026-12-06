@@ -33,6 +33,7 @@ jobs:
               tulsi-file-tools ocimum-greeter tulsi-installer
               calamares-tulsios-extensions photogimp gtk3-o-abi ai-agents-index
               agent-skills-commands nix-guide local-package-eval steam-state tailscale-state
+              appearance
           - group: vm-core
             kvm: true
             maxjobs: 2

@@ -32,6 +32,8 @@ KEYS = [
     "packagechooser_media",
     "packagechooser_memory",
     "packagechooser_toolkit",
+    # Dark or light, from the sidebar's switch (ADR 0069, the TulsiOS Calamares patch).
+    "tulsiosAppearance",
     "hostname",
     "username",
     "fullname",

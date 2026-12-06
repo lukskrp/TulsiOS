@@ -18,6 +18,8 @@
 
 let
   cfg = config.tulsi.dwm;
+  # Mint-Y-Dark unless the installer's switch (tulsi.appearance, ADR 0069) said light.
+  light = config.tulsi.appearance == "light";
 
   background =
     if cfg.wallpaper != null then
@@ -164,10 +166,10 @@ in
     # GTK apps get the TulsiOS look without a settings daemon.
     environment.etc."xdg/gtk-3.0/settings.ini".text = ''
       [Settings]
-      gtk-theme-name=Mint-Y-Dark
+      gtk-theme-name=${if light then "Mint-Y" else "Mint-Y-Dark"}
       gtk-icon-theme-name=Mint-Y
       gtk-cursor-theme-name=Adwaita
-      gtk-application-prefer-dark-theme=1
+      gtk-application-prefer-dark-theme=${if light then "0" else "1"}
     '';
   };
 }

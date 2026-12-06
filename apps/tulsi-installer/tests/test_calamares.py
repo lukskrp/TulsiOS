@@ -89,6 +89,18 @@ def test_extra_software_ticked_in_the_installer():
     render.validate(c)
 
 
+def test_appearance_from_the_sidebar_switch():
+    # The TulsiOS Calamares patch puts the switch's state in global storage.
+    assert choices_from_globalstorage(gs(), KBD, "26.05").appearance == "dark"
+    assert choices_from_globalstorage(gs(tulsiosAppearance="dark"), KBD, "26.05").appearance == "dark"
+    c = choices_from_globalstorage(gs(tulsiosAppearance="light"), KBD, "26.05")
+    assert c.appearance == "light"
+    render.validate(c)
+    assert 'tulsi.appearance = "light";' in render.configuration_nix(c)
+    # Anything else (an older or unpatched Calamares) is the default.
+    assert choices_from_globalstorage(gs(tulsiosAppearance="sepia"), KBD, "26.05").appearance == "dark"
+
+
 def test_one_toolkit_family_leaves_out_the_other_familys_extras():
     ticked = "libreoffice,bottles,lutris,vlc,gimp,solitaire"
     # Any toolkit (the default): everything ticked.

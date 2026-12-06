@@ -14,7 +14,11 @@
 let
   cfg = config.sonic.desktop;
   sonic = cfg.packages;
-  defaults = pkgs.callPackage ../packages/sonic-tulsi-defaults.nix { inherit (cfg.packages) silver; };
+  defaults = pkgs.callPackage ../packages/sonic-tulsi-defaults.nix {
+    inherit (cfg.packages) silver;
+    # Sonic's own default is light; the installer's switch can make it dark (ADR 0069).
+    dark = config.tulsi.appearance == "dark";
+  };
 in
 {
   options.sonic.desktop = {

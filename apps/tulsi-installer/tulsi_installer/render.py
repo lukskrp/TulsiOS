@@ -32,6 +32,9 @@ PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": 
 NOT_GTK_EXTRAS = ("vlc", "lutris")
 
 
+APPEARANCES = ("dark", "light")
+
+
 def toolkit_family(desktop: str) -> str:
     """The toolkit family a desktop's own apps use: "qt" for SonicDE, else "gtk"."""
     return "qt" if desktop == "sonic" else "gtk"
@@ -102,6 +105,9 @@ class Choices:
     # 0067), on Ocimum Desktop and dwm; never on SonicDE, which uses both. `extras`
     # are then already the ones toolkit_extras keeps.
     one_toolkit: bool = False
+    # Dark or light, as the installer looked when it finished (its sidebar switch,
+    # ADR 0069): the installed desktop's look.
+    appearance: str = "dark"
 
 
 _HOSTNAME = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
@@ -126,6 +132,7 @@ def validate(c: Choices) -> None:
     _check(c.desktop in DESKTOPS, "desktop (ocimum, sonic or dwm)", c.desktop)
     for extra in c.extras:
         _check(extra in EXTRAS, f"extra software ({', '.join(EXTRAS)})", extra)
+    _check(c.appearance in APPEARANCES, "appearance (dark or light)", c.appearance)
     _check(
         not c.one_toolkit or gtk_only(c.desktop, True),
         "toolkit (GTK only is for Ocimum Desktop and dwm; SonicDE uses both)",
@@ -360,6 +367,11 @@ def configuration_nix(c: Choices) -> str:
             "  # Compressed swap in memory (zram), chosen in the installer (ADR 0062).",
             "  tulsi.memory.zram.enable = true;",
         ]
+    out += [
+        "",
+        f"  # {c.appearance.capitalize()}, as the installer looked when it finished (ADR 0069).",
+        f"  tulsi.appearance = {s(c.appearance)};",
+    ]
     if c.one_toolkit:
         out += [
             "",

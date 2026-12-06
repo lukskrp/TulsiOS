@@ -92,4 +92,7 @@ def choices_from_globalstorage(gs: dict[str, Any], kbd_model_map: str, state_ver
         codecs=(gs.get("packagechooser_media") or "codecs") != "free",
         # The "Memory" page: "off" (the default) or "zram".
         zram=gs.get("packagechooser_memory") == "zram",
+        # The sidebar's dark/light switch (the TulsiOS Calamares patch): dark unless
+        # switched; Calamares without the patch doesn't set it.
+        appearance="light" if gs.get("tulsiosAppearance") == "light" else "dark",
     )

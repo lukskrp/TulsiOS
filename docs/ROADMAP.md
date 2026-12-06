@@ -371,6 +371,9 @@ Each one is a release people can test.
       - [x] chat, meetings, remote desktop and Tailscale (ADR 0054, second addendum):
         Karere (WhatsApp), Teams for Linux, RustDesk, X as a web app; Tailscale from
         the Software Center turns on tailscaled, its interface a Home network;
+      - [x] dark or light in the installer (ADR 0069): Calamares starts dark, a switch
+        in its sidebar (a TulsiOS patch, no fork), and `tulsi.appearance` gives the
+        installed desktop the same look (Mint-Y/Mint-Y-Dark, Silver Light/Dark);
       - [x] a Qt Software Center for SonicDE (ADR 0066), PySide6 and Kirigami over a core
         shared with the GTK one:
         - [x] milestone 1: the main window (browsing, search, installed, extensions,

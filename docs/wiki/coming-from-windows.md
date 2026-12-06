@@ -21,6 +21,14 @@ So, in Windows, before you install TulsiOS or bring your things over, either:
 Windows Updates can turn it back on; if Bring Your Things says Windows didn't really shut
 down, do this again.
 
+## Dark or light
+
+The installer starts dark. **Light mode**, at the bottom of its sidebar, switches it
+to light, and back. Whatever it shows when you finish is how your desktop starts:
+dark or light. You can change it later in the desktop's settings or the Themes app;
+the installer's choice is one line in `/etc/nixos/configuration.nix`,
+`tulsi.appearance = "dark";` (or `"light"`).
+
 ## Keeping Windows, or not
 
 - **Alongside Windows:** the installer offers **Install alongside** when it finds

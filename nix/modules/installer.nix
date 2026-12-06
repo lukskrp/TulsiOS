@@ -18,6 +18,12 @@ let
   cfg = config.tulsi.installer;
 
   calamares = pkgs.calamares-nixos.override {
+    # A dark/light switch in the sidebar (ADR 0069): with the branding's
+    # stylesheet-dark.qss and stylesheet-light.qss, Calamares starts dark and the
+    # choice goes to GlobalStorage (tulsiosAppearance) for the install job.
+    calamares = pkgs.calamares.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ../packages/calamares-theme-toggle.patch ];
+    });
     calamares-nixos-extensions = pkgs.callPackage ../packages/calamares-tulsios-extensions.nix {
       extrasClosures = cfg.extrasClosures;
     };

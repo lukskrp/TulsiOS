@@ -6,7 +6,7 @@
   name = "live-session";
 
   nodes.machine =
-    { lib, ... }:
+    { lib, pkgs, ... }:
     {
       imports = [
         self.nixosModules.default
@@ -39,9 +39,48 @@
         x = 1280;
         y = 800;
       };
+      # The test finds Calamares' window and clicks its sidebar switch.
+      environment.systemPackages = [
+        pkgs.xwininfo
+        pkgs.xdotool
+      ];
     };
 
   testScript = ''
+    import re
+
+    def pixel(x, y):
+        # QEMU's screendump writes a binary PPM (P6) on the host.
+        path = machine.shared_dir / "screen.ppm"
+        machine.send_monitor_command(f"screendump {path}")
+        data = path.read_bytes()
+        header = re.match(rb"P6\s+(\d+)\s+(\d+)\s+\d+\s", data)
+        assert header is not None, "screendump is not a binary PPM"
+        width = int(header.group(1))
+        offset = header.end() + (y * width + x) * 3
+        return tuple(data[offset:offset + 3])
+
+    def as_session(command):
+        # As the live user, in the session's X display (its XAUTHORITY).
+        xauth = machine.succeed(
+            "tr '\\0' '\\n' < /proc/$(pgrep -u nixos -o -f bin/.*nemo-desktop)/environ "
+            "| sed -n 's/^XAUTHORITY=//p'"
+        ).strip()
+        return machine.succeed(f"su - nixos -c 'DISPLAY=:0 XAUTHORITY={xauth} {command}'")
+
+    def calamares_window():
+        # (x, y, width, height) of Calamares' main window, from the X server.
+        tree = as_session("xwininfo -root -tree 2>/dev/null")
+        for line in tree.splitlines():
+            if "alamares" not in line and "TulsiOS" not in line:
+                continue
+            print(line)
+            found = re.search(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)\s+\+(-?\d+)\+(-?\d+)", line)
+            if found and int(found.group(1)) >= 700:
+                w, h, _, _, x, y = map(int, found.groups())
+                return x, y, w, h
+        return None
+
     machine.start()
     machine.wait_for_unit("graphical.target", timeout=300)
 
@@ -68,6 +107,31 @@
         machine.sleep(45)
         machine.screenshot("calamares_welcome")
         machine.succeed("ps -u root -o args= | grep -v -e pkexec -e grep | grep -q calamares")
+
+    with subtest("the installer starts dark, and its sidebar switch makes it light (ADR 0069)"):
+        window = calamares_window()
+        print(f"Calamares window: {window}")
+        assert window is not None
+        x, y, w, h = window
+        # The page, right of the sidebar, halfway down: dark.
+        page = (x + w * 3 // 4, y + h // 2)
+        dark = pixel(*page)
+        print(f"page pixel, dark: {dark}")
+        machine.screenshot("calamares_dark")
+        assert sum(dark) < 3 * 90, dark
+        # "Light mode", at the bottom of the sidebar, right of About.
+        def click_switch():
+            as_session(f"xdotool mousemove {x + 126} {y + h - 13} click 1")
+            machine.sleep(2)
+        click_switch()
+        light = pixel(*page)
+        print(f"page pixel, light: {light}")
+        machine.screenshot("calamares_light")
+        assert min(light) > 200, light
+        # And back.
+        click_switch()
+        again = pixel(*page)
+        assert sum(again) < 3 * 90, again
 
     with subtest("the installer's logo is sharp: a 512 px PNG and the vector"):
         branding = machine.succeed(

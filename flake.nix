@@ -462,6 +462,56 @@
             assert !off.services.tailscale.enable;
             assert off.services.firewalld.zones.home.interfaces == [ ];
             pkgs.writeText "tailscale-state" "tailscale in state.json turns on tailscaled; tailscale0 is Home";
+          # The installer's dark/light switch (ADR 0069) reaches each desktop's look.
+          appearance =
+            let
+              system =
+                session: appearance:
+                (lib.nixosSystem {
+                  modules = [
+                    self.nixosModules.default
+                    ./nix/hosts/desktop
+                    {
+                      tulsi.desktop.session = session;
+                      tulsi.appearance = appearance;
+                      fileSystems."/" = {
+                        device = "/dev/sda1";
+                        fsType = "ext4";
+                      };
+                      boot.loader.grub.device = "nodev";
+                      system.stateVersion = lib.trivial.release;
+                    }
+                  ];
+                }).config;
+              ocimum =
+                a:
+                let
+                  o = (system "ocimum" a).services.xserver.desktopManager.cinnamon.extraGSettingsOverrides;
+                in
+                [
+                  (lib.hasInfix "gtk-theme='Mint-Y'\n" o)
+                  (lib.hasInfix "gtk-theme='Mint-Y-Dark'\n" o)
+                ];
+              dwm = a: (system "dwm" a).environment.etc."xdg/gtk-3.0/settings.ini".text;
+              sonic =
+                a:
+                let
+                  defaults = lib.findFirst (p: (p.name or "") == "sonic-tulsi-defaults") null (
+                    system "sonic" a
+                  ).environment.systemPackages;
+                in
+                defaults.base;
+            in
+            assert ocimum "light" == [ true false ];
+            assert ocimum "dark" == [ false true ];
+            assert ocimum null == [ false true ];
+            assert lib.hasInfix "gtk-theme-name=Mint-Y\n" (dwm "light");
+            assert lib.hasInfix "gtk-application-prefer-dark-theme=0" (dwm "light");
+            assert lib.hasInfix "gtk-theme-name=Mint-Y-Dark\n" (dwm null);
+            assert sonic "dark" == "org.kde.silverdarkbottompanel.desktop";
+            assert sonic "light" == "org.kde.silverlightbottompanel.desktop";
+            assert sonic null == "org.kde.silverlightbottompanel.desktop";
+            pkgs.writeText "appearance" "tulsi.appearance sets Ocimum's, dwm's and SonicDE's look; unset keeps their defaults";
         };
     };
 }
