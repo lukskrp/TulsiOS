@@ -1,19 +1,21 @@
-# tulsi.toolkit — software of one toolkit family only (ADR 0065).
+# tulsi.toolkit — software made with GTK only, on Ocimum Desktop and dwm
+# (ADR 0065, 0067).
 #
 # Ocimum Desktop and dwm are GTK; SonicDE is Qt. A small computer pays twice, in
 # disk and in memory, for a second toolkit. `tulsi.toolkit.only` (the installer's
-# "Toolkit" page) keeps to the desktop's own family:
+# "Toolkit" page, "GTK only") means nothing made with Qt is installed. Three things
+# brought Qt in before: firewalld's GUI build (its Qt tray applet; firewall-config
+# is GTK), HP's printer-setup windows in hplip (Qt 5; printing doesn't need them)
+# and Brave's optional Qt theme shims. Their GTK-only builds are used instead
+# (firewall.nix, printing-scanning.nix, and the browser below);
+# checks.gtk-only-closure keeps it so.
 #
-# - GTK (Ocimum, dwm): nothing made with Qt is installed. Three things brought Qt in
-#   before: firewalld's GUI build (its Qt tray applet; firewall-config is GTK),
-#   HP's printer-setup windows in hplip (Qt 5; printing doesn't need them) and
-#   Brave's optional Qt theme shims. Their GTK-only builds are used instead
-#   (firewall.nix, printing-scanning.nix, and the browser below).
-# - Qt (SonicDE): TulsiOS's own tools stay GTK; the installer leaves out the GTK
-#   extras (tulsi_installer.render.toolkit_extras).
+# SonicDE uses both toolkits, and `only` is refused there: Qt's own stack brings GTK
+# along (qtbase's GTK theme plugin, Plasma's dependencies), and so do TulsiOS's own
+# tools, so "Qt only" would need a second build of all of Qt and KDE (ADR 0067).
 #
-# Either way, and also without `only`, the Software Center marks the apps of the
-# other family, from the toolkit index (/etc/tulsi/toolkit.json).
+# With or without `only`, the Software Center marks the apps of the other family,
+# from the toolkit index (/etc/tulsi/toolkit.json).
 {
   config,
   lib,
@@ -27,8 +29,9 @@ in
 {
   options.tulsi.toolkit = {
     only = lib.mkEnableOption ''
-      software of the desktop's own toolkit family only: GTK on Ocimum Desktop and
-      dwm, Qt on SonicDE (the installer's "Toolkit" page, ADR 0065)'';
+      software made with GTK only, nothing made with Qt, on Ocimum Desktop and dwm
+      (the installer's "Toolkit" page, ADR 0065 and 0067). Not with SonicDE, which
+      uses both toolkits'';
 
     family = lib.mkOption {
       type = lib.types.enum [
@@ -46,7 +49,7 @@ in
       readOnly = true;
       default = cfg.only && cfg.family == "gtk";
       defaultText = lib.literalExpression ''only && family == "gtk"'';
-      description = "Whether nothing made with Qt is installed (`only` on a GTK desktop).";
+      description = "Whether nothing made with Qt is installed (`only`, on a GTK desktop).";
     };
 
     index = lib.mkOption {
@@ -62,6 +65,15 @@ in
 
   config = lib.mkMerge [
     {
+      assertions = [
+        {
+          assertion = cfg.only -> cfg.family == "gtk";
+          message = ''
+            tulsi.toolkit.only is for Ocimum Desktop and dwm (GTK only). SonicDE uses
+            both GTK and Qt, so it can't keep to one toolkit (ADR 0067): remove
+            `tulsi.toolkit.only = true;` from configuration.nix.'';
+        }
+      ];
       environment.etc."tulsi/toolkit.json".text = builtins.toJSON {
         inherit (cfg) family only;
         index = if cfg.index == null then null else "${cfg.index}";

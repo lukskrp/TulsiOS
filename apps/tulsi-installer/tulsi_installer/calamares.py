@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .render import Choices, User, console_keymap_for, toolkit_extras
+from .render import Choices, User, console_keymap_for, gtk_only, toolkit_extras
 
 LUKS = ("luks", "luks2")
 
@@ -62,9 +62,10 @@ def choices_from_globalstorage(gs: dict[str, Any], kbd_model_map: str, state_ver
         ticked = ticked.split(",")
     extras = [t.strip() for t in ticked if t and t.strip()]
     desktop = gs.get("packagechooser_packagechooser") or "ocimum"
-    # The "Toolkit" page: "any" (the default) or "one" (ADR 0065), which leaves out
-    # the ticked extras of the other toolkit family.
-    one_toolkit = gs.get("packagechooser_toolkit") == "one"
+    # The "Toolkit" page: "any" (the default) or "one", GTK only (ADR 0065, 0067),
+    # which leaves out the ticked Qt extras. On SonicDE, which uses both toolkits,
+    # it changes nothing (the page can't hide the item there).
+    one_toolkit = gtk_only(desktop, gs.get("packagechooser_toolkit") == "one")
 
     return Choices(
         desktop=desktop,

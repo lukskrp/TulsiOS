@@ -34,7 +34,7 @@ or “gimp”.
 A small **Qt** beside an app's name (on SonicDE: **GTK**) means it is made with the
 toolkit your desktop doesn't use, so it brings that toolkit's libraries along: more
 disk space and memory. Point at it for details. See
-[One toolkit family only](media-and-files.html#one-toolkit-family-only).
+[GTK only](media-and-files.html#gtk-only).
 
 **Ladybird (alpha)**, on the Featured page, is a new browser with its own engine.
 It is early: keep Brave Origin, the browser TulsiOS comes with, for your bank and the

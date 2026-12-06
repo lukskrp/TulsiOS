@@ -57,7 +57,7 @@ jobs:
             maxjobs: 2
             checks: >-
               vm-toplevel dwm-session drivers-trial drivers-nvidia
-              printing-scanning safe-upgrade secure-boot
+              printing-scanning safe-upgrade secure-boot gtk-only-closure
           - group: vm-sonic
             kvm: true
             maxjobs: 2

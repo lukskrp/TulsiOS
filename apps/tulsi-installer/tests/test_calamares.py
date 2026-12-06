@@ -100,9 +100,11 @@ def test_one_toolkit_family_leaves_out_the_other_familys_extras():
     assert c.one_toolkit
     assert c.extras == ["libreoffice", "bottles", "gimp", "solitaire", "lunduke-video"]
     render.validate(c)
-    # SonicDE (Qt): the GTK extras stay out; VLC (Qt) and LibreOffice stay.
+    # SonicDE uses both toolkits (ADR 0067): "GTK only" changes nothing there.
     c = choices_from_globalstorage(
         gs(packagechooser_packagechooser="sonic", packagechooser_extras=ticked + ",lunduke-video",
            packagechooser_toolkit="one"), KBD, "26.05")
-    assert c.extras == ["libreoffice", "vlc"]
+    assert not c.one_toolkit
+    assert c.extras == ticked.split(",") + ["lunduke-video"]
     render.validate(c)
+    assert "tulsi.toolkit" not in render.configuration_nix(c)

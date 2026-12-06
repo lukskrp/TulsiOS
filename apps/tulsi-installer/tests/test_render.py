@@ -278,13 +278,17 @@ def test_lunduke_video_is_a_setting_too(tmp_path):
 def test_one_toolkit_family(tmp_path):
     assert "tulsi.toolkit" not in render.configuration_nix(choices())
     text = render.configuration_nix(choices(one_toolkit=True))
-    assert "tulsi.toolkit.only = true;" in text and "only, GTK," in text
+    assert "tulsi.toolkit.only = true;" in text and "GTK only, nothing with Qt" in text
     nix_parses(text, tmp_path)
-    assert "only, Qt," in render.configuration_nix(choices(desktop="sonic", one_toolkit=True))
     assert render.toolkit_extras(["vlc"], "ocimum", True) == ["lunduke-video"]
     assert render.toolkit_extras(["vlc", "lunduke-video"], "dwm", True) == ["lunduke-video"]
-    assert render.toolkit_extras(["vlc", "gimp"], "sonic", True) == ["vlc"]
     assert render.toolkit_extras(["vlc", "gimp"], "ocimum", False) == ["vlc", "gimp"]
+    # SonicDE uses both toolkits (ADR 0067): "GTK only" changes nothing there, and
+    # the module refuses tulsi.toolkit.only with it, so it never reaches the file.
+    assert not render.gtk_only("sonic", True) and render.gtk_only("dwm", True)
+    assert render.toolkit_extras(["vlc", "gimp", "lutris"], "sonic", True) == ["vlc", "gimp", "lutris"]
+    with pytest.raises(InvalidChoice):
+        render.validate(choices(desktop="sonic", one_toolkit=True))
 
 
 def test_extras_are_known_and_go_into_the_initial_state():

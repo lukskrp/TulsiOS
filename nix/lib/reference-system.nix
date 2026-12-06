@@ -18,7 +18,7 @@
   desktop,
   boot,
   testing ? false,
-  # The installer's "One toolkit family only" (tulsi.toolkit.only, ADR 0065).
+  # The installer's "GTK only" (tulsi.toolkit.only, ADR 0065, 0067).
   toolkitOnly ? false,
 }:
 self.inputs.nixpkgs.lib.nixosSystem {

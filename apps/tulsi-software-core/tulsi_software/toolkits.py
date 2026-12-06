@@ -3,7 +3,8 @@ of GTK for tests.
 
 /etc/tulsi/toolkit.json (tulsi.toolkit) says the desktop's family ("gtk" on Ocimum
 Desktop and dwm, "qt" on SonicDE), whether this computer keeps to it (`only`, the
-installer's "Toolkit" page), and where the toolkit index is: attribute name to
+installer's "Toolkit" page; GTK desktops only, as SonicDE uses both toolkits, ADR
+0067), and where the toolkit index is: attribute name to
 "gtk", "qt" or "both". Apps of the other family, or both, get a mark, so people can
 avoid a second toolkit's disk space and memory on purpose.
 """

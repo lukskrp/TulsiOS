@@ -359,6 +359,35 @@
               };
             }
           );
+          # "GTK only" (ADR 0065, 0067): the ISO's Ocimum reference install with
+          # tulsi.toolkit.only has nothing made with Qt. (dwm's is checked in
+          # checks.default-apps.) On failure it names what refers to the Qt paths.
+          gtk-only-closure =
+            let
+              system = builtins.elemAt (import ./nix/hosts/iso/references.nix { inherit self; }) 2;
+            in
+            assert system.config.tulsi.toolkit.only && system.config.tulsi.desktop.session == "ocimum";
+            pkgs.runCommand "gtk-only-closure"
+              {
+                closure = pkgs.closureInfo { rootPaths = [ system.config.system.build.toplevel ]; };
+              }
+              ''
+                re='-(qt[a-z0-9]*-[56][.]|python3[.0-9]*-(pyqt|pyside))'
+                if grep -E -- "$re" $closure/store-paths > qt; then
+                  echo "Qt in the GTK-only reference install (Ocimum):"
+                  sed 's/^/  /' qt
+                  echo "referred to by:"
+                  # registration: path, hash, size, deriver, number of references, references
+                  awk -v re="$re" '
+                    s == 0 { p = $0; s = 1; next }
+                    s < 4 { s++; next }
+                    s == 4 { n = $0; s = (n > 0) ? 5 : 0; next }
+                    { if ($0 ~ re && p !~ re) print "  " p " -> " $0; if (--n == 0) s = 0 }
+                  ' $closure/registration | sort -u
+                  exit 1
+                fi
+                echo "no Qt in $(wc -l < $closure/store-paths) store paths" > $out
+              '';
           # The ISO's live session (Ocimum + Calamares), without building an ISO.
           live-session = test ./nix/tests/live-session.nix;
           # The live ISO boots (UEFI and BIOS) into the live session with Calamares.

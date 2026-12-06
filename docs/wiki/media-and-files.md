@@ -39,28 +39,28 @@ defaults.)
 **Lunduke Video** is a small player that needs little memory: GTK and mpv, no Qt. It
 has playlists, drag and drop, and old-TV effects (CRT, black and white, VHS). Tick it
 on the installer's **Extra software** page, and it plays all your music and videos
-(VLC still does if you ticked both). If you chose **One toolkit family only** with
-Ocimum Desktop or dwm, ticking VLC gives you Lunduke Video instead, since VLC is made
-with Qt. To add it later:
+(VLC still does if you ticked both). If you chose **GTK only** with Ocimum Desktop
+or dwm, ticking VLC gives you Lunduke Video instead, since VLC is made with Qt. To add
+it later:
 
 ```nix
 tulsi.defaultApps.lundukeVideo.enable = true;
 ```
 
-## One toolkit family only
+## GTK only
 
-Ocimum Desktop and dwm are made with GTK, SonicDE with Qt. Apps made with the other
-toolkit bring its libraries along, which takes disk space and memory. The installer's
-**Toolkit** page can keep a computer to the desktop's own family:
+Ocimum Desktop and dwm are made with GTK. Apps made with Qt bring its libraries along,
+which takes disk space and memory. For a small computer, the installer's **Toolkit**
+page has **GTK only (Ocimum Desktop and dwm)**: nothing made with Qt is installed,
+about 870 MB less. VLC and Lutris are skipped on the Extra software page.
 
-- **Ocimum Desktop or dwm: GTK only.** Nothing made with Qt is installed, about
-  870 MB less. VLC and Lutris are skipped on the Extra software page.
-- **SonicDE: Qt only.** The GTK extras are skipped. TulsiOS's own tools, such as the
-  Software Center, still use GTK.
+SonicDE uses both toolkits: it is made with Qt, and Qt and KDE themselves bring GTK
+along, as do TulsiOS's own tools. So on SonicDE this choice changes nothing; pick
+Ocimum Desktop or dwm for the smallest install.
 
-Either way, and also without it, the Software Center marks apps of the other family
-with a small **Qt** or **GTK** beside the name; point at it to see why. The choice is
-one line in `/etc/nixos/configuration.nix`, which `tulsi config` can change:
+Either way, the Software Center marks apps of the other family with a small **Qt**
+(on SonicDE: **GTK**) beside the name; point at it to see why. The choice is one line
+in `/etc/nixos/configuration.nix`, which `tulsi config` can change:
 
 ```nix
 tulsi.toolkit.only = true;

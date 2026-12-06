@@ -24,13 +24,12 @@ EXTRAS = ("libreoffice", "bottles", "lutris", "vlc", "lunduke-video", "msfonts",
 # configuration.nix (ADR 0035, 0041, 0065).
 # Each as its package: Lutris without its bundled Steam, which is unfree.
 PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": "lutris-free", "xournal": "xournalpp", "gimp": "gimp", "solitaire": "aisleriot"}
-# The "Toolkit" page's "One toolkit family only" (ADR 0065): GTK on Ocimum Desktop and
-# dwm, Qt on SonicDE. The extras of the other family are left out at install time
-# (the page can't hide them on the Extra software page); with GTK, a ticked VLC
-# becomes Lunduke Video, the GTK player.
+# The "Toolkit" page's "GTK only" (ADR 0065, ADR 0067): on Ocimum Desktop and dwm,
+# nothing made with Qt. The Qt extras are left out at install time (the page can't
+# hide them on the Extra software page); a ticked VLC becomes Lunduke Video, the
+# GTK player. SonicDE uses both toolkits, so there the choice changes nothing.
 # Keep in step with installer/calamares/modules/tulsios-online/main.py.
 NOT_GTK_EXTRAS = ("vlc", "lutris")
-NOT_QT_EXTRAS = ("bottles", "lutris", "xournal", "gimp", "solitaire", "lunduke-video")
 
 
 def toolkit_family(desktop: str) -> str:
@@ -38,13 +37,16 @@ def toolkit_family(desktop: str) -> str:
     return "qt" if desktop == "sonic" else "gtk"
 
 
+def gtk_only(desktop: str, chosen: bool) -> bool:
+    """Whether "GTK only" applies: chosen, on a GTK desktop (not on SonicDE)."""
+    return chosen and toolkit_family(desktop) == "gtk"
+
+
 def toolkit_extras(extras: list[str], desktop: str, one_toolkit: bool) -> list[str]:
-    """The ticked extras that are installed: all of them, or with one toolkit family
-    only, those of the desktop's family (VLC turning into Lunduke Video on GTK)."""
-    if not one_toolkit:
+    """The ticked extras that are installed: all of them, or with "GTK only" on a
+    GTK desktop, those that aren't Qt (VLC turning into Lunduke Video)."""
+    if not gtk_only(desktop, one_toolkit):
         return list(extras)
-    if toolkit_family(desktop) == "qt":
-        return [e for e in extras if e not in NOT_QT_EXTRAS]
     kept = [e for e in extras if e not in NOT_GTK_EXTRAS]
     if "vlc" in extras and "lunduke-video" not in kept:
         kept.append("lunduke-video")
@@ -96,9 +98,9 @@ class Choices:
     codecs: bool = True
     # Compressed swap in RAM (the installer's "Memory" page; off by default, ADR 0062).
     zram: bool = False
-    # Software of one toolkit family only (the installer's "Toolkit" page, ADR 0065):
-    # GTK on Ocimum Desktop and dwm, Qt on SonicDE. `extras` are then already the
-    # ones toolkit_extras keeps.
+    # Software made with GTK only (the installer's "Toolkit" page, ADR 0065 and
+    # 0067), on Ocimum Desktop and dwm; never on SonicDE, which uses both. `extras`
+    # are then already the ones toolkit_extras keeps.
     one_toolkit: bool = False
 
 
@@ -124,6 +126,11 @@ def validate(c: Choices) -> None:
     _check(c.desktop in DESKTOPS, "desktop (ocimum, sonic or dwm)", c.desktop)
     for extra in c.extras:
         _check(extra in EXTRAS, f"extra software ({', '.join(EXTRAS)})", extra)
+    _check(
+        not c.one_toolkit or gtk_only(c.desktop, True),
+        "toolkit (GTK only is for Ocimum Desktop and dwm; SonicDE uses both)",
+        c.desktop,
+    )
     _check(bool(_HOSTNAME.fullmatch(c.hostname)), "hostname", c.hostname)
     _check(bool(c.users), "users (at least one)", c.users)
     for u in c.users:
@@ -354,11 +361,10 @@ def configuration_nix(c: Choices) -> str:
             "  tulsi.memory.zram.enable = true;",
         ]
     if c.one_toolkit:
-        family = "GTK" if toolkit_family(c.desktop) == "gtk" else "Qt"
         out += [
             "",
-            f"  # Software of one toolkit family only, {family}, chosen in the installer",
-            "  # (ADR 0065). The Software Center marks the apps that bring in the other one.",
+            "  # Software made with GTK only, nothing with Qt, chosen in the installer",
+            "  # (ADR 0065, 0067). The Software Center marks the apps that bring in Qt.",
             "  tulsi.toolkit.only = true;",
         ]
     out += [

@@ -1,6 +1,7 @@
 # ADR 0065: One toolkit family, Brave on every desktop, Ladybird and Lunduke Video
 
-Status: accepted (2026-12-05). Amends ADR 0016 (the initial software), ADR 0032 and
+Status: accepted (2026-12-05); amended by ADR 0067 (2026-12-06): the choice is
+"GTK only", for Ocimum Desktop and dwm; SonicDE stays hybrid. Amends ADR 0016 (the initial software), ADR 0032 and
 0047 (the Extra software page), ADR 0034 (Featured) and ADR 0041 (the players).
 
 ## Context
@@ -54,7 +55,10 @@ Status: accepted (2026-12-05). Amends ADR 0016 (the initial software), ADR 0032 
 - **Offline, like the rest:** the ISO carries a third reference install (Ocimum,
   GTK only), so the Qt-free builds are on it. dwm's GTK only uses the same builds.
 
-### Qt only (SonicDE)
+### Qt only (SonicDE): superseded by ADR 0067
+Measured, SonicDE can't keep to Qt: Qt and KDE themselves bring GTK along. With
+SonicDE the choice now changes nothing, and `tulsi.toolkit.only` is refused. What
+this section said before:
 - The GTK extras (Bottles, Lutris, Xournal++, GIMP, Solitaire, Lunduke Video) are
   left out. TulsiOS's own tools (the Software Center, Firewall, Drivers, …) stay
   GTK 3: they are TulsiOS, and there is no Qt version of them.

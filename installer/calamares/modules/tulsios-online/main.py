@@ -42,10 +42,10 @@ ONLINE_EXTRAS = {
     "gimp": "GIMP",
     "solitaire": "Solitaire",
 }
-# "One toolkit family only" on the Toolkit page (ADR 0065) leaves out the other
-# family's extras, as tulsi_installer.render.toolkit_extras does (keep in step).
+# "GTK only" on the Toolkit page (ADR 0065, 0067) leaves out the Qt extras on
+# Ocimum Desktop and dwm, as tulsi_installer.render.toolkit_extras does (keep in
+# step). SonicDE uses both toolkits: there it changes nothing.
 NOT_GTK_EXTRAS = ("vlc", "lutris")
-NOT_QT_EXTRAS = ("bottles", "lutris", "xournal", "gimp", "solitaire", "lunduke-video")
 
 DEFAULT_URL = "https://cache.skarptech.org/tulsi/nix-cache-info"
 UPSTREAM = "https://cache.nixos.org"
@@ -61,9 +61,7 @@ def ticked_extras():
     wanted = [t.strip() for t in ticked if t and t.strip()]
     if libcalamares.globalstorage.value("packagechooser_toolkit") == "one":
         desktop = libcalamares.globalstorage.value("packagechooser_packagechooser") or "ocimum"
-        if desktop == "sonic":
-            wanted = [e for e in wanted if e not in NOT_QT_EXTRAS]
-        else:
+        if desktop != "sonic":
             if "vlc" in wanted:
                 wanted.append("lunduke-video")
             wanted = [e for e in wanted if e not in NOT_GTK_EXTRAS]

@@ -103,7 +103,7 @@ in
     lundukeVideo.enable = lib.mkEnableOption ''
       Lunduke Video (GTK and mpv, no Qt), as the player for all music and video,
       unless VLC is on too (the installer turns this on when Lunduke Video is
-      ticked, or VLC with "One toolkit family only" on a GTK desktop, ADR 0065)'';
+      ticked, or VLC with "GTK only" on a GTK desktop, ADR 0065)'';
   };
 
   config = lib.mkMerge [

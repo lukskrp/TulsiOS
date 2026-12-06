@@ -22,7 +22,7 @@
       virtualisation.memorySize = 2048;
     };
 
-  # dwm with "One toolkit family only" (ADR 0065), as the installer writes it, and
+  # dwm with "GTK only" (ADR 0065, 0067), as the installer writes it, and
   # VLC ticked, which the installer turned into Lunduke Video.
   nodes.dwm =
     { modulesPath, ... }:

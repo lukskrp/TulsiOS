@@ -123,11 +123,11 @@ that worked.
 `tulsi.memory.zram.enable = true;`. If the person runs out of memory, check
 `swapon --show` and offer that line (their choice) before a swap file.
 
-**One toolkit family (ADR 0065):** `tulsi.toolkit.only = true;` keeps the computer to
-the desktop's toolkit (GTK on Ocimum and dwm, Qt on SonicDE); `cat
-/etc/tulsi/toolkit.json` shows it. When it's on, prefer apps of that family (the
-toolkit index in that file says which is which) and say so before installing one
-that brings in the other.
+**GTK only (ADR 0065, 0067):** `tulsi.toolkit.only = true;` keeps Ocimum Desktop and
+dwm free of Qt; `cat /etc/tulsi/toolkit.json` shows it. When it's on, prefer GTK apps
+(the toolkit index in that file says which is which) and say so before installing
+one that brings in Qt. SonicDE uses both toolkits: the option is refused there, so
+don't set it.
 
 **Groups:** each person already has a block `users.users."NAME" = { … extraGroups
 = [ "networkmanager" "wheel" … ]; };`. Add the group to that list. A second

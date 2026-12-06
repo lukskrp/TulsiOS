@@ -361,6 +361,10 @@ Each one is a release people can test.
         on Ocimum and dwm, Qt only on SonicDE), Qt/GTK marks in the Software Center,
         Lunduke Video as an extra, Ladybird (alpha) featured, Brave instead of Firefox
         on every desktop;
+      - [x] GTK only, not Qt only (ADR 0067): measured, SonicDE can't keep to Qt (Qt
+        and KDE bring GTK along), so it stays hybrid; the Toolkit page's choice is
+        "GTK only" for Ocimum and dwm, refused with SonicDE, and
+        `checks.gtk-only-closure` keeps Ocimum's GTK-only install free of Qt;
       - [x] a Qt Software Center for SonicDE (ADR 0066), PySide6 and Kirigami over a core
         shared with the GTK one:
         - [x] milestone 1: the main window (browsing, search, installed, extensions,
