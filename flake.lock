@@ -41,11 +41,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796149615,
-        "narHash": "sha256-nOalc2v1gXt1bKpYsK4PNjWwiyaeYgcXKED8jdaocTg=",
+        "lastModified": 1796546871,
+        "narHash": "sha256-6V7+9xA+otPthQjyMDSQX0oZ1T1iptTXDE2SPQY1mKw=",
         "owner": "lukskrp",
         "repo": "tulsipkgs",
-        "rev": "d32382246716a37380d5d588d984e9baac26c463",
+        "rev": "39f83e03245c91d825ef7debabc1117f20b0c63c",
         "type": "github"
       },
       "original": {
@@ -90,11 +90,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796246741,
-        "narHash": "sha256-IbKUzGNIz6X/jj0RFfqSfqBmvz68pWsIZ1gcpYWHpYw=",
+        "lastModified": 1796545273,
+        "narHash": "sha256-J06Td16AVCTw0Ycg0SuopOE5VOuddu8Zq5f9VeJT54E=",
         "owner": "lukskrp",
         "repo": "starah",
-        "rev": "51eafe1dd23366f4aecf2affa037d8687185cff5",
+        "rev": "f851ee3597cc411af55f993ebf033acf756dee3e",
         "type": "github"
       },
       "original": {
