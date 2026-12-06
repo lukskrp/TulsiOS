@@ -32,7 +32,7 @@ jobs:
               tulsi-home tulsi-update-manager tulsi-backup tulsi-stick ocimum-assistant
               tulsi-file-tools ocimum-greeter tulsi-installer
               calamares-tulsios-extensions photogimp gtk3-o-abi ai-agents-index
-              agent-skills-commands nix-guide local-package-eval steam-state
+              agent-skills-commands nix-guide local-package-eval steam-state tailscale-state
           - group: vm-core
             kvm: true
             maxjobs: 2

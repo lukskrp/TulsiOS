@@ -18,6 +18,8 @@
         {"attr": "evolution", "name": "Evolution", "blurb": "Email, calendar and contacts, works with Microsoft Exchange."},
         {"attr": "signal-desktop", "name": "Signal", "blurb": "Private messages and calls, linked to the Signal app on your phone."},
         {"attr": "telegram-desktop", "name": "Telegram", "blurb": "Telegram's messaging app for the desktop."},
+        {"attr": "karere", "name": "Karere", "blurb": "WhatsApp on the desktop: an unofficial client, linked to WhatsApp on your phone."},
+        {"attr": "teams-for-linux", "name": "Teams for Linux", "blurb": "Microsoft Teams meetings and chat: an unofficial client, as Microsoft has none for Linux."},
         {"attr": "element-desktop", "name": "Element", "blurb": "Chat on Matrix, the open, decentralised network."},
         {"attr": "fractal", "name": "Fractal", "blurb": "A simple Matrix chat app."},
         {"attr": "dino", "name": "Dino", "blurb": "A modern chat app for Jabber/XMPP."},
@@ -28,6 +30,7 @@
         {"attr": "qbittorrent", "name": "qBittorrent", "blurb": "A full-featured BitTorrent client."},
         {"attr": "filezilla", "name": "FileZilla", "blurb": "Uploads and downloads files over FTP and SFTP."},
         {"attr": "remmina", "name": "Remmina", "blurb": "Connects to other computers' desktops (RDP, VNC, SSH)."},
+        {"attr": "rustdesk-flutter", "name": "RustDesk", "blurb": "Controls another computer, or lets someone help on yours: open source, like TeamViewer and AnyDesk."},
         {"attr": "nextcloud-client", "name": "Nextcloud", "blurb": "Keeps a folder in sync with your Nextcloud server."},
         {"attr": "newsflash", "name": "NewsFlash", "blurb": "Reads news feeds (RSS) from your favourite sites."},
         {"attr": "parabolic", "name": "Parabolic", "blurb": "Downloads videos and music from websites."}
@@ -225,6 +228,7 @@
       "apps": [
         {"attr": "keepassxc", "name": "KeePassXC", "blurb": "Keeps your passwords in an encrypted file on your computer."},
         {"attr": "bitwarden-desktop", "name": "Bitwarden", "blurb": "A password manager synced across your devices."},
+        {"attr": "tailscale", "name": "Tailscale", "blurb": "Connects your computers and phones into a private network, wherever they are. Turns on its service; then sign in with `sudo tailscale up`."},
         {"attr": "mission-center", "name": "Mission Center", "blurb": "Shows CPU, memory, disk, network and GPU use, like Task Manager."},
         {"attr": "resources", "name": "Resources", "blurb": "Shows what your computer is doing, and its programs."},
         {"attr": "gnome-system-monitor", "name": "System Monitor", "blurb": "Running programs and resource use."},

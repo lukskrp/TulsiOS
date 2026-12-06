@@ -186,6 +186,11 @@ in
           ]
           ++ servicesFor "home";
           ports = featurePorts ++ portsFor "home";
+          # A tailnet is the person's own devices: Tailscale's interface is Home, not
+          # the default Public, so SSH, LocalSend and the like work between them
+          # (ADR 0054's second addendum). NetworkManager doesn't manage it, so the
+          # prompt never asks about it.
+          interfaces = lib.optional config.services.tailscale.enable config.services.tailscale.interfaceName;
         };
         public = base // {
           short = "Public";

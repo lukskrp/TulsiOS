@@ -20,6 +20,8 @@
     {"names": ["autocad"], "title": "AutoCAD", "attrs": ["librecad", "freecad"]},
     {"names": ["obs"], "title": "OBS", "attrs": ["obs-studio"]},
     {"names": ["skype"], "title": "Skype", "attrs": ["jami"]},
+    {"names": ["microsoft teams", "teams", "ms teams"], "title": "Microsoft Teams", "attrs": ["teams-for-linux"]},
+    {"names": ["whatsapp", "whatsapp desktop"], "title": "WhatsApp", "attrs": ["karere"]},
     {"names": ["keepass", "1password", "lastpass"], "title": "a password manager", "attrs": ["keepassxc"]},
     {"names": ["ccleaner"], "title": "CCleaner", "attrs": ["bleachbit"]},
     {"names": ["epic games", "epic games launcher", "epic games store", "gog galaxy", "amazon games"], "title": "Epic, GOG and Amazon games", "attrs": ["heroic"]},

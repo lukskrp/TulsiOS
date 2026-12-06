@@ -437,6 +437,31 @@
             assert !(allowed { pname = "spotify"; });
             assert !off.programs.steam.enable;
             pkgs.writeText "steam-state" "steam in state.json turns on programs.steam; heroic is a package";
+          # Tailscale from the Software Center turns on tailscaled, and its interface is
+          # a Home network for the firewall (ADR 0054's second addendum).
+          tailscale-state =
+            let
+              system =
+                file:
+                (lib.nixosSystem {
+                  modules = [
+                    self.nixosModules.default
+                    ./nix/hosts/vm
+                    { tulsi.state.file = lib.mkForce file; }
+                  ];
+                }).config;
+              on = system ./nix/tests/tailscale/state.json;
+              off = system ./nix/tests/local/state.json;
+              names = map lib.getName on.environment.systemPackages;
+            in
+            assert on.services.tailscale.enable;
+            # The module's tailscale, not a second one from the package list.
+            assert builtins.length (lib.filter (n: n == "tailscale") names) == 1;
+            assert builtins.elem "rustdesk" names;
+            assert on.services.firewalld.zones.home.interfaces == [ "tailscale0" ];
+            assert !off.services.tailscale.enable;
+            assert off.services.firewalld.zones.home.interfaces == [ ];
+            pkgs.writeText "tailscale-state" "tailscale in state.json turns on tailscaled; tailscale0 is Home";
         };
     };
 }

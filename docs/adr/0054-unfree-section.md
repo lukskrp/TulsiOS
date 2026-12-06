@@ -70,3 +70,33 @@ Status: accepted (2026-12-01).
 - **Heroic** (free, GPL-3.0) joins the Games category and Featured, next to Lutris.
 - **`checks.steam-state`** evaluates a system with Steam in its state, and without.
 
+## Addendum (2026-12-06): where the proprietary app has no Linux build
+
+Asked for: Telegram, WhatsApp, Discord, X, Zoom, Microsoft Teams, RustDesk, Tailscale
+and Zed, as desktop Linux apps.
+
+- **Only Discord and Zoom are proprietary, and both were already in Unfree.**
+  Telegram (Internet) and Zed (Development) were already offered too. The others are
+  free software, so they go in free categories: Unfree stays unfree-only, as
+  `checks.ai-agents-index` enforces and its intro promises.
+- **Where there is no official Linux app, a free one in its place:**
+  - WhatsApp: **Karere**, an unofficial GTK 4 client (GPL), in Internet; it fits
+    "GTK only" (ADR 0067).
+  - Microsoft Teams (Microsoft dropped its Linux app in 2022): **Teams for Linux**,
+    the maintained unofficial client (GPL), in Internet.
+  - X has no desktop app: **X as a web app** on Featured (ADR 0036).
+  - Searching "WhatsApp" or "Teams" shows them as Windows equivalents (ADR 0058).
+- **RustDesk** (AGPL) gets its own row in Internet; before, only searching
+  "TeamViewer" showed it.
+- **Tailscale** (BSD) is in System & Utilities, and installs like Steam: `tailscale`
+  in the state's packages turns on `services.tailscale` (`modulePackages` in
+  `tulsi-state.nix`), so tailscaled runs, and removing it turns it off.
+  `tulsi service enable/disable tailscale` sets the same option and wins.
+  - **Its interface is Home** for the firewall (ADR 0048): a tailnet is the person's
+    own devices, and NetworkManager doesn't manage the interface, so the first-network
+    prompt never asks; without this it would be Public, where nothing reaches the
+    computer.
+- All four packages come from cache.nixos.org, and none brings Qt.
+- **`checks.tailscale-state`** (eval): Tailscale in the state turns on tailscaled,
+  the package isn't listed twice, `tailscale0` is in the home zone; without it, both
+  are off. `checks.ai-agents-index` checks the new rows (they exist, they are free).

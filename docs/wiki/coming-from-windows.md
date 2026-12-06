@@ -71,7 +71,10 @@ Search the Software Center for the Windows program you know: searching
 | Notepad++ | Geany, Kate, or the text editor |
 | WinRAR, 7-Zip | Archive Manager (Unfold), 7-Zip (p7zip) |
 | Windows Media Player, iTunes | VLC, Rhythmbox |
-| TeamViewer | RustDesk, Remmina |
+| TeamViewer, AnyDesk | RustDesk, Remmina (AnyDesk itself: Unfree) |
+| WhatsApp | Karere (an unofficial client; WhatsApp has no Linux app) |
+| Microsoft Teams | Teams for Linux (unofficial; Microsoft has no Linux app) |
+| Zoom, Discord | Zoom and Discord themselves, in the Software Center's Unfree section |
 | A .exe program | Bottles; if it doesn't work there, [Windows Box](windows-box.html) |
 
 ## Where things are

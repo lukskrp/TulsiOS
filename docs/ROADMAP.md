@@ -368,6 +368,9 @@ Each one is a release people can test.
       - [x] Linux Mint 27's apps on Ocimum (ADR 0068): Clockenstein (the panel
         calendar works again), Velocitty, Unfold and Xenity instead of GNOME Calendar,
         GNOME Terminal, File Roller; no Evolution Data Server;
+      - [x] chat, meetings, remote desktop and Tailscale (ADR 0054, second addendum):
+        Karere (WhatsApp), Teams for Linux, RustDesk, X as a web app; Tailscale from
+        the Software Center turns on tailscaled, its interface a Home network;
       - [x] a Qt Software Center for SonicDE (ADR 0066), PySide6 and Kirigami over a core
         shared with the GTK one:
         - [x] milestone 1: the main window (browsing, search, installed, extensions,

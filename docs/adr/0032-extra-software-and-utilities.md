@@ -17,7 +17,8 @@ TulsiOS came with a browser and its own apps, but little everyday software.
   support it.
 
 Tailscale was considered as a default and left out: people install it when they want
-it.
+it. (Since 2026-12-06 it is in the Software Center, which turns on its service: ADR
+0054's second addendum.)
 
 ## Decision
 

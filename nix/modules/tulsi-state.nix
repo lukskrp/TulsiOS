@@ -23,8 +23,11 @@ let
   # system knows them without reading the state first.
   # Steam: 32-bit graphics, its controllers' udev rules, its runtime (ADR 0054's
   # addendum). The module installs its own wrapped package.
+  # Tailscale: its daemon (tailscaled), as a service; the module installs the CLI
+  # (ADR 0054's second addendum).
   modulePackages = {
     steam = true;
+    tailscale = true;
   };
   # Unfree packages a module brings along with the one whose licence was accepted.
   licenceCompanions = {
@@ -109,6 +112,11 @@ in
 
       # Steam: its module, not just the package.
       { programs.steam.enable = lib.mkIf (builtins.elem "steam" withModules) true; }
+      # Tailscale: tailscaled, not just the CLI. `tulsi service enable/disable
+      # tailscale` sets the same option from `services` above, and wins.
+      {
+        services.tailscale.enable = lib.mkIf (builtins.elem "tailscale" withModules) (lib.mkDefault true);
+      }
 
       (lib.mkIf (keptSources != [ ]) { system.extraDependencies = keptSources; })
 

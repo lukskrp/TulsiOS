@@ -20,15 +20,18 @@ can find yours. To turn LocalSend off entirely, add
 
 [Tailscale](https://tailscale.com) connects your computers and phones into a private
 network, wherever they are, so you can reach one from another. It isn't installed by
-default. To install it:
+default: install **Tailscale** from the Software Center (System & Utilities), which
+also starts its service. Then sign in, in a terminal:
 
 ```sh
-tulsi service enable tailscale   # installs and starts it (asks for your password)
 sudo tailscale up                # prints a link: open it and sign in
 tailscale status                 # your devices
 ```
 
-`tulsi undo` takes it back like any change.
+Your Tailscale network counts as a **Home** network for the firewall, since it is
+only your own devices: LocalSend and the like work across it. Removing Tailscale in
+the Software Center (or `tulsi undo`) takes it all back. From a terminal,
+`tulsi service enable tailscale` does the same as installing it.
 
 ## LibreOffice
 
