@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from gi.repository import GLib, GObject, Gtk, Pango
 
+from . import toolkits
 from .model import Package, donation, history_by, history_title, relative_time
 
 FALLBACK_ICON = "package-x-generic"
@@ -55,7 +56,20 @@ class PackageRow(Gtk.ListBoxRow):
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
         title = _label()
         title.set_markup(f"<b>{GLib.markup_escape_text(package.title)}</b>")
-        text.pack_start(title, False, False, 0)
+        # Made with the toolkit the desktop doesn't use (ADR 0065): say so, with why.
+        mark = toolkits.current().mark(package.attr)
+        if mark is None:
+            text.pack_start(title, False, False, 0)
+        else:
+            line = Gtk.Box(spacing=8)
+            line.pack_start(title, False, False, 0)
+            badge = Gtk.Label(valign=Gtk.Align.CENTER)
+            badge.set_markup(f"<small>{GLib.markup_escape_text(mark[0])}</small>")
+            badge.get_style_context().add_class("dim-label")
+            badge.set_tooltip_text(mark[1])
+            title.set_tooltip_text(mark[1])
+            line.pack_start(badge, False, False, 0)
+            text.pack_start(line, False, False, 0)
         if package.subtitle:
             text.pack_start(_label(package.subtitle, css="dim-label"), False, False, 0)
         if package.description:

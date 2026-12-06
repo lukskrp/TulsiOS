@@ -11,6 +11,13 @@
       ]
     },
     {
+      "title": "A new web browser",
+      "intro": "Brave Origin comes with TulsiOS. Ladybird is a browser written from scratch, with its own engine, not Chrome's or Firefox's, by a non-profit that takes no money from search deals. It is in alpha: try it, but keep Brave for your bank and the sites you rely on.",
+      "apps": [
+        {"attr": "ladybird", "name": "Ladybird (alpha)", "blurb": "A truly independent browser, early and fast-moving. Expect missing features and bugs."}
+      ]
+    },
+    {
       "title": "Windows programs and games",
       "intro": "Windows programs run as you, with access to your files: install only programs you trust. For the ones Bottles can't run, Windows Box (in the menu) runs a real Windows. Steam is in the Unfree section.",
       "apps": [

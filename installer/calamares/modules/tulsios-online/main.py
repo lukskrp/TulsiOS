@@ -36,11 +36,16 @@ ONLINE_EXTRAS = {
     "bottles": "Bottles",
     "lutris": "Lutris",
     "vlc": "VLC",
+    "lunduke-video": "Lunduke Video",
     "msfonts": "Microsoft fonts",
     "xournal": "Xournal++",
     "gimp": "GIMP",
     "solitaire": "Solitaire",
 }
+# "One toolkit family only" on the Toolkit page (ADR 0065) leaves out the other
+# family's extras, as tulsi_installer.render.toolkit_extras does (keep in step).
+NOT_GTK_EXTRAS = ("vlc", "lutris")
+NOT_QT_EXTRAS = ("bottles", "lutris", "xournal", "gimp", "solitaire", "lunduke-video")
 
 DEFAULT_URL = "https://cache.skarptech.org/tulsi/nix-cache-info"
 UPSTREAM = "https://cache.nixos.org"
@@ -54,6 +59,14 @@ def ticked_extras():
     if isinstance(ticked, str):
         ticked = ticked.split(",")
     wanted = [t.strip() for t in ticked if t and t.strip()]
+    if libcalamares.globalstorage.value("packagechooser_toolkit") == "one":
+        desktop = libcalamares.globalstorage.value("packagechooser_packagechooser") or "ocimum"
+        if desktop == "sonic":
+            wanted = [e for e in wanted if e not in NOT_QT_EXTRAS]
+        else:
+            if "vlc" in wanted:
+                wanted.append("lunduke-video")
+            wanted = [e for e in wanted if e not in NOT_GTK_EXTRAS]
     return [e for e in ONLINE_EXTRAS if e in wanted]
 
 

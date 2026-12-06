@@ -197,7 +197,7 @@ say "## Catalogues due for a review"
 say ""
 today=$(date +%s)
 due=0
-catalogues=$TULSIOS/apps/ocimum-software-center/ocimum_software_center
+catalogues=$TULSIOS/apps/tulsi-software-core/tulsi_software
 for f in ai-agents ai-models categories featured windows-equivalents; do
   file=$catalogues/$f.json
   reviewed=$(jq -r '.reviewed // .as_of // empty' "$file")

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ocimum_software_center import ai_agents, ai_check
+from tulsi_software import ai_agents, ai_check
 
 GiB = 1024**3
 

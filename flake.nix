@@ -98,6 +98,14 @@
           );
           # Which program comes from which package, for matching (ADR 0018).
           tulsi.daemon.programIndex = lib.mkDefault (pkgs.callPackage ./nix/packages/program-index.nix { });
+          # Which package is made with which toolkit, for the Software Center's marks
+          # (ADR 0065); over the package index in use (a test's small one, too).
+          tulsi.toolkit.index = lib.mkDefault (
+            pkgs.callPackage ./nix/packages/toolkit-index {
+              nixpkgsSrc = nixpkgs.outPath;
+              inherit (config.tulsi.daemon) packageIndex;
+            }
+          );
           # GTK3-O comes from tulsipkgs.
           ocimum.gtk3o.package = lib.mkDefault pkgs.gtk3-o;
         };
@@ -110,8 +118,11 @@
             gtk3-o
             tulsi-package-index
             tulsi-program-index
+            tulsi-toolkit-index
             tulsi-terminal
             ocimum-software-center
+            tulsi-software-core
+            sonic-software-center
             ocimum-nix-editor
             ocimum-themes
             ocimum-file-history
@@ -121,6 +132,7 @@
             tulsi-windows-box
             tulsi-express
             tulsi-run
+            tulsi-home
             tulsi-update-manager
             tulsi-backup
             tulsi-stick
@@ -210,6 +222,7 @@
             tulsi-windows-box
             tulsi-express
             tulsi-run
+            tulsi-home
             tulsi-update-manager
             tulsi-backup
             tulsi-stick
@@ -287,6 +300,9 @@
           # ADR 0061: Express, mise tools in ~/Express (runtimes from Nix, history and
           # undo), agents from it under Starah with ~/Express read-only.
           express = test ./nix/tests/express.nix;
+          # ADR 0064: the home system, Arch Linux in ~/.local/system (pacman in a
+          # rootless namespace, a PKGBUILD built by makepkg, exports, btrfs rollback).
+          home-system = test ./nix/tests/home-system.nix;
           # ADR 0043: Night Light with each display's brightness and gamma; screenshots unaffected.
           night-light = test ./nix/tests/night-light.nix;
           # ADR 0050: Bluetooth and sound on dwm and Ocimum, with the install defaults.
@@ -307,6 +323,8 @@
           usb-stick = test ./nix/tests/usb-stick.nix;
           # ADR 0020: SonicDE, the KDE-style desktop on X11.
           sonic-desktop = test ./nix/tests/sonic-desktop.nix;
+          # SonicDE's Qt Software Center (ADR 0066).
+          software-center-qt = test ./nix/tests/software-center-qt.nix;
           nix-guide = pkgs.callPackage ./nix/tests/nix-guide.nix { };
           # ADR 0016: the dwm session, and installing each desktop onto an empty disk.
           dwm-session = test ./nix/tests/dwm-session.nix;

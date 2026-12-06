@@ -29,7 +29,7 @@ jobs:
             checks: >-
               tulsi-tools ocimum-software-center ocimum-nix-editor
               ocimum-themes tulsi-drivers tulsi-firewall tulsi-windows-box tulsi-express tulsi-run
-              tulsi-update-manager tulsi-backup tulsi-stick ocimum-assistant
+              tulsi-home tulsi-update-manager tulsi-backup tulsi-stick ocimum-assistant
               tulsi-file-tools ocimum-greeter tulsi-installer
               calamares-tulsios-extensions photogimp gtk3-o-abi ai-agents-index
               agent-skills-commands nix-guide local-package-eval steam-state
@@ -40,7 +40,7 @@ jobs:
               state-packages tulsid browser-extensions mcp assistant
               starah-setup nix-editor ocimum-themes-vm agent-skills cleanup
               agent-gating home-snapshots editor codecs default-apps
-              network-displays express zram
+              network-displays express zram home-system
           - group: vm-desktop
             kvm: true
             maxjobs: 2

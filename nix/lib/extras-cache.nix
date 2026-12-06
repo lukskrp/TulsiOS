@@ -23,6 +23,9 @@ let
     installed.lutris-free
     # Ticked, it is a setting (tulsi.defaultApps.vlc, ADR 0041), not a package.
     installed.vlc
+    # Lunduke Video, the GTK player (ADR 0065): a setting too
+    # (tulsi.defaultApps.lundukeVideo). Built by tulsipkgs, so only the TulsiOS cache has it.
+    installed.lunduke-video
     # Xournal++ for handwritten notes and PDF annotation (a package, removable
     # later from the Software Center).
     installed.xournalpp

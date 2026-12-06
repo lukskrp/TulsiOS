@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .render import Choices, User, console_keymap_for
+from .render import Choices, User, console_keymap_for, toolkit_extras
 
 LUKS = ("luks", "luks2")
 
@@ -61,9 +61,13 @@ def choices_from_globalstorage(gs: dict[str, Any], kbd_model_map: str, state_ver
     if isinstance(ticked, str):
         ticked = ticked.split(",")
     extras = [t.strip() for t in ticked if t and t.strip()]
+    desktop = gs.get("packagechooser_packagechooser") or "ocimum"
+    # The "Toolkit" page: "any" (the default) or "one" (ADR 0065), which leaves out
+    # the ticked extras of the other toolkit family.
+    one_toolkit = gs.get("packagechooser_toolkit") == "one"
 
     return Choices(
-        desktop=gs.get("packagechooser_packagechooser") or "ocimum",
+        desktop=desktop,
         hostname=gs.get("hostname") or "tulsios",
         users=users,
         state_version=state_version,
@@ -81,7 +85,8 @@ def choices_from_globalstorage(gs: dict[str, Any], kbd_model_map: str, state_ver
             p["luksMapperName"]: p["uuid"] for p in claimed_luks if p.get("fs") == "linuxswap"
         },
         root_is_btrfs=root.get("fs") == "btrfs",
-        extras=extras,
+        extras=toolkit_extras(extras, desktop, one_toolkit),
+        one_toolkit=one_toolkit,
         # The "Media" page: "codecs" (the default) or "free".
         codecs=(gs.get("packagechooser_media") or "codecs") != "free",
         # The "Memory" page: "off" (the default) or "zram".

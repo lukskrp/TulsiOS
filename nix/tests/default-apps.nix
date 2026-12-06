@@ -3,6 +3,8 @@
 # ADR 0046: GIMP starts with PhotoGIMP (Photoshop's layout and shortcuts).
 # Solitaire (AisleRiot), the installer's one game, starts a game of Klondike.
 # A screenshot of Lunduke Paint lands in the test's output.
+# ADR 0065: dwm with GTK only has no Qt at all, Brave opens web links, and Lunduke
+# Video (VLC's GTK stand-in) plays music and video, and plays a clip.
 { self }:
 {
   name = "default-apps";
@@ -17,6 +19,25 @@
       ];
       ocimum.desktop.enable = true;
       tulsi.defaultApps.vlc.enable = true;
+      virtualisation.memorySize = 2048;
+    };
+
+  # dwm with "One toolkit family only" (ADR 0065), as the installer writes it, and
+  # VLC ticked, which the installer turned into Lunduke Video.
+  nodes.dwm =
+    { modulesPath, ... }:
+    {
+      imports = [
+        self.nixosModules.default
+        (modulesPath + "/../tests/common/user-account.nix")
+      ];
+      tulsi.dwm.enable = true;
+      tulsi.toolkit.only = true;
+      tulsi.defaultApps.lundukeVideo.enable = true;
+      tulsi.printingScanning.enable = true;
+      tulsi.firewall.enable = true;
+      # Marks need only the file, not the whole index of nixpkgs.
+      tulsi.toolkit.index = builtins.toFile "toolkits.json" (builtins.toJSON { vlc = "qt"; });
       virtualisation.memorySize = 2048;
     };
 
@@ -37,11 +58,20 @@
         pkgs.gimp
         # The installer's one game (Solitaire); tulsipkgs' build, without gcc.
         pkgs.aisleriot
+        # The frugal GTK player (ADR 0065).
+        pkgs.lunduke-video
       ];
+      # Two seconds of test pattern and tone, for Lunduke Video to play.
+      environment.etc."test/clip.mkv".source = pkgs.runCommand "clip.mkv" { nativeBuildInputs = [ pkgs.ffmpeg-headless ]; } ''
+        ffmpeg -loglevel error -f lavfi -i testsrc=duration=2:size=320x240:rate=25 \
+          -f lavfi -i sine=frequency=440:duration=2 -c:v libx264 -c:a aac -shortest $out.mkv
+        mv $out.mkv $out
+      '';
       virtualisation.memorySize = 2048;
     };
 
   testScript = ''
+    import json
     from datetime import timedelta
 
     start_all()
@@ -57,6 +87,22 @@
         # The rest of Ocimum's choices stay.
         assert "application/pdf=xreader.desktop" in mimeapps, mimeapps
         assert "image/jpeg=xviewer.desktop" in mimeapps, mimeapps
+
+    with subtest("dwm, GTK only: Brave for the web, Lunduke Video plays, no Qt at all"):
+        dwm.wait_for_unit("multi-user.target")
+        mimeapps = dwm.succeed("cat /etc/xdg/mimeapps.list")
+        assert "x-scheme-handler/https=brave-origin.desktop" in mimeapps, mimeapps
+        for mime in ["audio/mpeg", "video/mp4"]:
+            assert f"{mime}=org.lunduke.LundukeVideo.desktop" in mimeapps, (mime, mimeapps)
+        dwm.succeed("test -x /run/current-system/sw/bin/brave-origin")
+        dwm.succeed("test -x /run/current-system/sw/bin/lunduke-video")
+        dwm.succeed("test -x /run/current-system/sw/bin/firewall-config")
+        dwm.fail("test -e /run/current-system/sw/bin/firewall-applet")
+        qt = dwm.succeed("nix-store -qR /run/current-system | grep -E -- '-(qt[a-z0-9]*-[56]\\.|python3[.0-9]*-pyqt)' || true")
+        assert qt.strip() == "", qt
+        toolkit = json.loads(dwm.succeed("cat /etc/tulsi/toolkit.json"))
+        assert toolkit["family"] == "gtk" and toolkit["only"] is True, toolkit
+        assert json.loads(dwm.succeed(f"cat {toolkit['index']}")) == {"vlc": "qt"}
 
     with subtest("Lunduke Paint starts and opens a picture"):
         paint.wait_for_x()
@@ -115,5 +161,17 @@
         paint.screenshot("solitaire")
         paint.succeed("pgrep -u alice -f sol")
         paint.fail("grep -Eiq 'error|Segmentation|backtrace' /tmp/sol.log")
+        paint.execute("pkill -u alice -f sol")
+
+    with subtest("Lunduke Video plays a clip"):
+        paint.succeed(f"su - alice -c '{env} lunduke-video /etc/test/clip.mkv >/tmp/video.log 2>&1 &'")
+        paint.wait_until_succeeds(
+            f"su - alice -c '{env} xwininfo -root -tree 2>/dev/null' | grep -qi 'clip.mkv'",
+            timeout=timedelta(seconds=120),
+        )
+        paint.sleep(1)
+        paint.screenshot("lunduke-video")
+        paint.succeed("pgrep -u alice -f 'lunduke-video /etc/test/clip.mkv'")
+        paint.fail("grep -Eq 'Segmentation|core dumped' /tmp/video.log")
   '';
 }

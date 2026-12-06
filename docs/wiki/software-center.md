@@ -3,6 +3,10 @@
 The Software Center installs and removes software. It asks before every change,
 and every change can be undone.
 
+On SonicDE the Software Center is made with Qt and Kirigami, like the rest of that
+desktop, and does the same things in the same places: the pages, Try, and the
+“Install the TulsiOS Way” window. Its keys are the same too.
+
 ## Finding software
 
 The column on the left has several ways to look around:
@@ -26,6 +30,15 @@ The column on the left has several ways to look around:
 
 To find something by name or by what it does, use **Search**, e.g. “video player”
 or “gimp”.
+
+A small **Qt** beside an app's name (on SonicDE: **GTK**) means it is made with the
+toolkit your desktop doesn't use, so it brings that toolkit's libraries along: more
+disk space and memory. Point at it for details. See
+[One toolkit family only](media-and-files.html#one-toolkit-family-only).
+
+**Ladybird (alpha)**, on the Featured page, is a new browser with its own engine.
+It is early: keep Brave Origin, the browser TulsiOS comes with, for your bank and the
+sites you rely on.
 
 **AI Agents** lists coding agents and local AI models (see
 [AI agents and Starah](ai-agents.html)).

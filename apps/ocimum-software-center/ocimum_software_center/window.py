@@ -91,6 +91,9 @@ class Window(Gtk.ApplicationWindow):
         from . import express_model, express_ui
         self.express = express_ui.Express(self)
         has_express = express_model.program() is not None
+        # The home system (ADR 0064): software just for the person, from Arch and the AUR.
+        from . import home_model, home_ui
+        self.home = home_ui.HomeSystem(self) if home_model.program() else None
         pages: list[tuple[str, str, str, Gtk.Widget] | None] = [
             ("featured", "Featured", "starred-symbolic", self._build_featured_page()),
         ]
@@ -105,6 +108,8 @@ class Window(Gtk.ApplicationWindow):
         ]
         if has_express:
             pages.append(("express", "Express", "media-seek-forward-symbolic", self.express.page()))
+        if self.home:
+            pages.append(("home-system", "My Home System", "user-home-symbolic", self.home.page()))
         pages += [
             ("installed", "Installed", "emblem-ok-symbolic", self._build_installed_page()),
             ("extensions", "Extensions", "application-x-addon-symbolic",
@@ -802,6 +807,8 @@ class Window(Gtk.ApplicationWindow):
             self.search_entry.grab_focus()
         elif name == "ai":
             self._show_ai_verdict()
+        elif name == "home-system" and self.home:
+            self.home.refresh()
 
     # --------------------------------------------------------------- search
 
@@ -836,6 +843,11 @@ class Window(Gtk.ApplicationWindow):
         if not packages and windows is None:
             self.search_empty.body.set_text(f"Nothing matches “{query}”.")
             self.search_stack.set_visible_child_name("empty")
+            if self.home:
+                # Arch Linux or the AUR may have it, for the person alone (ADR 0064).
+                none = Gtk.Label(label=f"TulsiOS has nothing that matches “{query}”.",
+                                 xalign=0, wrap=True, margin=10)
+                self._add_home_results(query, before=[none])
             return
         if windows is not None:
             note = Gtk.Label(xalign=0, wrap=True, margin=10)
@@ -858,6 +870,29 @@ class Window(Gtk.ApplicationWindow):
         for package in packages:
             self.search_list.add(self._package_row(package))
         self.search_stack.set_visible_child_name("results")
+        if self.home:
+            self._add_home_results(query)
+
+    def _add_home_results(self, query: str, before: list[Gtk.Widget] = ()) -> None:
+        """Arch Linux's and the AUR's matches under TulsiOS's (ADR 0064), added when
+        they arrive if this search is still the one showing."""
+        serial = self._search_serial
+        pending = list(before)
+
+        def add(widget: Gtk.Widget) -> None:
+            for w in pending:
+                self._add_search_widget(w)
+            pending.clear()
+            self._add_search_widget(widget)
+            self.search_stack.set_visible_child_name("results")
+
+        self.home.search_rows(query, lambda: serial == self._search_serial, add)
+
+    def _add_search_widget(self, widget: Gtk.Widget) -> None:
+        row = Gtk.ListBoxRow(activatable=False, selectable=False)
+        row.add(widget)
+        row.show_all()
+        self.search_list.add(row)
 
     def _package_row(self, package: Package) -> PackageRow:
         row = PackageRow(package)

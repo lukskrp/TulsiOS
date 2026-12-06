@@ -1,34 +1,8 @@
-"""Free equivalents of Windows programs, for search (ADR 0058)."""
+"""Moved to tulsi_software.equivalents (ADR 0066), shared with SonicDE's Qt Software Center.
+This name stays for existing imports: it is the same module."""
 
-from __future__ import annotations
+import sys
 
-import json
-from dataclasses import dataclass
-from importlib import resources
+from tulsi_software import equivalents as _moved
 
-
-@dataclass
-class Equivalent:
-    title: str
-    names: list[str]
-    attrs: list[str]
-
-
-def load(text: str | None = None) -> list[Equivalent]:
-    if text is None:
-        text = resources.files(__package__).joinpath("windows-equivalents.json").read_text("utf-8")
-    return [Equivalent(p["title"], [n.lower() for n in p["names"]], p["attrs"])
-            for p in json.loads(text)["programs"]]
-
-
-def attrs(entries: list[Equivalent]) -> list[str]:
-    return sorted({a for e in entries for a in e.attrs})
-
-
-def match(query: str, entries: list[Equivalent] | None = None) -> Equivalent | None:
-    """The Windows program a search names (the whole query, ignoring case)."""
-    q = " ".join(query.lower().split())
-    for e in entries if entries is not None else load():
-        if q in e.names:
-            return e
-    return None
+sys.modules[__name__] = _moved

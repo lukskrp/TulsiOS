@@ -5,7 +5,14 @@ final: prev: {
   tulsi-tools = final.callPackage ../packages/tulsi-tools.nix { };
   tulsi-package-index = final.callPackage ../packages/package-index.nix { nixpkgsSrc = nixpkgs-src; };
   tulsi-program-index = final.callPackage ../packages/program-index.nix { };
+  tulsi-toolkit-index = final.callPackage ../packages/toolkit-index {
+    nixpkgsSrc = nixpkgs-src;
+    packageIndex = final.tulsi-package-index;
+  };
   ocimum-software-center = final.callPackage ../packages/ocimum-software-center.nix { };
+  # The Software Center's shared core, and its Qt version for SonicDE (ADR 0066).
+  tulsi-software-core = final.callPackage ../packages/tulsi-software-core.nix { };
+  sonic-software-center = final.callPackage ../packages/sonic-software-center.nix { };
   tulsi-terminal = final.callPackage ../packages/tulsi-terminal.nix { };
   ocimum-nix-editor = final.callPackage ../packages/ocimum-nix-editor.nix { };
   ocimum-themes = final.callPackage ../packages/ocimum-themes.nix { };
@@ -16,6 +23,7 @@ final: prev: {
   tulsi-windows-box = final.callPackage ../packages/tulsi-windows-box.nix { };
   tulsi-express = final.callPackage ../packages/tulsi-express.nix { };
   tulsi-run = final.callPackage ../packages/tulsi-run.nix { };
+  tulsi-home = final.callPackage ../packages/tulsi-home.nix { };
   tulsi-update-manager = final.callPackage ../packages/tulsi-update-manager.nix { };
   tulsi-backup = final.callPackage ../packages/tulsi-backup.nix { };
   tulsi-stick = final.callPackage ../packages/tulsi-stick.nix { };

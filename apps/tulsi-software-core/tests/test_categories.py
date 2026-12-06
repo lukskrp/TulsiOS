@@ -1,6 +1,6 @@
 import json
 
-from ocimum_software_center import categories, featured
+from tulsi_software import categories, featured
 
 
 def test_categories_load_and_are_well_formed():

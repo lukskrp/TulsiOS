@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sonic-software-center"
+version = "0.1.0"
+description = "The TulsiOS Software Center on SonicDE: Qt and Kirigami (ADR 0066)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["PySide6", "jeepney", "tulsi-software-core"]
+
+# The same commands as Ocimum's GTK version: the desktops, notifications and other
+# TulsiOS tools start them by these names. tulsi-ai-check and tulsi-webapp come from
+# the core.
+[project.scripts]
+ocimum-software-center = "sonic_software_center.app:main"
+tulsi-try = "sonic_software_center.try_window:main"
+ocimum-approve = "sonic_software_center.approve_window:main"
+tulsi-adopt = "sonic_software_center.adopt:main"
+tulsi-ai-check = "tulsi_software.ai_check:main"
+tulsi-webapp = "tulsi_software.webapps:main"
+
+[tool.setuptools.packages.find]
+include = ["sonic_software_center*"]
+
+[tool.setuptools.package-data]
+sonic_software_center = ["qml/*.qml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

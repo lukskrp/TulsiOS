@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from ocimum_software_center import webapps
+from tulsi_software import webapps
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
 

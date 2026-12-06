@@ -20,7 +20,8 @@
 
 let
   cfg = config.tulsi.adopt;
-  adopt = "${config.ocimum.softwareCenter.package}/bin/tulsi-adopt";
+  # The Qt one on SonicDE (ADR 0066).
+  adopt = "${config.ocimum.softwareCenter.finalPackage}/bin/tulsi-adopt";
 
   shims = map (
     tool:

@@ -9,7 +9,8 @@
       "icon": "applications-internet",
       "intro": "Browsers, email, chat, downloads and remote desktops.",
       "apps": [
-        {"attr": "firefox", "name": "Firefox", "blurb": "The web browser TulsiOS comes with."},
+        {"attr": "firefox", "name": "Firefox", "blurb": "Mozilla's browser, independent of Google's engine."},
+        {"attr": "ladybird", "name": "Ladybird (alpha)", "blurb": "A new browser with its own engine, written from scratch. In alpha: expect bugs."},
         {"attr": "chromium", "name": "Chromium", "blurb": "The open-source browser Google Chrome is built on."},
         {"attr": "epiphany", "name": "Web", "blurb": "A simple, light web browser from GNOME."},
         {"attr": "tor-browser", "name": "Tor Browser", "blurb": "Browses through the Tor network to keep you anonymous."},
@@ -93,6 +94,7 @@
       "apps": [
         {"attr": "vlc", "name": "VLC", "blurb": "Plays almost any video, music, DVD and stream."},
         {"attr": "celluloid", "name": "Celluloid", "blurb": "A simple video player."},
+        {"attr": "lunduke-video", "name": "Lunduke Video", "blurb": "A frugal video and music player, with old-TV effects. No Qt."},
         {"attr": "mpv", "name": "mpv", "blurb": "A minimal, powerful video player."},
         {"attr": "rhythmbox", "name": "Rhythmbox", "blurb": "Your music library: albums, playlists, podcasts and radio."},
         {"attr": "lollypop", "name": "Lollypop", "blurb": "A good-looking music player for your collection."},

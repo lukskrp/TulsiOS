@@ -45,60 +45,19 @@ from .adopt import (
     windows_box_program,
 )
 
-STEPS = (
-    ("about", "What it is"),
-    ("match", "In TulsiOS"),
-    ("how", "How to package it"),
-    ("details", "Details"),
-    ("build", "Build and try"),
-    ("install", "Install"),
-)
-
-KIND_TITLES = {
-    "deb": "Debian/Ubuntu package (.deb)",
-    "rpm": "Fedora/openSUSE package (.rpm)",
-    "appimage": "AppImage",
-    "binary": "Program built for another Linux distribution",
-    "archive": "Archive",
-    "installer": "Installer script",
-    "flatpakref": "Flatpak reference",
-    "url": "Link",
-    "windows": "Windows program",
-}
-
-WINDOWS_TEXT = (
-    "TulsiOS runs Windows programs with Bottles. Each program gets a bottle: its own "
-    "Windows folders, the right version of Wine or Proton, and the Windows parts it "
-    "needs. Bottles asks which bottle to run it in, or makes a new one."
-)
-WINDOWS_WARNING = (
-    "Windows programs run as you, with access to your files. Run only programs you "
-    "trust, from where their makers publish them."
-)
-WINDOWS_BOX_TEXT = (
-    "Didn't work in Bottles? Windows Box runs it in a real Windows, in a virtual "
-    "machine on this computer; its window opens on your desktop like any other."
+from tulsi_software.adopt import (  # noqa: E402,F401 - shared with the Qt wizard (ADR 0066)
+    KIND_TITLES,
+    STEPS,
+    WINDOWS_BOX_TEXT,
+    WINDOWS_TEXT,
+    WINDOWS_WARNING,
+    home_option,
+    step_bar_markup,
 )
 
 
 def log(text: str) -> None:
     print(f"tulsi-adopt: {text}", file=sys.stderr, flush=True)
-
-
-def step_bar_markup(current: str, esc) -> str:
-    """The step bar: done steps dimmed, the current one bold."""
-    names = [n for n, _ in STEPS]
-    at = names.index(current)
-    parts = []
-    for i, (_name, title) in enumerate(STEPS):
-        text = esc(f"{i + 1} {title}")
-        if i == at:
-            parts.append(f"<b>{text}</b>")
-        elif i < at:
-            parts.append(f"<span alpha='55%'>{text}</span>")
-        else:
-            parts.append(f"<span alpha='75%'>{text}</span>")
-    return "  ›  ".join(parts)
 
 
 class Wizard:
@@ -121,6 +80,11 @@ class Wizard:
         self.build_view = None
         self.history: list[str] = []
         self.assistant_installed, self.assistant_ready = recipe_ui.assistant_state()
+        # The home system (ADR 0064): what Arch Linux and the AUR have (None: looking).
+        from . import home_model
+        self.home_program = home_model.program()
+        self.home_found: list[dict] | None = None if self.home_program else []
+        self.home_outcome: tuple[bool, str] | None = None
 
         # What the download is, from its content (a .deb's own name, the programs inside).
         self.info = inspect_file(req.file) if req.file and req.kind != "binary" else {}
@@ -384,6 +348,9 @@ class Wizard:
             if choice == "assistant":
                 self.ask_assistant()
                 return
+            if choice == "home":
+                self.install_home()
+                return
         if current == "match":
             self.go("match", remember=False)
         elif self.matches and current == "about":
@@ -398,7 +365,38 @@ class Wizard:
             return "recipe"
         if default == "assistant" and self.assistant_ready:
             return "assistant"
+        if default == "home" and self.home_targets():
+            return "home"
         return ""
+
+    # The home system's lookup runs beside tulsid's (ADR 0064).
+
+    def start_home_lookup(self) -> None:
+        if not self.home_program:
+            return
+        import threading
+
+        from . import home_model
+
+        names = self.hint["names"][:3]
+
+        def work() -> None:
+            found = home_model.find(names) or []
+            self.GLib.idle_add(self._home_found, found)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _home_found(self, found: list[dict]) -> bool:
+        self.home_found = found
+        log("home system: " + (", ".join(f"{c['name']} ({c['from']})" for c in found) or "nothing"))
+        current = self.stack.get_visible_child_name()
+        if self.home_outcome is not None:
+            return False
+        if (self.matches == [] and self.remembered_choice() == "home" and current in ("about", "match")
+                and not self.home_package_file()):
+            self.install_home()
+        elif current in ("match", "how"):
+            self.go(current, remember=False)
+        return False
 
     def _enter_match(self) -> None:
         page = self.clear("match")
@@ -411,7 +409,8 @@ class Wizard:
             page.pack_start(row, False, False, 0)
             self.set_next("_Next", sensitive=False)
             return
-        can_package = bool(self.get_plan().get("recipe")) or self.assistant_installed
+        can_package = (bool(self.get_plan().get("recipe")) or self.assistant_installed
+                       or bool(self.home_targets()))
         if self.lookup_error:
             page.pack_start(self.label(f"Could not look in TulsiOS: {self.lookup_error}"),
                             False, False, 0)
@@ -469,6 +468,8 @@ class Wizard:
             self.go("details")
         elif choice == "assistant":
             self.ask_assistant()
+        elif choice == "home":
+            self.install_home()
         else:
             self.go("how")
 
@@ -478,12 +479,18 @@ class Wizard:
         Gtk = self.Gtk
         page = self.clear("how")
         plan = self.get_plan()
-        page.pack_start(self.heading("How should TulsiOS package it?"), False, False, 0)
+        page.pack_start(self.heading("How should it be installed?"), False, False, 0)
         self.use_recipe = Gtk.RadioButton.new_with_mnemonic(
-            None, "Package it with a _recipe (no AI model needed)")
-        # Alt shortcuts on this page: r(ecipe), A(ssistant), m(remember), N(ext), B(ack), C(ancel).
+            None, "Package it for TulsiOS with a _recipe (no AI model needed)")
+        # Alt shortcuts on this page: r(ecipe), A(ssistant), j(ust for me), m(remember),
+        # N(ext), B(ack), C(ancel).
         self.use_assistant = Gtk.RadioButton.new_with_mnemonic_from_widget(
-            self.use_recipe, "Ask the _Assistant (an AI agent)")
+            self.use_recipe, "Ask the _Assistant to package it (an AI agent)")
+        self.use_home = Gtk.RadioButton.new_with_mnemonic_from_widget(
+            self.use_recipe, "_Just for me, in my home system" if self.home_package_file()
+            else "_Just for me, from Arch Linux (in my home system)")
+        home_note, home_usable = home_option(self.home_found, bool(self.req.file),
+                                             self.home_package_file())
         recipe_note = (plan.get("title") + "." if plan.get("recipe") else
                        f"No recipe fits: {plan.get('whyNot') or 'TulsiOS cannot read this file.'}"
                        if self.req.file else "Recipes package downloaded files.")
@@ -491,44 +498,90 @@ class Wizard:
                           self.assistant_ready else
                           "It needs an AI model, and none is set up." if self.assistant_installed
                           else "The Assistant is not installed.")
-        for radio, note, usable in ((self.use_recipe, recipe_note, bool(plan.get("recipe"))),
-                                    (self.use_assistant, assistant_note, self.assistant_installed)):
+        options = [(self.use_recipe, recipe_note, bool(plan.get("recipe"))),
+                   (self.use_assistant, assistant_note, self.assistant_installed)]
+        if self.home_program:
+            options.append((self.use_home, home_note, home_usable))
+        for radio, note, usable in options:
             radio.set_sensitive(usable)
             page.pack_start(radio, False, False, 0)
             hint = self.label(note, dim=True)
             hint.set_margin_start(26)
             page.pack_start(hint, False, False, 0)
         default = recipe_ui.packaging_default()
-        prefer_recipe = plan.get("recipe") and (default != "assistant" or not self.assistant_ready)
-        (self.use_recipe if prefer_recipe else self.use_assistant).set_active(True)
+        if default == "home" and home_usable:
+            self.use_home.set_active(True)
+        elif plan.get("recipe") and (default != "assistant" or not self.assistant_ready):
+            self.use_recipe.set_active(True)
+        elif self.assistant_installed or not home_usable:
+            self.use_assistant.set_active(True)
+        else:
+            self.use_home.set_active(True)
         self.url_entry = Gtk.Entry(placeholder_text="Download page or file URL, for the Assistant (optional)")
         self.url_entry.set_text(self.req.url)
         if self.assistant_installed:
             page.pack_start(self.url_entry, False, False, 0)
         self.remember = Gtk.CheckButton.new_with_mnemonic(
             "Re_member my choice (change it in Starah's window)")
-        if plan.get("recipe") and self.assistant_installed:
+        if sum(1 for _r, _n, usable in options if usable) >= 2:
             page.pack_start(self.remember, False, False, 0)
 
         def update(*_args) -> None:
-            recipe = self.use_recipe.get_active()
-            self.set_next("_Next" if recipe else "As_k the Assistant",
-                          sensitive=recipe or self.assistant_installed)
+            if self.use_recipe.get_active():
+                self.set_next("_Next")
+            elif self.use_home.get_active():
+                self.set_next("_Install for Me", sensitive=home_usable)
+            else:
+                self.set_next("As_k the Assistant", sensitive=self.assistant_installed)
 
-        self.use_recipe.connect("toggled", update)
+        for radio, _note, _usable in options:
+            radio.connect("toggled", update)
         update()
 
     def _next_how(self) -> None:
-        recipe = self.use_recipe.get_active()
+        choice = ("recipe" if self.use_recipe.get_active() else
+                  "home" if self.use_home.get_active() else "assistant")
         if self.remember.get_active():
             try:
-                recipe_ui.save_packaging_default("recipe" if recipe else "assistant")
+                recipe_ui.save_packaging_default(choice)
             except OSError as e:
                 log(f"cannot save the choice: {e}")
-        if recipe:
+        if choice == "recipe":
             self.go("details")
+        elif choice == "home":
+            self.install_home()
         else:
             self.ask_assistant()
+
+    def install_home(self) -> None:
+        """Arch Linux's or the AUR's package, just for the person (ADR 0064): the
+        PKGBUILD shown first, then installed in their home system."""
+        from . import home_ui
+
+        targets = self.home_targets()
+        log(f"step: home ({' '.join(targets)})")
+
+        def done(ok: bool, text: str) -> None:
+            log(f"home system: ok={ok} {text}")
+            if not ok and text in ("Nothing was changed.",):
+                return  # declined at the PKGBUILD: stay where it was
+            self.home_outcome = (ok, text)
+            self.go("install")
+        home_ui.install(self.window, targets, done)
+
+    def home_package_file(self) -> bool:
+        """A downloaded .deb or .rpm, which the home system installs as it is."""
+        if not self.home_program or not self.req.file:
+            return False
+        from . import home_model
+        return home_model.is_package_file(self.req.file)
+
+    def home_targets(self) -> list[str]:
+        """What "Just for me" installs: the downloaded .deb or .rpm itself, else
+        Arch's or the AUR's package of the name."""
+        if self.home_package_file():
+            return [self.req.file]
+        return [self.home_found[0]["name"]] if self.home_found else []
 
     def ask_assistant(self) -> None:
         req = self.req
@@ -583,6 +636,20 @@ class Wizard:
         Gtk, esc = self.Gtk, self.esc
         page = self.clear("install")
         o = self.outcome
+        if self.home_outcome is not None:
+            ok, text = self.home_outcome
+            if ok:
+                page.pack_start(self.heading("Installed in your home system"), False, False, 0)
+                page.pack_start(self.label(
+                    f"{text} Its apps are in your app menu and its commands work in a terminal. "
+                    "Remove it, update it or undo the change in the Software Center's My Home "
+                    "System page, or with “tulsi home”."), False, False, 0)
+            else:
+                page.pack_start(self.heading("It wasn't installed"), False, False, 0)
+                page.pack_start(self.label(text or "It didn't work."), False, False, 0)
+            self.set_next(None)
+            self.cancel.set_label("_Close")
+            return
         if o.get("ok"):
             page.pack_start(self.heading(f"{o['name']} {o.get('version', '')} is ready"), False, False, 0)
             lines = ["Programs: " + esc(", ".join(o.get("programs") or []))]
@@ -659,5 +726,6 @@ class Wizard:
         # A Windows program isn't packaged: nothing to look up.
         if self.req.kind != "windows":
             self.start_lookup()
+            self.start_home_lookup()
         self.Gtk.main()
         return 0

@@ -1,6 +1,6 @@
 import pytest
 
-from ocimum_software_center.links import LinkError, parse_extension_link
+from tulsi_software.links import LinkError, parse_extension_link
 
 UBLOCK_CHROME = "cjpalhdlnbpafiamejdnhcphjbkeiagm"
 

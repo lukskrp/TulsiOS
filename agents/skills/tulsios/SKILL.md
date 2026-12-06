@@ -53,6 +53,7 @@ undone, and a rebuild that fails is rolled back on its own.
 | any other setting: Docker, groups, drivers, Steam, kernel, unfree | `tulsi config` (below) |
 | software that isn't in nixpkgs: a download, an AppImage, a .deb | a Recipe (below) |
 | to run a downloaded Linux program or AppImage once, without installing it | `tulsi-run PROGRAM ARGS` (a compatibility environment; ADR 0049). Not for something kept: that's a Recipe |
+| software just for the person, from Arch Linux or the AUR | tell them `tulsi home install NAME` (the home system, ADR 0064), or `tulsi home install FILE` for a downloaded .deb/.rpm; only they can run it. You may use what's there: `tulsi home list`, `tulsi home run PROGRAM` |
 
 Never turn on *Run programs from other distributions automatically* for the
 person (the marker file, `tulsi-run --automatic on`, the window's checkbox, or
@@ -121,6 +122,12 @@ that worked.
 **Memory:** compressed swap in RAM (zram, ADR 0062) is opt-in:
 `tulsi.memory.zram.enable = true;`. If the person runs out of memory, check
 `swapon --show` and offer that line (their choice) before a swap file.
+
+**One toolkit family (ADR 0065):** `tulsi.toolkit.only = true;` keeps the computer to
+the desktop's toolkit (GTK on Ocimum and dwm, Qt on SonicDE); `cat
+/etc/tulsi/toolkit.json` shows it. When it's on, prefer apps of that family (the
+toolkit index in that file says which is which) and say so before installing one
+that brings in the other.
 
 **Groups:** each person already has a block `users.users."NAME" = { … extraGroups
 = [ "networkmanager" "wheel" … ]; };`. Add the group to that list. A second
@@ -272,7 +279,9 @@ opens the same window.
 - **Inside a virtualenv or a project** the real tools run as usual, and the
   project's dependencies stay in the project.
 - **`apt`, `dnf`, `pacman`, `zypper`, `snap` and `brew` don't exist** on TulsiOS.
-  Use `tulsi match --tool apt NAME` to find the package.
+  Use `tulsi match --tool apt NAME` to find the package. Inside the person's home
+  system (`tulsi home shell`, ADR 0064) pacman and makepkg are real, but only the
+  person changes it: suggest `tulsi home install NAME` to them.
 
 ## Undo and history
 

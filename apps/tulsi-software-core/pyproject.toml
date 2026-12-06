@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tulsi-software-core"
+version = "0.1.0"
+description = "The TulsiOS Software Centers' shared, toolkit-free logic and catalogue"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+tulsi-ai-check = "tulsi_software.ai_check:main"
+tulsi-webapp = "tulsi_software.webapps:main"
+
+[tool.setuptools.packages.find]
+include = ["tulsi_software*"]
+
+[tool.setuptools.package-data]
+tulsi_software = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

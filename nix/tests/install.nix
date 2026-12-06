@@ -218,7 +218,7 @@ in
         lock = json.loads(installer.succeed("cat /mnt/etc/nixos/flake.lock"))
         assert lock["nodes"]["tulsi"]["original"]["ref"] == "stable", lock
         assert lock["nodes"]["tulsi"]["locked"]["narHash"] == "${self.narHash}", lock
-        installer.succeed("grep -q firefox /mnt/etc/nixos/tulsi/state.json")
+        installer.succeed("grep -q packages /mnt/etc/nixos/tulsi/state.json")
         installer.succeed("grep -q 'fileSystems.\"/\"' /mnt/etc/nixos/hardware-configuration.nix")
         # Let the test driver talk to the installed system, like nixpkgs' installer tests.
         installer.succeed(

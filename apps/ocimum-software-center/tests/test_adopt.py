@@ -98,6 +98,18 @@ def test_terminal_text_points_to_the_tulsios_way():
     assert "tulsi install vlc" in text
 
 
+def test_terminal_text_offers_the_home_system():
+    """ADR 0064: with tulsi-home installed, other systems' install commands also
+    point to installing it just for the person, from Arch Linux or the AUR."""
+    text = terminal_text(parse_shim("pacman", ["-S", "neofetch"]), home=True)
+    assert "  tulsi home install neofetch\n" in text + "\n"
+    text = terminal_text(parse_shim("apt", ["install", "vlc"]), home=True)
+    assert "tulsi home install vlc   # Arch's names can differ" in text
+    assert "tulsi home" not in terminal_text(parse_shim("apt", ["install", "vlc"]), home=False)
+    # Language installers' names aren't Arch's.
+    assert "tulsi home" not in terminal_text(parse_shim("pip", ["install", "requests"]), home=True)
+
+
 def test_shim_hands_the_command_to_the_window(monkeypatch, capsys):
     """The shim opens the window in a new process; the tool and command must reach it."""
     import subprocess
@@ -168,3 +180,11 @@ def test_assistant_prompt_carries_the_file_in_the_store():
     prompt = assistant_prompt(req, store_path="/nix/store/abc-frob-1.0.tar.gz",
                               file_hash="sha256-xyz")
     assert '"frob"' in prompt and "requireFile" in prompt and "sha256-xyz" in prompt
+
+
+def test_terminal_text_for_a_downloaded_deb():
+    """ADR 0064 milestone 3: `apt install ./x.deb` can go in the home system as it is."""
+    req = parse_shim("apt", ["install", "./Downloads/my app_1.0_amd64.deb"])
+    text = terminal_text(req, home=True)
+    assert "  tulsi home install './Downloads/my app_1.0_amd64.deb'" in text, text
+    assert "tulsi home" not in terminal_text(req, home=False)

@@ -267,6 +267,26 @@ def test_vlc_is_a_setting_that_makes_it_the_player(tmp_path):
     assert json.loads(render.initial_state(initial, ["vlc"]))["packages"] == ["firefox"]
 
 
+def test_lunduke_video_is_a_setting_too(tmp_path):
+    text = render.configuration_nix(choices(extras=["lunduke-video"]))
+    assert "tulsi.defaultApps.lundukeVideo.enable = true;" in text
+    nix_parses(text, tmp_path)
+    initial = '{"version": 1, "packages": []}'
+    assert json.loads(render.initial_state(initial, ["lunduke-video"]))["packages"] == []
+
+
+def test_one_toolkit_family(tmp_path):
+    assert "tulsi.toolkit" not in render.configuration_nix(choices())
+    text = render.configuration_nix(choices(one_toolkit=True))
+    assert "tulsi.toolkit.only = true;" in text and "only, GTK," in text
+    nix_parses(text, tmp_path)
+    assert "only, Qt," in render.configuration_nix(choices(desktop="sonic", one_toolkit=True))
+    assert render.toolkit_extras(["vlc"], "ocimum", True) == ["lunduke-video"]
+    assert render.toolkit_extras(["vlc", "lunduke-video"], "dwm", True) == ["lunduke-video"]
+    assert render.toolkit_extras(["vlc", "gimp"], "sonic", True) == ["vlc"]
+    assert render.toolkit_extras(["vlc", "gimp"], "ocimum", False) == ["vlc", "gimp"]
+
+
 def test_extras_are_known_and_go_into_the_initial_state():
     with pytest.raises(InvalidChoice):
         render.validate(choices(extras=["steam"]))

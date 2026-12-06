@@ -33,6 +33,33 @@ let
     map (portOf "tcp") (fw.allowedTCPPorts ++ fw.allowedTCPPortRanges)
     ++ map (portOf "udp") (fw.allowedUDPPorts ++ fw.allowedUDPPortRanges);
 
+  firewalldGui = pkgs.firewalld.override { withGui = true; };
+  # GTK only (ADR 0065): firewall-config without the Qt tray applet, whose Python
+  # brings PyQt6 and with it all of Qt 6, QtWebEngine included (about 800 MB).
+  pythonGtk = pkgs.python3.withPackages (ps: [
+    ps.dbus-python
+    ps.nftables
+    ps.pygobject3
+  ]);
+  isQt = p: lib.hasInfix "wrap-qt" (p.name or "") || (p.pname or "") == "qtbase";
+  firewalldGtk = firewalldGui.overrideAttrs (old: {
+    nativeBuildInputs = lib.filter (p: !isQt p) old.nativeBuildInputs;
+    buildInputs = map (p: if lib.hasSuffix "-env" (p.name or "") then pythonGtk else p) (
+      lib.filter (p: !isQt p) old.buildInputs
+    );
+    postInstall = old.postInstall + ''
+      rm $out/bin/firewall-applet $out/etc/xdg/autostart/firewall-applet.desktop
+    '';
+    preFixup = ''
+      makeWrapperArgs+=("''${gappsWrapperArgs[@]}")
+    '';
+    postFixup = ''
+      chmod +x $out/share/firewalld/*.py
+      patchShebangs --host $out/share/firewalld/*.py
+      wrapPythonProgramsIn "$out/bin" "$out ${pythonGtk}"
+    '';
+  });
+
   rulesFor = profile: lib.filter (r: lib.elem profile r.profiles) cfg.allowed;
   portsFor =
     profile:
@@ -146,7 +173,7 @@ in
     services.firewalld = {
       enable = cfg.active;
       # With firewall-config, firewalld's GTK window (Advanced… in the Firewall app).
-      package = pkgs.firewalld.override { withGui = true; };
+      package = if config.tulsi.toolkit.gtkOnly then firewalldGtk else firewalldGui;
       # Unclassified networks are public until the person says otherwise (the prompt).
       settings.DefaultZone = "public";
       zones = {

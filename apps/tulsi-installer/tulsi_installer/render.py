@@ -19,11 +19,36 @@ DESKTOPS = ("ocimum", "sonic", "dwm")
 # Software the person can tick on the installer's "Extra software" page; each is a
 # package downloaded during the installation and kept in tulsi/state.json, so the
 # Software Center can remove it later.
-EXTRAS = ("libreoffice", "bottles", "lutris", "vlc", "msfonts", "xournal", "gimp", "solitaire")
+EXTRAS = ("libreoffice", "bottles", "lutris", "vlc", "lunduke-video", "msfonts", "xournal", "gimp", "solitaire")
 # The extras that are packages (state.json); the others are settings in
-# configuration.nix (ADR 0035, 0041).
+# configuration.nix (ADR 0035, 0041, 0065).
 # Each as its package: Lutris without its bundled Steam, which is unfree.
 PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": "lutris-free", "xournal": "xournalpp", "gimp": "gimp", "solitaire": "aisleriot"}
+# The "Toolkit" page's "One toolkit family only" (ADR 0065): GTK on Ocimum Desktop and
+# dwm, Qt on SonicDE. The extras of the other family are left out at install time
+# (the page can't hide them on the Extra software page); with GTK, a ticked VLC
+# becomes Lunduke Video, the GTK player.
+# Keep in step with installer/calamares/modules/tulsios-online/main.py.
+NOT_GTK_EXTRAS = ("vlc", "lutris")
+NOT_QT_EXTRAS = ("bottles", "lutris", "xournal", "gimp", "solitaire", "lunduke-video")
+
+
+def toolkit_family(desktop: str) -> str:
+    """The toolkit family a desktop's own apps use: "qt" for SonicDE, else "gtk"."""
+    return "qt" if desktop == "sonic" else "gtk"
+
+
+def toolkit_extras(extras: list[str], desktop: str, one_toolkit: bool) -> list[str]:
+    """The ticked extras that are installed: all of them, or with one toolkit family
+    only, those of the desktop's family (VLC turning into Lunduke Video on GTK)."""
+    if not one_toolkit:
+        return list(extras)
+    if toolkit_family(desktop) == "qt":
+        return [e for e in extras if e not in NOT_QT_EXTRAS]
+    kept = [e for e in extras if e not in NOT_GTK_EXTRAS]
+    if "vlc" in extras and "lunduke-video" not in kept:
+        kept.append("lunduke-video")
+    return kept
 BOOT_KINDS = ("uefi", "bios", "none")
 HOST_MODULE = "nix/hosts/desktop"
 DEFAULT_GROUPS = ("networkmanager", "wheel", "lp", "scanner")
@@ -71,6 +96,10 @@ class Choices:
     codecs: bool = True
     # Compressed swap in RAM (the installer's "Memory" page; off by default, ADR 0062).
     zram: bool = False
+    # Software of one toolkit family only (the installer's "Toolkit" page, ADR 0065):
+    # GTK on Ocimum Desktop and dwm, Qt on SonicDE. `extras` are then already the
+    # ones toolkit_extras keeps.
+    one_toolkit: bool = False
 
 
 _HOSTNAME = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
@@ -305,6 +334,11 @@ def configuration_nix(c: Choices) -> str:
             "  # VLC, the player for all music and video (ADR 0041).",
             "  tulsi.defaultApps.vlc.enable = true;",
         ]
+    if "lunduke-video" in c.extras:
+        media += [
+            "  # Lunduke Video (GTK, no Qt), a player for music and video (ADR 0065).",
+            "  tulsi.defaultApps.lundukeVideo.enable = true;",
+        ]
     if "msfonts" in c.extras:
         media += [
             "  # Microsoft's fonts (Arial, Times New Roman, …); they are unfree.",
@@ -318,6 +352,14 @@ def configuration_nix(c: Choices) -> str:
             "",
             "  # Compressed swap in memory (zram), chosen in the installer (ADR 0062).",
             "  tulsi.memory.zram.enable = true;",
+        ]
+    if c.one_toolkit:
+        family = "GTK" if toolkit_family(c.desktop) == "gtk" else "Qt"
+        out += [
+            "",
+            f"  # Software of one toolkit family only, {family}, chosen in the installer",
+            "  # (ADR 0065). The Software Center marks the apps that bring in the other one.",
+            "  tulsi.toolkit.only = true;",
         ]
     out += [
         "",

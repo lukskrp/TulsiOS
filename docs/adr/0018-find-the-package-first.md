@@ -161,6 +161,8 @@ The Software Center's "Install from a File or Link…" (Search page, and the act
 - **Developers keep their tools.** `pip install` inside a virtualenv, `npm install` in
   a project and `cargo build` reach the real tools, which come first on PATH.
 - **Installing system-wide is still the only scope** (state.json `packages`).
+  (Since ADR 0064, a person can also install software just for themselves, from Arch
+  Linux or the AUR, in their home system: `tulsi home`.)
 - **Recipes have limits.**
   - Software outside the templates, unusual layouts, Python projects, installer
     scripts and source builds that need libraries the tables do not know stay with

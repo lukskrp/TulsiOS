@@ -31,6 +31,7 @@ KEYS = [
     "packagechooser_extras",
     "packagechooser_media",
     "packagechooser_memory",
+    "packagechooser_toolkit",
     "hostname",
     "username",
     "fullname",

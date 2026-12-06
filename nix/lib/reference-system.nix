@@ -18,6 +18,8 @@
   desktop,
   boot,
   testing ? false,
+  # The installer's "One toolkit family only" (tulsi.toolkit.only, ADR 0065).
+  toolkitOnly ? false,
 }:
 self.inputs.nixpkgs.lib.nixosSystem {
   modules = [
@@ -34,6 +36,7 @@ self.inputs.nixpkgs.lib.nixosSystem {
 
         networking.hostName = "reference";
         tulsi.desktop.session = desktop;
+        tulsi.toolkit.only = toolkitOnly;
         # The installer's default (the "Media" page, ADR 0035), so that installing
         # with codecs needs no network either.
         tulsi.codecs.enable = true;

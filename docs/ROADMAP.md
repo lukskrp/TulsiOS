@@ -348,6 +348,26 @@ Each one is a release people can test.
       - a scripted release pipeline;
       - a tested LUKS install;
       - [x] the Secure Boot decision: own keys, opt-in from Drivers (ADR 0063);
+      - the home system (ADR 0064): software just for one person, from Arch Linux and
+        the AUR, in ~/.local/system:
+        - [x] milestone 1: `tulsi home` (pacman in rootless namespaces, AUR PKGBUILDs,
+          menu and PATH exports, a snapshot before every change);
+        - [x] milestone 2: "Just for me" in the install wizard, the My Home System page
+          and Arch/AUR search results in the Software Center, PKGBUILD review (built
+          exactly as looked at), weekly update notices;
+        - [x] milestone 3: .deb and .rpm files turned into Arch packages, their
+          libraries found in Arch (`pacman -F`);
+      - [x] one toolkit family (ADR 0065): the installer's "Toolkit" page (GTK only
+        on Ocimum and dwm, Qt only on SonicDE), Qt/GTK marks in the Software Center,
+        Lunduke Video as an extra, Ladybird (alpha) featured, Brave instead of Firefox
+        on every desktop;
+      - [x] a Qt Software Center for SonicDE (ADR 0066), PySide6 and Kirigami over a core
+        shared with the GTK one:
+        - [x] milestone 1: the main window (browsing, search, installed, extensions,
+          updates, history, the change flow and its dialogs);
+        - [x] milestone 2: AI Agents, Express, My Home System, Try, Approve;
+        - [x] milestone 3: the install wizard ("Install the TulsiOS Way"); SonicDE
+          now gets only the Qt one;
       - the security-update policy and its first point release;
       - cache backups.
 - [ ] **0.5 "Everyone":**

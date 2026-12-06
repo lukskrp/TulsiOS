@@ -16,11 +16,11 @@
 runCommand "ai-agents-index"
   {
     nativeBuildInputs = [ jq ];
-    agents = ../../apps/ocimum-software-center/ocimum_software_center/ai-agents.json;
-    featured = ../../apps/ocimum-software-center/ocimum_software_center/featured.json;
-    categories = ../../apps/ocimum-software-center/ocimum_software_center/categories.json;
-    equivalents = ../../apps/ocimum-software-center/ocimum_software_center/windows-equivalents.json;
-    models = ../../apps/ocimum-software-center/ocimum_software_center/ai-models.json;
+    agents = ../../apps/tulsi-software-core/tulsi_software/ai-agents.json;
+    featured = ../../apps/tulsi-software-core/tulsi_software/featured.json;
+    categories = ../../apps/tulsi-software-core/tulsi_software/categories.json;
+    equivalents = ../../apps/tulsi-software-core/tulsi_software/windows-equivalents.json;
+    models = ../../apps/tulsi-software-core/tulsi_software/ai-models.json;
     allowed = builtins.toJSON (unfreeAgents ++ unfreeApps);
   }
   ''

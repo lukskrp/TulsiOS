@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from ocimum_software_center import ai_agents, express_model as em
+from tulsi_software import ai_agents, express_model as em
 
 # The package's check sets it (its source is only this app); in the repo, the file.
 TABLE = Path(os.environ.get("TULSI_AGENT_CLIS")

@@ -55,7 +55,10 @@ again, use any of the same three places.
 
 Some programs still won't run this way: ones that need administrator rights, a
 driver, or a library the environment doesn't have. For those, and for programs you
-use every day, install it the TulsiOS way: ask the Assistant to package it.
+use every day, install it the TulsiOS way: ask the Assistant to package it. Or, just
+for you, install it in your [home system](home-system.html) from Arch Linux or the
+AUR (`tulsi home install NAME`), or install the .deb or .rpm itself there
+(`tulsi home install FILE`); either way the libraries it needs come from Arch Linux.
 
 Windows programs are different: they run with Bottles (see
 [Windows programs](windows-programs.html)).

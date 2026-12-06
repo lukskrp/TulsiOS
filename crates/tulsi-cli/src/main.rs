@@ -81,6 +81,11 @@ package downloaded software without a model (Recipes, ADR 0018):
   show FILE                         summarize a state file
   version
 
+software just for you, in your home (ADR 0064; not checked by TulsiOS):
+  home install NAME...|FOLDER       from Arch Linux's repositories or the AUR, into
+                                    ~/.local/system (`tulsi home help`: all of it)
+  home remove|update|search|list|run|rollback ...
+
 options:
   -n, --dry-run   show what would change, do nothing
   -q, --quiet     do not print rebuild output";
@@ -92,6 +97,20 @@ struct Options {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    // The home system (ADR 0064) is a program of its own: `tulsi home …` runs
+    // `tulsi-home …`, every argument after `home` untouched (`tulsi home run x -q`).
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(i) = raw.iter().position(|a| !a.starts_with('-')) {
+        if raw[i] == "home" {
+            use std::os::unix::process::CommandExt as _;
+            let err = std::process::Command::new("tulsi-home")
+                .args(&raw[i + 1..])
+                .exec();
+            eprintln!("tulsi: the home system isn't on this computer (tulsi-home: {err})");
+            return ExitCode::FAILURE;
+        }
+    }
+
     let mut opts = Options {
         dry_run: false,
         quiet: false,
@@ -738,7 +757,12 @@ async fn upgrade(opts: &Options, now: bool) -> Result<ExitCode, String> {
     let proxy = proxy().await?;
     let proxy_ref = &proxy;
     if now {
-        run_job(opts, proxy_ref, || async move { proxy_ref.upgrade_now().await }).await
+        run_job(
+            opts,
+            proxy_ref,
+            || async move { proxy_ref.upgrade_now().await },
+        )
+        .await
     } else {
         run_job(opts, proxy_ref, || async move { proxy_ref.upgrade().await }).await
     }

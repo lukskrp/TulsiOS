@@ -2,6 +2,7 @@
 # gtk3; on TulsiOS the system-wide graft (ocimum.gtk3o) makes it use GTK3-O.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
@@ -35,7 +36,11 @@ python3Packages.buildPythonApplication {
     gettext
   ];
   buildInputs = [ gtk3 ];
-  dependencies = [ python3Packages.pygobject3 ];
+  dependencies = [
+    python3Packages.pygobject3
+    # The catalogue and view-model, shared with SonicDE's Qt version (ADR 0066).
+    (callPackage ./tulsi-software-core.nix { })
+  ];
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook ];
   preCheck = ''

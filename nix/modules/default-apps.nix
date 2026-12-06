@@ -11,7 +11,8 @@
 # - dwm: zathura, xviewer, mpv, xarchiver.
 #
 # Every desktop also gets Lunduke Paint (ADR 0041), and VLC when it was ticked in
-# the installer: then it plays all music and video (tulsi.defaultApps.vlc).
+# the installer: then it plays all music and video (tulsi.defaultApps.vlc). Lunduke
+# Video, the frugal GTK player (ADR 0065), does the same when ticked, below VLC.
 {
   config,
   lib,
@@ -99,6 +100,10 @@ in
     vlc.enable = lib.mkEnableOption ''
       VLC, as the player for all music and video (the installer's "Extra software"
       page turns this on when VLC is ticked)'';
+    lundukeVideo.enable = lib.mkEnableOption ''
+      Lunduke Video (GTK and mpv, no Qt), as the player for all music and video,
+      unless VLC is on too (the installer turns this on when Lunduke Video is
+      ticked, or VLC with "One toolkit family only" on a GTK desktop, ADR 0065)'';
   };
 
   config = lib.mkMerge [
@@ -110,6 +115,13 @@ in
     (lib.mkIf cfg.vlc.enable {
       environment.systemPackages = [ pkgs.vlc ];
       xdg.mime.defaultApplications = lib.genAttrs (audio ++ video) (_: lib.mkOverride 900 "vlc.desktop");
+    })
+    # Just below VLC: with both ticked, VLC plays.
+    (lib.mkIf cfg.lundukeVideo.enable {
+      environment.systemPackages = [ pkgs.lunduke-video ];
+      xdg.mime.defaultApplications = lib.genAttrs (audio ++ video) (
+        _: lib.mkOverride 910 "org.lunduke.LundukeVideo.desktop"
+      );
     })
 
     (lib.mkIf config.ocimum.desktop.enable {

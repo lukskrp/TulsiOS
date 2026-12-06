@@ -32,7 +32,8 @@ tulsid's bootstrap generated that flake on first boot, and only for the developm
   - `configuration.nix`: hostname, users, locale, keyboard, boot loader and
     `tulsi.desktop.session`;
   - `hardware-configuration.nix`;
-  - `tulsi/state.json`, starting with `state/initial.json` (Firefox).
+  - `tulsi/state.json`, starting with `state/initial.json` (Firefox; empty since
+    ADR 0065, which gives every desktop Brave Origin instead).
 - **One template.** `data/system-flake.nix.in` is the single flake template. tulsid's
   bootstrap and the installer both fill it in. The flake imports
   `hardware-configuration.nix` when it exists, so `configuration.nix` holds no

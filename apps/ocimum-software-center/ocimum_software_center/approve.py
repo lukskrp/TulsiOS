@@ -9,30 +9,10 @@ Reject is the default button, so pressing Enter never approves by accident.
 
 from __future__ import annotations
 
-import json
 import sys
 
-APPROVED, REJECTED, INVALID = 0, 1, 2
-
-
-def parse_request(text: str) -> dict:
-    """Validates the request; raises ValueError with a readable message."""
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"not JSON: {e}") from e
-    if not isinstance(data, dict):
-        raise ValueError("expected a JSON object")
-    changes = data.get("changes")
-    if not isinstance(changes, list) or not changes or not all(isinstance(c, str) for c in changes):
-        raise ValueError("'changes' must be a non-empty list of strings")
-    return {
-        "title": str(data.get("title") or "A program wants to change this system"),
-        "reason": str(data.get("reason") or "(no reason given)"),
-        "changes": changes,
-        "diff": data.get("diff") if isinstance(data.get("diff"), str) else None,
-        "requester": str(data.get("requester") or "an unknown program"),
-    }
+# The request and the exit codes, shared with SonicDE's Qt window (ADR 0066).
+from tulsi_software.approval import APPROVED, INVALID, REJECTED, parse_request  # noqa: F401
 
 
 def run_dialog(request: dict) -> int:

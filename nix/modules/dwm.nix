@@ -54,6 +54,13 @@ in
       default = "#1b1f1c";
       description = "Background colour when there is no wallpaper.";
     };
+
+    browser = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = config.ocimum.desktop.browser.package;
+      defaultText = lib.literalExpression "config.ocimum.desktop.browser.package";
+      description = "The web browser that comes with the session (Brave Origin, as on Ocimum), opening web links. null: none.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -97,7 +104,19 @@ in
       pkgs.mint-themes
       pkgs.mint-y-icons
       pkgs.adwaita-icon-theme
-    ];
+    ]
+    ++ lib.optional (cfg.browser != null) cfg.browser;
+
+    # The browser opens web links, as on Ocimum.
+    xdg.mime.enable = true;
+    xdg.mime.defaultApplications = lib.mkIf (cfg.browser != null) (
+      lib.genAttrs [
+        "text/html"
+        "application/xhtml+xml"
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+      ] (_: lib.mkDefault config.ocimum.desktop.browser.desktopFile)
+    );
 
     programs.slock.enable = true;
     programs.gnome-disks.enable = lib.mkDefault true;

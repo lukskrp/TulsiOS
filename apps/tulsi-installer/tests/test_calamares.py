@@ -87,3 +87,22 @@ def test_extra_software_ticked_in_the_installer():
     c = choices_from_globalstorage(gs(packagechooser_extras="libreoffice,bottles,lutris,vlc,xournal,solitaire"), KBD, "26.05")
     assert c.extras == ["libreoffice", "bottles", "lutris", "vlc", "xournal", "solitaire"]
     render.validate(c)
+
+
+def test_one_toolkit_family_leaves_out_the_other_familys_extras():
+    ticked = "libreoffice,bottles,lutris,vlc,gimp,solitaire"
+    # Any toolkit (the default): everything ticked.
+    c = choices_from_globalstorage(gs(packagechooser_extras=ticked), KBD, "26.05")
+    assert not c.one_toolkit and "vlc" in c.extras and "lutris" in c.extras
+    # dwm (GTK): no VLC or Lutris (Qt); VLC's place goes to Lunduke Video.
+    c = choices_from_globalstorage(
+        gs(packagechooser_extras=ticked, packagechooser_toolkit="one"), KBD, "26.05")
+    assert c.one_toolkit
+    assert c.extras == ["libreoffice", "bottles", "gimp", "solitaire", "lunduke-video"]
+    render.validate(c)
+    # SonicDE (Qt): the GTK extras stay out; VLC (Qt) and LibreOffice stay.
+    c = choices_from_globalstorage(
+        gs(packagechooser_packagechooser="sonic", packagechooser_extras=ticked + ",lunduke-video",
+           packagechooser_toolkit="one"), KBD, "26.05")
+    assert c.extras == ["libreoffice", "vlc"]
+    render.validate(c)

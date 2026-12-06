@@ -14,4 +14,11 @@ map (r: import ../../lib/reference-system.nix ({ inherit self testing; } // r)) 
     desktop = "dwm";
     boot = "bios";
   }
+  # "One toolkit family only" (ADR 0065): the Qt-free firewalld, hplip and Brave,
+  # which dwm's GTK only uses too.
+  {
+    desktop = "ocimum";
+    boot = "uefi";
+    toolkitOnly = true;
+  }
 ]

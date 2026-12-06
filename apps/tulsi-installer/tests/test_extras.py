@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(
 
 
 def conf_ids():
-    return re.findall(r"^    - id: (\w+)", CONF.read_text(), re.MULTILINE)
+    return re.findall(r"^    - id: ([\w-]+)", CONF.read_text(), re.MULTILINE)
 
 
 def online_keys():
@@ -44,7 +44,7 @@ def online_keys():
 def closure_ids():
     text = CLOSURES.read_text()
     block = text.split("roots = {", 1)[1].split("};", 1)[0]
-    return set(re.findall(r"^\s{4}(\w+) = \[", block, re.MULTILINE))
+    return set(re.findall(r"^\s{4}([\w-]+) = \[", block, re.MULTILINE))
 
 
 def test_extra_ids_match_everywhere():
@@ -61,7 +61,7 @@ def test_every_extra_shows_its_download_size():
     text = CONF.read_text()
     for extra in conf_ids():
         block = re.search(
-            r"    - id: {}.*?(?=^    - id: |\Z)".format(extra), text,
+            r"    - id: {}\n.*?(?=^    - id: |\Z)".format(re.escape(extra)), text,
             re.MULTILINE | re.DOTALL,
         ).group(0)
         m = re.search(r"\(download: about ([^)]*)\)", block)

@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Ocimum Software Center: install and remove software on TulsiOS"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = ["PyGObject"]
+dependencies = ["PyGObject", "tulsi-software-core"]
 
 [project.scripts]
 ocimum-software-center = "ocimum_software_center.app:main"
@@ -20,9 +20,6 @@ tulsi-try = "ocimum_software_center.try_app:main"
 
 [tool.setuptools.packages.find]
 include = ["ocimum_software_center*"]
-
-[tool.setuptools.package-data]
-ocimum_software_center = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

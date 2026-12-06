@@ -24,6 +24,8 @@ let
     lutris = [ installed.lutris-free ];
     # Ticked, VLC is a setting (tulsi.defaultApps.vlc), but it still downloads.
     vlc = [ installed.vlc ];
+    # The same for Lunduke Video (tulsi.defaultApps.lundukeVideo, ADR 0065).
+    lunduke-video = [ installed.lunduke-video ];
     # Microsoft's fonts (unfree).
     msfonts = [ unfree.corefonts ];
     xournal = [ installed.xournalpp ];

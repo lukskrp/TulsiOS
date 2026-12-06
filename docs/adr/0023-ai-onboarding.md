@@ -19,7 +19,7 @@ those installs would be neither recorded nor undoable.
 
 ## Decision
 
-- **A curated list, as data.** `ocimum_software_center/ai-agents.json` names
+- **A curated list, as data.** `tulsi_software/ai-agents.json` (in `apps/tulsi-software-core` since ADR 0066) names
   the packages in three sections:
   - coding agents in the terminal: OpenCode, Claude Code, Codex, Gemini CLI,
     Qwen Code, Aider, Goose, Crush, Antigravity CLI (agy), GitHub Copilot CLI,

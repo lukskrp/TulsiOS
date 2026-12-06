@@ -1,4 +1,4 @@
-from ocimum_software_center.model import (
+from tulsi_software.model import (
     JobTracker,
     Package,
     describe_change,
@@ -31,7 +31,7 @@ def test_ops():
 
 
 def test_extensions():
-    from ocimum_software_center.model import extensions_of, ops_remove_extension
+    from tulsi_software.model import extensions_of, ops_remove_extension
 
     state = {"browserExtensions": {"chromium": ["b" * 32], "firefox": ["z@x", "a@x"]}}
     assert extensions_of(state) == [("firefox", "a@x"), ("firefox", "z@x"), ("chromium", "b" * 32)]
@@ -59,7 +59,7 @@ def test_history_title():
 
 
 def test_history_by():
-    from ocimum_software_center.model import history_by
+    from tulsi_software.model import history_by
 
     assert history_by("") == ""
     assert history_by("starah-assistant") == "by the Assistant"
@@ -69,7 +69,7 @@ def test_history_by():
 
 
 def test_done_text():
-    from ocimum_software_center.model import done_text
+    from tulsi_software.model import done_text
 
     assert done_text("Installing vlc") == "vlc was installed."
     assert done_text("Removing gimp") == "gimp was removed."
@@ -79,7 +79,7 @@ def test_done_text():
 
 
 def test_upgrade_status():
-    from ocimum_software_center.model import upgrade_status
+    from tulsi_software.model import upgrade_status
 
     base = {"following": "github:lukskrp/TulsiOS/stable", "currentVersion": "0.1.0", "error": ""}
     title, detail, can = upgrade_status({**base, "available": True, "availableVersion": "0.2.0"})
@@ -139,7 +139,7 @@ def test_job_tracker_cancel():
 
 
 def test_allow_listed_unfree_agent_needs_its_licence_accepted():
-    from ocimum_software_center.model import describe_change, ops_install
+    from tulsi_software.model import describe_change, ops_install
 
     p = Package.from_json({"attr": "claude-code", "pname": "claude-code", "version": "2.1",
                            "unfree": True,
@@ -157,7 +157,7 @@ def test_allow_listed_unfree_agent_needs_its_licence_accepted():
 
 
 def test_donation_links():
-    from ocimum_software_center.model import Package, donation
+    from tulsi_software.model import Package, donation
 
     for attr in ("libreoffice", "libreoffice-qt", "libreoffice-stable", "libreoffice-qt-stable",
                  "libreoffice-unwrapped"):
@@ -170,10 +170,10 @@ def test_donation_links():
 
 
 def test_featured_page_list():
-    from ocimum_software_center import featured
+    from tulsi_software import featured
 
     sections = featured.load()
     attrs = featured.attrs(sections)
-    assert {"libreoffice", "bottles", "lutris-free"} <= set(attrs)
+    assert {"libreoffice", "bottles", "lutris-free", "ladybird"} <= set(attrs)
     assert len(attrs) == len(set(attrs))
     assert all(app.name and app.blurb for s in sections for app in s.apps)

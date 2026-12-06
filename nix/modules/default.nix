@@ -44,5 +44,7 @@
     ./firewall.nix
     ./windows-box.nix
     ./express.nix
+    ./home-system.nix
+    ./toolkit.nix
   ];
 }

@@ -16,6 +16,8 @@ connection needed.
   Intel, Broadcom), and what to do if the screen stays black.
 - [Programs from other Linux distributions](other-linux-programs.html): downloaded
   programs and AppImages, Run Anyway and `tulsi-run`.
+- [Your home system](home-system.html): software just for you, from Arch Linux and
+  the AUR, in your home folder, with its own undo (`tulsi home`).
 - [Coming from Windows](coming-from-windows.html): installing alongside Windows,
   bringing your files and bookmarks over, and what to use instead.
 - [Windows programs](windows-programs.html): Bottles for Windows programs, Lutris

@@ -18,11 +18,14 @@ let
   isOcimum = config.ocimum.desktop.enable;
   isSonic = config.sonic.desktop.enable;
   isDwm = config.tulsi.dwm.enable;
+  # GTK only (ADR 0065): HP's driver without its Qt 5 windows (hp-toolbox,
+  # hp-setup's GUI); printing and scanning don't need them.
+  noQt = p: if config.tulsi.toolkit.gtkOnly then p.override { withQt5 = false; } else p;
   # The unfree printer drivers Mint ships, opt-in here.
   unfreeDrivers = with pkgs; [
     cnijfilter2 # Canon PIXMA/MAXIFY
     samsung-unified-linux-driver
-    hplipWithPlugin # HP's binary plugin (some LaserJets and scanners)
+    (noQt hplipWithPlugin) # HP's binary plugin (some LaserJets and scanners)
     foomatic-db-ppds-withNonfreeDb
   ];
 in
@@ -48,7 +51,7 @@ in
           drivers = with pkgs; [
             gutenprint
             gutenprintBin
-            hplip
+            (noQt hplip)
             splix
             brlaser
           ];
