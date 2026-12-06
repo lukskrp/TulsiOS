@@ -69,7 +69,7 @@ Search the Software Center for the Windows program you know: searching
 | Outlook | Thunderbird |
 | Adobe Reader | the document viewer (opens PDFs already) |
 | Notepad++ | Geany, Kate, or the text editor |
-| WinRAR, 7-Zip | Archive Manager (File Roller), 7-Zip (p7zip) |
+| WinRAR, 7-Zip | Archive Manager (Unfold), 7-Zip (p7zip) |
 | Windows Media Player, iTunes | VLC, Rhythmbox |
 | TeamViewer | RustDesk, Remmina |
 | A .exe program | Bottles; if it doesn't work there, [Windows Box](windows-box.html) |

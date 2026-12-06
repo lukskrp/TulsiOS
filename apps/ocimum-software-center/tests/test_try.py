@@ -40,6 +40,9 @@ def test_windowed_apps_run_directly_others_in_a_terminal(tmp_path):
     (tool / "bin").mkdir(parents=True)
     cmd = try_app.run_command(tool, "cowsay", which=lambda t: t == "konsole")
     assert cmd[:2] == ["konsole", "-e"] and str(tool / "bin" / "cowsay") in cmd[-1]
+    # Ocimum's terminal is Velocitty (ADR 0068): a window of its own for the program.
+    cmd = try_app.run_command(tool, "cowsay", which=lambda t: t in ("velocitty", "gnome-terminal"))
+    assert cmd[:3] == ["velocitty", "--new-window", "--"] and cmd[3:5] == ["bash", "-c"]
     assert try_app.run_command(tool, "cowsay", which=lambda t: False) is None
 
 

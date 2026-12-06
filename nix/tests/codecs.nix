@@ -59,7 +59,7 @@
             ("image/x-canon-cr2", "pix.desktop"),
             ("audio/mpeg", "io.github.celluloid_player.Celluloid.desktop"),
             ("video/mp4", "io.github.celluloid_player.Celluloid.desktop"),
-            ("application/x-7z-compressed", "org.gnome.FileRoller.desktop"),
+            ("application/x-7z-compressed", "org.x.unfold.desktop"),
         ]:
             assert f"{mime}={app}" in mimeapps, (mime, app)
             with_codecs.succeed(f"test -e /run/current-system/sw/share/applications/{app}")

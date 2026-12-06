@@ -1,6 +1,36 @@
 """What a switch tells each desktop, checked without a desktop."""
 
-from tulsi_theme import apply, kde, ocimum, store, terminal, xres
+import configparser
+
+from tulsi_theme import apply, kde, ocimum, store, terminal, velocitty, xres
+
+# Every key Velocitty's own palettes have (its palette.py reads them all).
+VELOCITTY_KEYS = {"Foreground", "Background", "Titlebar", *(f"Color{i}" for i in range(1, 17)),
+                  "Admin", "Remote", "Blue", "Turquoise", "Teal", "Green", "Red", "Purple",
+                  "Pink", "Orange", "Yellow"}
+
+
+def test_velocitty_palette(commands, monkeypatch):
+    from tulsi_theme import mint
+
+    monkeypatch.setattr(mint, "generate", lambda p, name, d: d / name)
+    p = store.get("nord").palette
+    apply.switch(store.get("nord"), which="ocimum")
+    path = velocitty.palette_file()
+    keyfile = configparser.ConfigParser(interpolation=None)
+    keyfile.optionxform = str
+    keyfile.read_string(path.read_text())
+    section = keyfile["Palette"]
+    assert section["Name"] == "TulsiOS theme (Nord)"
+    assert set(section) - {"Name"} == VELOCITTY_KEYS
+    assert [section[f"Color{i}"] for i in range(1, 17)] == terminal.ansi(p)
+    assert all(v.startswith("#") and len(v) == 7 for k, v in section.items() if k != "Name")
+    assert ("dconf", "write", "/org/x/velocitty/palette", "'tulsios-theme'") in commands
+    # Back to the default look: the file goes, and Velocitty's own palette is back.
+    commands.clear()
+    apply.restore_default(which="ocimum")
+    assert not path.exists()
+    assert ("dconf", "reset", "/org/x/velocitty/palette") in commands
 
 
 def test_terminal_palette_order():

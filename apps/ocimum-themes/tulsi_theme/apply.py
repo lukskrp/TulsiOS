@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from . import kde, mint, ocimum, store, terminal, xres
+from . import kde, mint, ocimum, store, terminal, velocitty, xres
 from .store import Theme
 
 
@@ -56,6 +56,7 @@ def switch(theme: Theme, background: int = 0, record: bool = True, which: str | 
     if which in ("ocimum", ""):
         ocimum.apply(p, name, bg, reload=previous == theme.slug)
         terminal.apply(p, theme.name)
+        velocitty.apply(p, theme.name)
     elif which == "sonic":
         kde.apply(p, name, bg, gtk_theme=name)
     elif which == "dwm":
@@ -71,6 +72,7 @@ def restore_default(which: str | None = None) -> None:
     if which in ("ocimum", ""):
         ocimum.reset()
         terminal.reset()
+        velocitty.reset()
     elif which == "sonic":
         kde.reset()
     elif which == "dwm":

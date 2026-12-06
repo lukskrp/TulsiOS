@@ -202,8 +202,8 @@ in
         "nemo.desktop"
       ]
       ++ lib.optional (cfg.browser.package != null) cfg.browser.desktopFile
-      ++ [ "org.gnome.Terminal.desktop" ];
-      defaultText = lib.literalMD "Files, the browser (`browser.desktopFile`) and Terminal";
+      ++ [ "org.x.velocitty.desktop" ];
+      defaultText = lib.literalMD "Files, the browser (`browser.desktopFile`) and Terminal (Velocitty)";
       description = ''
         Menu entries (.desktop file names) in the panel's launchers, next to the
         start button, for each user's first session. Users can change them (right
@@ -250,8 +250,35 @@ in
 
     # The browser: installed, and opening web links. GParted beside Cinnamon's GNOME
     # Disks: Disks formats and checks, GParted resizes and moves partitions.
+    # Linux Mint 27's own apps instead of GNOME's (ADR 0068): Clockenstein (Calendar;
+    # the panel calendar reads its events, as Cinnamon 6.8 does), Velocitty (Terminal),
+    # Unfold (archives, with its own Nemo actions) and Xenity, which spices made for
+    # Mint 27 call instead of zenity. Superlight and Xepub come with Cinnamon's apps.
     environment.systemPackages =
-      lib.optional (cfg.browser.package != null) cfg.browser.package ++ [ pkgs.gparted ];
+      lib.optional (cfg.browser.package != null) cfg.browser.package
+      ++ (with pkgs; [
+        gparted
+        clockenstein
+        velocitty
+        unfold
+        xenity
+      ]);
+    environment.cinnamon.excludePackages = with pkgs; [
+      gnome-calendar
+      gnome-terminal
+      file-roller
+    ];
+    # Clockenstein's daemon and reminder agent are user units, started from their
+    # autostart entries; the daemon is also D-Bus activated (the panel calendar).
+    systemd.packages = [ pkgs.clockenstein ];
+    services.dbus.packages = [ pkgs.clockenstein ];
+    programs.gnome-terminal.enable = lib.mkForce false;
+    # Nothing reads Evolution Data Server any more: the panel calendar uses
+    # Clockenstein, and tulsipkgs' cinnamon is built without it. GNOME Online Accounts
+    # stays, for Google Drive and OneDrive in Nemo (gvfs).
+    services.gnome.evolution-data-server.enable = lib.mkForce false;
+    # tulsipkgs' Nemo comes without its File Roller extension: Unfold brings
+    # Extract Here, Extract To and Compress as Nemo actions.
     xdg.mime.defaultApplications = lib.mkIf (cfg.browser.package != null) (
       lib.genAttrs [
         "text/html"
@@ -285,6 +312,10 @@ in
       home-icon-visible=true
       trash-icon-visible=true
       volumes-visible=true
+
+      [org.cinnamon.desktop.default-applications.terminal]
+      exec='velocitty'
+      exec-arg='-e'
 
       [org.cinnamon.desktop.interface]
       gtk-theme='Mint-Y-Dark'

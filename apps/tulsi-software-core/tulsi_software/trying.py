@@ -16,6 +16,7 @@ from pathlib import Path
 
 # Terminals of the TulsiOS desktops (Ocimum, SonicDE, dwm), then the usual.
 TERMINALS = (
+    ("velocitty", ["--new-window", "--"]),
     ("gnome-terminal", ["--"]),
     ("konsole", ["-e"]),
     ("st", ["-e"]),

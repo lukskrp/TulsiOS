@@ -29,7 +29,8 @@ def commands(monkeypatch):
     def recorder(argv):
         calls.append(tuple(argv))
         if argv[:2] == ("gsettings", "list-schemas"):
-            return "org.cinnamon.desktop.interface\norg.cinnamon.theme\norg.cinnamon.desktop.background\norg.x.apps.portal\n"
+            return ("org.cinnamon.desktop.interface\norg.cinnamon.theme\norg.cinnamon.desktop.background\n"
+                    "org.x.apps.portal\norg.x.velocitty\n")
         return ""
 
     monkeypatch.setattr(run, "runner", recorder)

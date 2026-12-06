@@ -14,7 +14,7 @@
     {"names": ["premiere", "premiere pro", "vegas", "davinci"], "title": "Premiere Pro", "attrs": ["kdePackages.kdenlive", "shotcut", "openshot-qt"]},
     {"names": ["audacity"], "title": "Audacity", "attrs": ["audacity"]},
     {"names": ["itunes", "windows media player", "groove"], "title": "iTunes", "attrs": ["rhythmbox", "vlc"]},
-    {"names": ["winrar", "7-zip", "7zip", "winzip"], "title": "WinRAR", "attrs": ["file-roller", "p7zip"]},
+    {"names": ["winrar", "7-zip", "7zip", "winzip"], "title": "WinRAR", "attrs": ["unfold", "p7zip"]},
     {"names": ["putty"], "title": "PuTTY", "attrs": ["putty", "remmina"]},
     {"names": ["teamviewer"], "title": "TeamViewer", "attrs": ["remmina", "rustdesk-flutter"]},
     {"names": ["autocad"], "title": "AutoCAD", "attrs": ["librecad", "freecad"]},

@@ -99,6 +99,10 @@
         assert profile == "'6f3f5d1e-7a1c-4b8e-9d2f-71c5a1e0b0a1'", profile
         palette = su(f"dconf read /org/gnome/terminal/legacy/profiles:/:{profile.strip(chr(39))}/palette")
         assert "'#eff1f5'" in palette and "'#d20f39'" in palette, palette
+        # Velocitty, Ocimum's terminal since ADR 0068, uses a palette file of ours.
+        assert su("dconf read /org/x/velocitty/palette").strip() == "'tulsios-theme'"
+        vpalette = machine.succeed("cat /home/alice/.local/share/velocitty/palettes/tulsios-theme.palette")
+        assert "Background=#eff1f5" in vpalette and "Color2=#d20f39" in vpalette, vpalette
         machine.screenshot("catppuccin-latte")
 
     with subtest("the Themes app opens"):

@@ -9,7 +9,7 @@
 | Camera RAW photos | Pix | Gwenview | Xviewer |
 | Music | Celluloid | Elisa | mpv |
 | Video | Celluloid | Celluloid | mpv |
-| Archives (ZIP, 7z, RAR, tar) | File Roller | Ark | Xarchiver |
+| Archives (ZIP, 7z, RAR, tar) | Unfold | Ark | Xarchiver |
 
 To open a kind of file with another app every time, right-click a file of that kind,
 choose **Open With → Other Application**, pick the app and tick **Set as default**
@@ -18,6 +18,25 @@ association**).
 
 Want a music library with albums, playlists and podcasts? Install **Rhythmbox** from
 the Software Center (it is on the Featured page).
+
+## Ocimum Desktop's apps
+
+Ocimum Desktop comes with the apps Linux Mint 27 made to replace GNOME's:
+
+- **Calendar** (Clockenstein): your calendars and events, on this computer, Google
+  Calendar or a CalDAV server such as Nextcloud. The panel's clock shows the day's
+  events from it, and it reminds you of them.
+- **Terminal** (Velocitty), in the panel next to Files and the browser. Themes from
+  the Themes app colour it too.
+- **Archive Manager** (Unfold): opens and makes ZIP, 7z, RAR, tar and more. In Files,
+  right-click an archive for **Extract Here** or **Extract To…**, or files for
+  **Compress…**.
+- **System Monitor** (Superlight): programs, memory, disks, temperatures and the
+  battery's history.
+- **Book Reader** (Xepub) for EPUB books.
+
+GNOME Online Accounts stays: Files opens the online drives of the accounts added there
+(OneDrive, and Google Drive where Google still allows it).
 
 ## VLC
 

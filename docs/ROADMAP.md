@@ -365,6 +365,9 @@ Each one is a release people can test.
         and KDE bring GTK along), so it stays hybrid; the Toolkit page's choice is
         "GTK only" for Ocimum and dwm, refused with SonicDE, and
         `checks.gtk-only-closure` keeps Ocimum's GTK-only install free of Qt;
+      - [x] Linux Mint 27's apps on Ocimum (ADR 0068): Clockenstein (the panel
+        calendar works again), Velocitty, Unfold and Xenity instead of GNOME Calendar,
+        GNOME Terminal, File Roller; no Evolution Data Server;
       - [x] a Qt Software Center for SonicDE (ADR 0066), PySide6 and Kirigami over a core
         shared with the GTK one:
         - [x] milestone 1: the main window (browsing, search, installed, extensions,

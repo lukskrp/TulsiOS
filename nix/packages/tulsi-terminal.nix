@@ -1,7 +1,9 @@
 # tulsi-terminal [--hold] [--] COMMAND [ARGS…]: runs a command in the desktop's own
-# terminal (GNOME Terminal on Ocimum, Konsole on SonicDE, st on dwm), so a
-# launcher or an app can open a terminal tool without knowing the desktop.
+# terminal (Velocitty on Ocimum, Konsole on SonicDE, st on dwm), so a launcher or
+# an app can open a terminal tool without knowing the desktop.
 # --hold waits for Enter before the window closes, to leave the output to read.
+# Velocitty is one process for all its windows: it returns at once, while GNOME
+# Terminal (where still installed) waits for the command.
 { writeShellApplication }:
 
 writeShellApplication {
@@ -25,13 +27,14 @@ writeShellApplication {
     fi
 
     case "''${XDG_CURRENT_DESKTOP:-}" in
-      *[Cc]innamon*) order="gnome-terminal konsole st xterm" ;;
-      *KDE* | *[Ss]onic*) order="konsole gnome-terminal st xterm" ;;
-      *) order="st gnome-terminal konsole xterm" ;;
+      *[Cc]innamon*) order="velocitty gnome-terminal konsole st xterm" ;;
+      *KDE* | *[Ss]onic*) order="konsole velocitty gnome-terminal st xterm" ;;
+      *) order="st velocitty gnome-terminal konsole xterm" ;;
     esac
     for terminal in $order; do
       command -v "$terminal" >/dev/null || continue
       case "$terminal" in
+        velocitty) exec velocitty --new-window -- "$@" ;;
         gnome-terminal) exec gnome-terminal --wait -- "$@" ;;
         konsole) exec konsole -e "$@" ;;
         *) exec "$terminal" -e "$@" ;;

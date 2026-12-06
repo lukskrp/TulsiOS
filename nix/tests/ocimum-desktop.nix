@@ -100,7 +100,8 @@
         for uuid in ["menu", "show-desktop", "panel-launchers", "grouped-window-list", "trash", "calendar", "nightlight"]:
             assert f":{uuid}@cinnamon.org'" in applets, (uuid, applets)
         launchers = default("org.cinnamon", "panel-launchers")
-        assert launchers == "['nemo.desktop', 'brave-origin.desktop', 'org.gnome.Terminal.desktop']", launchers
+        assert launchers == "['nemo.desktop', 'brave-origin.desktop', 'org.x.velocitty.desktop']", launchers
+        assert default("org.cinnamon.desktop.default-applications.terminal", "exec") == "'velocitty'"
         for key in ["show-desktop-icons", "computer-icon-visible", "home-icon-visible",
                     "trash-icon-visible", "volumes-visible"]:
             assert default("org.nemo.desktop", key) == "true", key
@@ -202,10 +203,58 @@
         )
         shown = su('gdbus call --session -d org.Cinnamon -o /org/Cinnamon -m org.Cinnamon.Eval "$(cat /tmp/launchers.js)"')
         machine.log(f"panel launchers: {shown}")
-        assert "nemo.desktop brave-origin.desktop org.gnome.Terminal.desktop" in shown, shown
+        assert "nemo.desktop brave-origin.desktop org.x.velocitty.desktop" in shown, shown
         assert su("xdg-mime query default x-scheme-handler/https").strip() == "brave-origin.desktop"
         version = su("brave-origin --version")
         assert "Brave" in version, version
+
+    with subtest("Linux Mint 27's apps instead of GNOME's (ADR 0068)"):
+        for program in ["clockenstein-calendar", "velocitty", "unfold", "xenity", "superlight", "xepub"]:
+            machine.succeed(f"command -v {program}")
+        for program in ["gnome-calendar", "gnome-terminal", "file-roller"]:
+            machine.fail(f"command -v {program}")
+        closure = machine.succeed("nix-store -qR /run/current-system")
+        for gone in ["-evolution-data-server-", "-nemo-fileroller-", "-nautilus-"]:
+            assert gone not in closure, gone
+        # GNOME Online Accounts stays: Google Drive and OneDrive in Nemo (gvfs).
+        assert "-gnome-online-accounts-" in closure
+        # Unfold's Nemo actions replace File Roller's extension.
+        for action in ["unfold-extract-here", "unfold-extract-to", "unfold-compress"]:
+            machine.succeed(f"test -e /run/current-system/sw/share/nemo/actions/{action}.nemo_action")
+        assert su("xdg-mime query default application/zip").strip() == "org.x.unfold.desktop"
+        # The panel calendar reads Clockenstein: its daemon answers on the session
+        # bus (started at login, or by D-Bus), and Cinnamon's calendar server runs
+        # with the Clockenstein backend.
+        assert su("gsettings get org.cinnamon calendar-backend").strip() == "'clockenstein'"
+        events = su("gdbus call --session -d org.x.clockenstein.Calendar.Service "
+                    "-o /org/x/clockenstein/Calendar/Service "
+                    "-m org.x.clockenstein.Calendar.Service.GetEvents 0 4102444800")
+        assert events.startswith("(@a(sssbxxx) [],") or events.startswith("(["), events
+        machine.wait_until_succeeds("su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 "
+                                    "systemctl --user is-active clockenstein-daemon.service'",
+                                    timeout=60)
+        machine.wait_until_succeeds("pgrep -u alice -f cinnamon-calendar-server", timeout=60)
+        machine.fail("grep -q 'Evolution Data Server isn' /home/alice/.xsession-errors")
+        # Velocitty, the panel's terminal, opens a window.
+        xauth = machine.succeed(
+            "tr '\\0' '\\n' < /proc/$(pgrep -u alice -o -f bin/.*nemo-desktop)/environ "
+            "| sed -n 's/^XAUTHORITY=//p'"
+        ).strip()
+        su(f"XAUTHORITY={xauth} velocitty >/dev/null 2>&1 &")
+        machine.succeed(
+            "cat > /tmp/classes.js <<'EOF'\n"
+            "global.get_window_actors().map(a => a.meta_window.get_wm_class()).join(' ')\n"
+            "EOF"
+        )
+        machine.wait_until_succeeds(
+            "su - alice -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
+            "gdbus call --session -d org.Cinnamon -o /org/Cinnamon -m org.Cinnamon.Eval \"$(cat /tmp/classes.js)\"' "
+            "| grep -qi velocitty",
+            timeout=60,
+        )
+        machine.sleep(2)
+        machine.screenshot("velocitty")
+        machine.succeed("pkill -u alice -f velocitty || true")
 
     with subtest("the display server is XLibre, with XLibre's drivers"):
         version = machine.succeed("X -version 2>&1")

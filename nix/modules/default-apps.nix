@@ -130,7 +130,7 @@ in
         { types = images; app = "xviewer.desktop"; }
         { types = raw; app = "pix.desktop"; }
         { types = audio ++ video; app = "io.github.celluloid_player.Celluloid.desktop"; }
-        { types = archives; app = "org.gnome.FileRoller.desktop"; }
+        { types = archives; app = "org.x.unfold.desktop"; }
       ];
     })
 
