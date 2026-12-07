@@ -6,6 +6,7 @@ from gi.repository import GLib, GObject, Gtk, Pango
 
 from . import toolkits
 from .model import Package, donation, history_by, history_title, relative_time
+from tulsi_i18n import _
 
 FALLBACK_ICON = "package-x-generic"
 
@@ -55,7 +56,7 @@ class PackageRow(Gtk.ListBoxRow):
 
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
         title = _label()
-        title.set_markup(f"<b>{GLib.markup_escape_text(package.title)}</b>")
+        title.set_markup(_("<b>{title}</b>").format(title=GLib.markup_escape_text(package.title)))
         # Made with the toolkit the desktop doesn't use (ADR 0065): say so, with why.
         mark = toolkits.current().mark(package.attr)
         if mark is None:
@@ -64,7 +65,7 @@ class PackageRow(Gtk.ListBoxRow):
             line = Gtk.Box(spacing=8)
             line.pack_start(title, False, False, 0)
             badge = Gtk.Label(valign=Gtk.Align.CENTER)
-            badge.set_markup(f"<small>{GLib.markup_escape_text(mark[0])}</small>")
+            badge.set_markup(_("<small>{mark}</small>").format(mark=GLib.markup_escape_text(mark[0])))
             badge.get_style_context().add_class("dim-label")
             badge.set_tooltip_text(mark[1])
             title.set_tooltip_text(mark[1])
@@ -77,7 +78,7 @@ class PackageRow(Gtk.ListBoxRow):
         self.keep = None
         if kept is not None:
             # Made on this computer from a download (ADR 0018).
-            self.keep = Gtk.CheckButton(label="Keep its downloaded file, so it can always be rebuilt")
+            self.keep = Gtk.CheckButton(label=_("Keep its downloaded file, so it can always be rebuilt"))
             self.keep.set_active(kept)
             self.keep.connect(
                 "toggled", lambda b: self.emit("keep-requested", package.attr, b.get_active()))
@@ -89,9 +90,9 @@ class PackageRow(Gtk.ListBoxRow):
         self.button.connect("clicked", self._on_clicked)
         box.pack_end(self.button, False, False, 0)
         # Try it first, without installing (ADR 0057).
-        self.try_button = Gtk.Button(label="Try", valign=Gtk.Align.CENTER)
+        self.try_button = Gtk.Button(label=_("Try"), valign=Gtk.Align.CENTER)
         self.try_button.set_tooltip_text(
-            f"Run {package.title} without installing it; nothing on the system changes")
+            _("Run {title} without installing it; nothing on the system changes").format(title=package.title))
         self.try_button.connect(
             "clicked", lambda _b: self.emit("try-requested", package.attr, package.main_program))
         self.try_button.set_no_show_all(True)
@@ -99,8 +100,8 @@ class PackageRow(Gtk.ListBoxRow):
         # Projects that live on donations say so (ADR 0032).
         gift = donation(package)
         if gift:
-            link = Gtk.LinkButton(uri=gift["url"], label="Donate", valign=Gtk.Align.CENTER)
-            link.set_tooltip_text(f"Support {gift['who']}: {gift['url']}")
+            link = Gtk.LinkButton(uri=gift["url"], label=_("Donate"), valign=Gtk.Align.CENTER)
+            link.set_tooltip_text(_("Support {who}: {url}").format(who=gift["who"], url=gift["url"]))
             box.pack_end(link, False, False, 0)
         self._update_button()
 
@@ -112,13 +113,13 @@ class PackageRow(Gtk.ListBoxRow):
         style.remove_class("suggested-action")
         style.remove_class("destructive-action")
         if self.package.installed:
-            self.button.set_label("Remove")
+            self.button.set_label(_("Remove"))
             style.add_class("destructive-action")
-            self.button.set_tooltip_text(f"Remove {self.package.title} from this system")
+            self.button.set_tooltip_text(_("Remove {title} from this system").format(title=self.package.title))
         else:
-            self.button.set_label("Install")
+            self.button.set_label(_("Install"))
             style.add_class("suggested-action")
-            self.button.set_tooltip_text(f"Install {self.package.title} on this system")
+            self.button.set_tooltip_text(_("Install {title} on this system").format(title=self.package.title))
         self.try_button.set_visible(self.package.can_try)
 
     def _on_clicked(self, _button) -> None:
@@ -153,11 +154,11 @@ class ExtensionRow(Gtk.ListBoxRow):
         box.pack_start(icon, False, False, 0)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
         title = _label()
-        title.set_markup(f"<b>{GLib.markup_escape_text(ext_id)}</b>")
+        title.set_markup(_("<b>{id}</b>").format(id=GLib.markup_escape_text(ext_id)))
         text.pack_start(title, False, False, 0)
         text.pack_start(_label(browser_title, css="dim-label"), False, False, 0)
         box.pack_start(text, True, True, 0)
-        self.button = Gtk.Button(label="Remove", valign=Gtk.Align.CENTER)
+        self.button = Gtk.Button(label=_("Remove"), valign=Gtk.Align.CENTER)
         self.button.get_style_context().add_class("destructive-action")
         self.button.connect("clicked", lambda _b: self.emit("remove-requested", browser, ext_id))
         box.pack_end(self.button, False, False, 0)
@@ -176,15 +177,15 @@ class HistoryRow(Gtk.ListBoxRow):
         row = Gtk.Box(spacing=8, margin=10)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         title = _label()
-        title.set_markup(f"<b>{GLib.markup_escape_text(history_title(entry['summary']))}</b>")
+        title.set_markup(_("<b>{title}</b>").format(title=GLib.markup_escape_text(history_title(entry['summary']))))
         box.pack_start(title, False, False, 0)
         parts = [relative_time(entry["time"]), history_by(entry.get("by", "")), entry["commit"]]
         box.pack_start(_label(" · ".join(p for p in parts if p), css="dim-label"), False, False, 0)
         row.pack_start(box, True, True, 0)
         self.button = None
         if on_undo is not None:
-            self.button = Gtk.Button(label="Undo", valign=Gtk.Align.CENTER)
-            self.button.set_tooltip_text("Take back this change; later changes stay")
+            self.button = Gtk.Button(label=_("Undo"), valign=Gtk.Align.CENTER)
+            self.button.set_tooltip_text(_("Take back this change; later changes stay"))
             self.button.connect("clicked", lambda _b: on_undo(entry))
             row.pack_end(self.button, False, False, 0)
         self.add(row)
@@ -209,7 +210,8 @@ def placeholder(icon: str, title: str, text: str = "") -> Gtk.Box:
     image.get_style_context().add_class("dim-label")
     box.pack_start(image, False, False, 0)
     heading = Gtk.Label(justify=Gtk.Justification.CENTER)
-    heading.set_markup(f"<span size='large' weight='bold'>{GLib.markup_escape_text(title)}</span>")
+    heading.set_markup(_("<span size='large' weight='bold'>{title}</span>").format(
+        title=GLib.markup_escape_text(title)))
     box.pack_start(heading, False, False, 0)
     body = Gtk.Label(label=text, justify=Gtk.Justification.CENTER, wrap=True, max_width_chars=60)
     body.get_style_context().add_class("dim-label")

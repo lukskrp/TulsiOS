@@ -53,7 +53,7 @@ class Decoder:
                 break
             length = None
             for line in self.buffer[:end].split(b"\r\n"):
-                name, _, value = line.partition(b":")
+                name, _unused, value = line.partition(b":")
                 if name.strip().lower() == b"content-length":
                     length = int(value.strip())
             if length is None:  # not a header: skip to the next one

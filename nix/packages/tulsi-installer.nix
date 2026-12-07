@@ -9,6 +9,7 @@
   makeWrapper,
   nix,
   nixos-install-tools,
+  tulsi-i18n,
   source ? null,
   upstream ? null,
   sourceInfo ? null,
@@ -30,6 +31,7 @@ python3Packages.buildPythonApplication {
   };
 
   build-system = [ python3Packages.setuptools ];
+  dependencies = [ tulsi-i18n ];
   nativeBuildInputs = [ makeWrapper ];
 
   # nix-instantiate --parse checks that what the installer writes is valid Nix.

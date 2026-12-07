@@ -20,6 +20,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import system  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 POLL_SECONDS = 5
 
@@ -49,14 +50,15 @@ def to_ask(networks: list[system.Network], asked: set[str]) -> list[system.Netwo
 
 class Prompt(Gtk.Window):
     def __init__(self, network: system.Network, done):
-        super().__init__(title="Firewall", resizable=False, window_position=Gtk.WindowPosition.CENTER)
+        super().__init__(title=_("Firewall"), resizable=False, window_position=Gtk.WindowPosition.CENTER)
         self.set_keep_above(True)
         self.set_icon_name("security-high")
         self.network, self.done = network, done
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=18)
         title = Gtk.Label(xalign=0, wrap=True, max_width_chars=52)
-        title.set_markup(f"<b>Do you trust “{GLib.markup_escape_text(network.name)}”?</b>")
-        text = Gtk.Label(xalign=0, wrap=True, max_width_chars=52, label=(
+        # Translators: keep the <b> tags
+        title.set_markup(_("<b>Do you trust “{name}”?</b>").format(name=GLib.markup_escape_text(network.name)))
+        text = Gtk.Label(xalign=0, wrap=True, max_width_chars=52, label=_(
             "Home: devices on this network can find this computer and use LocalSend, "
             "printer sharing and the apps you allow. Choose it for your own home or work "
             "network.\n\nPublic: nothing on this network can reach this computer. Choose it "
@@ -64,8 +66,8 @@ class Prompt(Gtk.Window):
         box.pack_start(title, False, False, 0)
         box.pack_start(text, False, False, 0)
         buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
-        public = Gtk.Button(label="Public")
-        home = Gtk.Button(label="Home")
+        public = Gtk.Button(label=_("Public"))
+        home = Gtk.Button(label=_("Home"))
         home.get_style_context().add_class("suggested-action")
         public.connect("clicked", lambda _b: self._choose("public"))
         home.connect("clicked", lambda _b: self._choose("home"))

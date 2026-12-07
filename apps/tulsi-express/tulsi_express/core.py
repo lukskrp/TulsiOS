@@ -31,6 +31,8 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
+from tulsi_i18n import _
+
 ENV_PROGRAM = os.environ.get("TULSI_EXPRESS_ENV", "tulsi-express-env")
 SELF = os.environ.get("TULSI_EXPRESS_SELF", "/run/current-system/sw/bin/tulsi-express")
 STARAH = os.environ.get("TULSI_EXPRESS_STARAH", "/run/current-system/sw/bin/starah")
@@ -118,7 +120,8 @@ def mise(p: Paths, *args: str, check: bool = True, capture: bool = True) -> subp
     out = subprocess.run(inside(["mise", *args], env), env=env, text=True,
                          capture_output=capture)
     if check and out.returncode != 0:
-        raise ExpressError((out.stderr or out.stdout or f"mise {' '.join(args)} failed").strip())
+        raise ExpressError((out.stderr or out.stdout
+                            or _("mise {command} failed").format(command=" ".join(args))).strip())
     return out
 
 
@@ -139,7 +142,7 @@ def git(p: Paths, *args: str, check: bool = True) -> subprocess.CompletedProcess
                GIT_COMMITTER_NAME="Express", GIT_COMMITTER_EMAIL="express@tulsios.invalid")
     out = subprocess.run(["git", "-C", str(p.root), *args], env=env, text=True, capture_output=True)
     if check and out.returncode != 0:
-        raise ExpressError(out.stderr.strip() or f"git {' '.join(args)} failed")
+        raise ExpressError(out.stderr.strip() or _("git {command} failed").format(command=" ".join(args)))
     return out
 
 
@@ -273,7 +276,7 @@ def fresh(p: Paths) -> None:
 def latest(p: Paths, tool: str) -> str:
     v = mise(p, "latest", tool).stdout.strip()
     if not v:
-        raise ExpressError(f"mise found no release of {tool}")
+        raise ExpressError(_("mise found no release of {tool}").format(tool=tool))
     return v
 
 
@@ -281,7 +284,7 @@ def add(p: Paths, spec: str, accept_licence: bool = False, known: list[KnownAgen
     """Installs SPEC (pinned to an exact version; `@latest` or no version means
     "follow its newest release"). Returns the commit message."""
     if not may_accept_licences():
-        raise ExpressError("Express is the person's: an agent can't add to it.")
+        raise ExpressError(_("Express is the person's: an agent can't add to it."))
     ensure_repo(p)
     tool, version = split_spec(spec)
     t = load_track(p)
@@ -290,10 +293,11 @@ def add(p: Paths, spec: str, accept_licence: bool = False, known: list[KnownAgen
     if agent and agent.licence and tool not in t.accepted:
         if not accept_licence:
             raise ExpressError(
-                f"{agent.title} is unfree: {agent.licence.get('name', 'its licence')} "
-                f"({agent.licence.get('url', '')}). Read it, then add it again with --accept-licence.")
+                _("{title} is unfree: {licence} ({url}). Read it, then add it again with --accept-licence.").format(
+                    title=agent.title, licence=agent.licence.get("name", _("its licence")),
+                    url=agent.licence.get("url", "")))
         if not may_accept_licences():
-            raise ExpressError("Only the person can accept a licence, not an agent.")
+            raise ExpressError(_("Only the person can accept a licence, not an agent."))
         t.accepted[tool] = datetime.date.today().isoformat()
     follow = version in (None, "latest")
     if follow:
@@ -334,7 +338,9 @@ def resolve(p: Paths, name: str) -> str:
     matches = [t for t in have if short_name(t) == name or split_spec(t)[0] == name]
     if len(matches) == 1:
         return matches[0]
-    raise ExpressError(f"{name} isn't in Express" if not matches else f"{name} is ambiguous: {matches}")
+    if not matches:
+        raise ExpressError(_("{name} isn't in Express").format(name=name))
+    raise ExpressError(_("{name} is ambiguous: {matches}").format(name=name, matches=matches))
 
 
 @dataclass
@@ -372,13 +378,13 @@ def undo(p: Paths) -> str:
     versions it goes back to are still installed: instant, and offline."""
     changes = history(p, 2)
     if len(changes) < 2:
-        raise ExpressError("Nothing to undo.")
+        raise ExpressError(_("Nothing to undo."))
     git(p, "revert", "--no-edit", "HEAD")
     subject = changes[0].summary.removeprefix("Express: ")
     git(p, "commit", "--amend", "-q", "-m", f"Express: undo {subject}")
     mise(p, "install")
     sync_shims(p)
-    return f"Undid: {subject}"
+    return _("Undid: {subject}").format(subject=subject)
 
 
 def prune(p: Paths) -> None:
@@ -464,7 +470,7 @@ def with_extra_agents(config: str, names: list[str]) -> str:
         return "{ config, lib, pkgs, ... }:\n{\n  " + line + "\n}\n"
     end = config.rstrip().rfind("}")
     if end < 0:
-        raise ExpressError("configuration.nix has no closing brace")
+        raise ExpressError(_("configuration.nix has no closing brace"))
     head = config[:end].rstrip("\n")
     return (head + "\n\n  # Starah accounts for agents added to Express (ADR 0061).\n  "
             + line + "\n" + config[end:].rstrip() + "\n")
@@ -481,7 +487,7 @@ def declare_agents(found: dict[str, str], known: list[KnownAgent]) -> str | None
     titles = ", ".join(next(a.title for a in known if a.name == n) for n in names)
     show = subprocess.run(["tulsi", "config", "show"], capture_output=True, text=True)
     if show.returncode != 0:
-        return f"{titles} runs as Starah's terminal-agent for now (tulsi config show failed)."
+        return _("{titles} runs as Starah's terminal-agent for now (tulsi config show failed).").format(titles=titles)
     cache = Path(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")) / "tulsi"
     cache.mkdir(parents=True, exist_ok=True)
     draft = cache / "express-configuration.nix"
@@ -490,9 +496,10 @@ def declare_agents(found: dict[str, str], known: list[KnownAgent]) -> str | None
                               "--summary", f"Starah accounts for {titles} (Express)"],
                              capture_output=True, text=True)
     if applied.returncode != 0:
-        return (f"{titles} runs as Starah's terminal-agent until it has its own account "
-                "(it wasn't added: " + (applied.stderr or applied.stdout).strip()[:200] + ").")
-    return f"{titles} now has its own Starah account; choose its level in Agent Privileges."
+        return _("{titles} runs as Starah's terminal-agent until it has its own account "
+                 "(it wasn't added: {error}).").format(
+            titles=titles, error=(applied.stderr or applied.stdout).strip()[:200])
+    return _("{titles} now has its own Starah account; choose its level in Agent Privileges.").format(titles=titles)
 
 
 def programs_in(dirs: list[str]) -> dict[str, str]:
@@ -566,10 +573,10 @@ def run_argv(p: Paths, program: str, args: list[str]) -> tuple[list[str], dict]:
     try:
         data = json.loads(p.paths_file.read_text())
     except (OSError, ValueError):
-        raise ExpressError("Express has no programs yet: tulsi-express add TOOL") from None
+        raise ExpressError(_("Express has no programs yet: tulsi-express add TOOL")) from None
     target = data.get("programs", {}).get(program)
     if not target:
-        raise ExpressError(f"{program} isn't in Express (tulsi-express list)")
+        raise ExpressError(_("{program} isn't in Express (tulsi-express list)").format(program=program))
     env = dict(os.environ)
     env["DISABLE_AUTOUPDATER"] = "1"
     return inside([target, *args], env, data.get("dirs", [])), env

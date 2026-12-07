@@ -12,6 +12,7 @@
   sonicPackages,
   dbus,
   gettext,
+  tulsi-i18n,
 }:
 
 let
@@ -53,6 +54,7 @@ python3Packages.buildPythonApplication {
     pyside6
     python3Packages.jeepney
     core
+    tulsi-i18n
   ];
 
   # The tests load every page with Kirigami, offscreen, against a fake tulsid on

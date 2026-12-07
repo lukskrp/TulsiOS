@@ -27,6 +27,7 @@ from importlib import resources
 from PySide6.QtCore import Property, QEvent, QObject, Qt, Signal, Slot
 from shiboken6 import getCppPointer
 
+from tulsi_i18n import _
 from tulsi_software import home_model as hm
 from tulsi_software import recipe
 from tulsi_software.adopt import (
@@ -101,18 +102,18 @@ def about_rows(req: Request, info: dict) -> list[dict]:
     """"What it is": what was typed and what `tulsi inspect` found."""
     rows = []
     if req.command:
-        rows.append(("You typed", req.command))
+        rows.append((_("You typed"), req.command))
     if req.file:
-        rows.append(("Kind", KIND_TITLES.get(req.kind, "File")))
-    for key, title in (("name", "Name"), ("version", "Version"), ("description", "About"),
-                       ("homepage", "Website"), ("license", "Licence")):
+        rows.append((_("Kind"), KIND_TITLES.get(req.kind, _("File"))))
+    for key, title in (("name", _("Name")), ("version", _("Version")), ("description", _("About")),
+                       ("homepage", _("Website")), ("license", _("Licence"))):
         if info.get(key):
             rows.append((title, str(info[key])))
     if info.get("programs"):
         progs = info["programs"]
-        rows.append(("Programs inside", ", ".join(progs[:8]) + (" …" if len(progs) > 8 else "")))
+        rows.append((_("Programs inside"), ", ".join(progs[:8]) + (" …" if len(progs) > 8 else "")))
     if req.file and os.path.isfile(req.file):
-        rows.append(("Size", recipe.size_text(req.file)))
+        rows.append((_("Size"), recipe.size_text(req.file)))
     return [{"key": k, "value": v} for k, v in rows]
 
 
@@ -123,12 +124,13 @@ def match_rows(matches: list[dict]) -> list[dict]:
         why = re.sub(r"`([^`]*)`", "“\\1”", c.get("reason", ""))
         if c.get("kind") == "service":
             on = bool(c.get("enabled"))
-            rows.append({"title": f"The {c['name']} service" + (" (already on)" if on else ""),
-                         "description": "", "reason": why, "button": "Turn On", "enabled": not on})
+            title = _("The {name} service").format(name=c["name"]) + (_(" (already on)") if on else "")
+            rows.append({"title": title,
+                         "description": "", "reason": why, "button": _("Turn On"), "enabled": not on})
         else:
             p = Package.from_json(c)
             rows.append({"title": f"{p.title} {p.version}".strip(), "description": p.description,
-                         "reason": why, "button": "Installed" if p.installed else "Install",
+                         "reason": why, "button": _("Installed") if p.installed else _("Install"),
                          "enabled": not p.installed})
     return rows
 
@@ -207,10 +209,10 @@ class Wizard(QObject):
 
         self._step = ""
         self._page: dict = {}
-        self._next = ("Next", "n")
+        self._next = (_("Next"), "n")
         self._next_enabled = True
         self._next_visible = True
-        self._close = ("Cancel", "c")
+        self._close = (_("Cancel"), "c")
         self._choice = ""
         self._remember = False
         self._url = req.url
@@ -221,9 +223,9 @@ class Wizard(QObject):
     # ------------------------------------------------------------------ for QML
 
     step = Property(str, lambda self: self._step, notify=stepChanged)
-    stepIndex = Property(int, lambda self: [n for n, _ in STEPS].index(self._step) if self._step else 0,
+    stepIndex = Property(int, lambda self: [n for n, _unused in STEPS].index(self._step) if self._step else 0,
                          notify=stepChanged)
-    stepTitles = Property(list, lambda self: [t for _, t in STEPS], constant=True)
+    stepTitles = Property(list, lambda self: [t for _unused, t in STEPS], constant=True)
     page = Property("QVariantMap", lambda self: self._page, notify=pageChanged)
     nextText = Property(str, lambda self: self._next[0], notify=buttonsChanged)
     nextEnabled = Property(bool, lambda self: self._next_enabled, notify=buttonsChanged)
@@ -235,7 +237,7 @@ class Wizard(QObject):
     alwaysVisible = Property(bool, lambda self: self.run_anyway is not None and self.req.kind == "binary",
                              constant=True)
     alwaysTip = Property(str, lambda self: AUTOMATIC_LABEL + ". " + AUTOMATIC_EXPLANATION
-                         + " Turn it off in the Software Center's menu.", constant=True)
+                         + _(" Turn it off in the Software Center's menu."), constant=True)
     always = Property(bool, lambda self: self._always, notify=alwaysChanged)
     choice = Property(str, lambda self: self._choice, notify=choiceChanged)
     remember = Property(bool, lambda self: self._remember, notify=choiceChanged)
@@ -342,9 +344,10 @@ class Wizard(QObject):
         if req.kind == "windows":
             action, arg = windows_action(req.file, bottles_program())
             box = windows_box_command(req.file, windows_box_program())
-            label = "_Open with Bottles" if action == "open" else "_Install Bottles to Run This"
+            label = _("_Open with Bottles") if action == "open" else _("_Install Bottles to Run This")
             text, key = mnemonic(label)
-            self._page = {"windows": True, "title": f"“{os.path.basename(req.file)}” is a Windows program",
+            self._page = {"windows": True,
+                          "title": _("“{name}” is a Windows program").format(name=os.path.basename(req.file)),
                           "text": WINDOWS_TEXT, "missing": action == "install", "warning": WINDOWS_WARNING,
                           "button": text, "boxText": WINDOWS_BOX_TEXT if box else "", "box": bool(box)}
             self._windows = (action, arg, box)
@@ -354,15 +357,15 @@ class Wizard(QObject):
             self.set_next(None)
             return
         if req.kind == "binary":
-            title = f"“{os.path.basename(req.file)}” was made for another Linux distribution"
+            title = _("“{name}” was made for another Linux distribution").format(name=os.path.basename(req.file))
         elif req.file:
-            title = f"Install {os.path.basename(req.file)}"
+            title = _("Install {name}").format(name=os.path.basename(req.file))
         else:
-            title = f"Install {', '.join(req.names) or 'software'}"
+            title = _("Install {names}").format(names=", ".join(req.names) or _("software"))
         self._page = {"windows": False, "title": title,
-                      "text": EXPLANATION.format(tool=req.tool or KIND_WORDS.get(req.kind, "that")),
+                      "text": EXPLANATION.format(tool=req.tool or KIND_WORDS.get(req.kind, _("that"))),
                       "rows": about_rows(req, self.info)}
-        self.set_next("_Next")
+        self.set_next(_("_Next"))
 
     def _next_about(self) -> None:
         self.go("match")
@@ -404,7 +407,7 @@ class Wizard(QObject):
         if not (self.hint["names"] or self.hint["programs"]):
             self._found([])
         elif self.client is None:
-            self._lookup_failed(self.client_error or "The TulsiOS system service (tulsid) is not running.")
+            self._lookup_failed(self.client_error or _("The TulsiOS system service (tulsid) is not running."))
         else:
             self.client.match(self.hint, 8, self._found, lambda e: self._lookup_failed(e.message))
 
@@ -474,31 +477,31 @@ class Wizard(QObject):
 
     def _enter_match(self) -> None:
         if self.matches is None:
-            self._page = {"looking": True, "heading": f"Looking for “{self.what}” in TulsiOS…"}
-            self.set_next("_Next", sensitive=False)
+            self._page = {"looking": True, "heading": _("Looking for “{name}” in TulsiOS…").format(name=self.what)}
+            self.set_next(_("_Next"), sensitive=False)
             return
         can_package = (bool(self.get_plan().get("recipe")) or self.assistant_installed
                        or bool(self.home_targets()))
         page: dict = {"looking": False, "rows": [], "heading": "", "text": ""}
         if self.lookup_error:
-            page["text"] = f"Could not look in TulsiOS: {self.lookup_error}"
+            page["text"] = _("Could not look in TulsiOS: {error}").format(error=self.lookup_error)
         elif not self.matches:
-            page["heading"] = f"TulsiOS has nothing for “{self.what}” yet"
-            page["text"] = ("It can be packaged for TulsiOS: built and tried on this computer, and "
-                            "installed only after you say so." if can_package else
-                            "Nothing on this computer can package it either.")
+            page["heading"] = _("TulsiOS has nothing for “{name}” yet").format(name=self.what)
+            page["text"] = (_("It can be packaged for TulsiOS: built and tried on this computer, and "
+                              "installed only after you say so.") if can_package else
+                            _("Nothing on this computer can package it either."))
         else:
-            page["heading"] = "TulsiOS has"
+            page["heading"] = _("TulsiOS has")
             page["rows"] = match_rows(self.matches)
             first = next((i for i, r in enumerate(page["rows"]) if r["enabled"]), None)
             if first is not None:
-                key = "t" if page["rows"][first]["button"] == "Turn On" else "i"
+                key = "t" if page["rows"][first]["button"] == _("Turn On") else "i"
                 self._keys[key] = lambda i=first: self.installMatch(i)
         self._page = page
         if self.matches:
-            self.set_next("None of These: _Package It", sensitive=can_package)
+            self.set_next(_("None of These: _Package It"), sensitive=can_package)
         else:
-            self.set_next("_Next", sensitive=can_package)
+            self.set_next(_("_Next"), sensitive=can_package)
 
     @Slot(int)
     def installMatch(self, i: int) -> None:  # noqa: N802
@@ -525,21 +528,22 @@ class Wizard(QObject):
         plan = self.get_plan()
         home_note, home_usable = home_option(self.home_found, bool(self.req.file), self.home_package_file())
         recipe_note = (plan.get("title") + "." if plan.get("recipe") else
-                       f"No recipe fits: {plan.get('whyNot') or 'TulsiOS cannot read this file.'}"
-                       if self.req.file else "Recipes package downloaded files.")
-        assistant_note = ("It can package almost anything, and asks you before installing." if
+                       _("No recipe fits: {reason}").format(
+                           reason=plan.get("whyNot") or _("TulsiOS cannot read this file."))
+                       if self.req.file else _("Recipes package downloaded files."))
+        assistant_note = (_("It can package almost anything, and asks you before installing.") if
                           self.assistant_ready else
-                          "It needs an AI model, and none is set up." if self.assistant_installed
-                          else "The Assistant is not installed.")
+                          _("It needs an AI model, and none is set up.") if self.assistant_installed
+                          else _("The Assistant is not installed."))
         # Alt keys on this page: r(ecipe), A(ssistant), j(ust for me), m(remember),
         # N(ext), B(ack), C(ancel); as GTK.
-        options = [("recipe", "Package it for TulsiOS with a _recipe (no AI model needed)",
+        options = [("recipe", _("Package it for TulsiOS with a _recipe (no AI model needed)"),
                     recipe_note, bool(plan.get("recipe"))),
-                   ("assistant", "Ask the _Assistant to package it (an AI agent)",
+                   ("assistant", _("Ask the _Assistant to package it (an AI agent)"),
                     assistant_note, self.assistant_installed)]
         if self.home_program:
-            options.append(("home", "_Just for me, in my home system" if self.home_package_file()
-                            else "_Just for me, from Arch Linux (in my home system)", home_note, home_usable))
+            options.append(("home", _("_Just for me, in my home system") if self.home_package_file()
+                            else _("_Just for me, from Arch Linux (in my home system)"), home_note, home_usable))
         rows = []
         for choice, label, note, usable in options:
             text, key = mnemonic(label)
@@ -559,9 +563,9 @@ class Wizard(QObject):
         show_remember = sum(1 for *_x, usable in options if usable) >= 2
         if show_remember:
             self._keys["m"] = lambda: self.setRemember(not self._remember)
-        self._page = {"heading": "How should it be installed?", "options": rows,
+        self._page = {"heading": _("How should it be installed?"), "options": rows,
                       "showUrl": self.assistant_installed, "showRemember": show_remember,
-                      "rememberText": "Remember my choice (change it in Starah's window)"}
+                      "rememberText": _("Remember my choice (change it in Starah's window)")}
         self._choice = ""
         self.setChoice(choice)
 
@@ -572,11 +576,11 @@ class Wizard(QObject):
         self._choice = choice
         self.choiceChanged.emit()
         if choice == "recipe":
-            self.set_next("_Next")
+            self.set_next(_("_Next"))
         elif choice == "home":
-            self.set_next("_Install for Me", sensitive=self._usable.get("home", False))
+            self.set_next(_("_Install for Me"), sensitive=self._usable.get("home", False))
         else:
-            self.set_next("As_k the Assistant", sensitive=self.assistant_installed)
+            self.set_next(_("As_k the Assistant"), sensitive=self.assistant_installed)
 
     @Slot(bool)
     def setRemember(self, on: bool) -> None:  # noqa: N802
@@ -609,7 +613,7 @@ class Wizard(QObject):
 
         def done(ok: bool, text: str) -> None:
             log(f"home system: ok={ok} {text}")
-            if not ok and text in ("Nothing was changed.",):
+            if not ok and text in (_("Nothing was changed."),):
                 return  # declined at the PKGBUILD: stay where it was
             self.home_outcome = (ok, text)
             self.go("install")
@@ -637,7 +641,7 @@ class Wizard(QObject):
 
         def failed(e: Exception) -> None:
             log(f"could not add {req.file} to the store: {e}\n{getattr(e, 'stderr', '') or ''}")
-            self.prompts.tell("The file couldn't be handed to the Assistant", str(e), error=True)
+            self.prompts.tell(_("The file couldn't be handed to the Assistant"), str(e), error=True)
 
         self._main.background(work, self.ask, failed)
 
@@ -652,16 +656,17 @@ class Wizard(QObject):
                       "license": lic if lic in ("free", "unfree") else "",
                       "menu": bool(plan.get("menu")), "keep": recipe.keep_sources_default()}
         self._page = {
-            "heading": "A few details",
-            "intro": f"{plan.get('title', 'Recipe')}. TulsiOS builds a package from it on this computer "
-                     "and tries it; nothing is installed until you say so.",
+            "heading": _("A few details"),
+            "intro": _("{title}. TulsiOS builds a package from it on this computer "
+                       "and tries it; nothing is installed until you say so.").format(
+                           title=plan.get("title", _("Recipe"))),
             "programs": list(plan.get("programs") or []),
-            "licenseText": f"It says: {plan['licenseText']}" if plan.get("licenseText") else "",
-            "keepText": "Keep the downloaded file" + (f" ({size})" if size else "")
-                        + ", so this package can always be rebuilt",
-            "keepTip": "TulsiOS cannot download this file again by itself. Kept, it stays on this "
-                       "computer as part of the system; otherwise a cleanup may remove it, and a later "
-                       "upgrade would then need the file again.",
+            "licenseText": _("It says: {text}").format(text=plan["licenseText"]) if plan.get("licenseText") else "",
+            "keepText": (_("Keep the downloaded file ({size}), so this package can always be rebuilt").format(size=size)
+                         if size else _("Keep the downloaded file, so this package can always be rebuilt")),
+            "keepTip": _("TulsiOS cannot download this file again by itself. Kept, it stays on this "
+                         "computer as part of the system; otherwise a cleanup may remove it, and a later "
+                         "upgrade would then need the file again."),
         }
         # Alt keys here: F(ree), P(roprietary), m(enu), K(eep), u (Build), B(ack), C(ancel).
         self._keys = {"f": lambda: self.setAnswer("license", "free"),
@@ -669,7 +674,7 @@ class Wizard(QObject):
                       "m": lambda: self.setAnswer("menu", not self._form["menu"]),
                       "k": lambda: self.setAnswer("keep", not self._form["keep"])}
         self.answersChanged.emit()
-        self.set_next("B_uild", self.valid())
+        self.set_next(_("B_uild"), self.valid())
 
     def valid(self) -> bool:
         return bool(str(self._form.get("name", "")).strip()) and self._form.get("license") in ("free", "unfree")
@@ -681,7 +686,7 @@ class Wizard(QObject):
         self._form[key] = value
         self.answersChanged.emit()
         if self._step == "details":
-            self.set_next("B_uild", self.valid())
+            self.set_next(_("B_uild"), self.valid())
 
     def _next_details(self) -> None:
         if not self.valid():
@@ -702,9 +707,9 @@ class Wizard(QObject):
     # ---------------------------------------------------------- 5 Build and try
 
     def _enter_build(self) -> None:
-        self._page = {"heading": "Building and trying it"}
-        self.set_next("_Next", sensitive=False)
-        self._build_status = "Building the package…"
+        self._page = {"heading": _("Building and trying it")}
+        self.set_next(_("_Next"), sensitive=False)
+        self._build_status = _("Building the package…")
         self.build = BuildRun(recipe.build_command(self.req.file, self.answers), self._main,
                               self._build_line, self._built)
         self.buildChanged.emit()
@@ -728,42 +733,47 @@ class Wizard(QObject):
 
     def _enter_install(self) -> None:
         o = self.outcome
-        self._close = ("Close", "c")
+        self._close = (_("Close"), "c")
         if self.home_outcome is not None:
             ok, text = self.home_outcome
             if ok:
-                self._page = {"heading": "Installed in your home system", "text":
-                              f"{text} Its apps are in your app menu and its commands work in a terminal. "
-                              "Remove it, update it or undo the change in the Software Center's My Home "
-                              "System page, or with “tulsi home”."}
+                self._page = {"heading": _("Installed in your home system"), "text":
+                              _("{text} Its apps are in your app menu and its commands work in a terminal. "
+                                "Remove it, update it or undo the change in the Software Center's My Home "
+                                "System page, or with “tulsi home”.").format(text=text)}
             else:
-                self._page = {"heading": "It wasn't installed", "text": text or "It didn't work."}
+                self._page = {"heading": _("It wasn't installed"), "text": text or _("It didn't work.")}
             self.set_next(None)
             return
         if o.get("ok"):
-            lines = ["Programs: " + ", ".join(o.get("programs") or [])]
+            lines = [_("Programs: {names}").format(names=", ".join(o.get("programs") or []))]
             tried = o.get("tried") or {}
             if tried.get("ok"):
-                lines.append(f"{tried.get('program', '')} starts (tried in a sandbox).")
+                lines.append(_("{program} starts (tried in a sandbox).").format(program=tried.get("program", "")))
             lines += [f"⚠ {w}" for w in o.get("warnings") or []]
-            lines.append("Installing adds it to this computer's configuration, like any other "
-                         "package; Undo in the Software Center removes it again.")
-            self._page = {"heading": f"{o['name']} {o.get('version', '')} is ready", "text": "\n".join(lines),
-                          "code": o.get("expression", ""), "codeTitle": "Show the package"}
-            self.set_next("_Install")
+            lines.append(_("Installing adds it to this computer's configuration, like any other "
+                           "package; Undo in the Software Center removes it again."))
+            self._page = {"heading": _("{name} {version} is ready").format(
+                              name=o["name"], version=o.get("version", "")),
+                          "text": "\n".join(lines),
+                          "code": o.get("expression", ""), "codeTitle": _("Show the package")}
+            self.set_next(_("_Install"))
             return
         edit = recipe.edit_command(o)
-        page = {"heading": "The recipe could not finish", "text": o.get("error") or "The build could not be read.",
-                "code": o.get("logTail", ""), "codeTitle": "Show the end of the build log",
-                "edit": bool(edit), "editText": "You can also finish it yourself: the Nix Editor opens the "
-                "recipe's draft with this log, explains what you see, and builds and installs it from there."}
+        page = {"heading": _("The recipe could not finish"),
+                "text": o.get("error") or _("The build could not be read."),
+                "code": o.get("logTail", ""), "codeTitle": _("Show the end of the build log"),
+                "edit": bool(edit), "editText": _("You can also finish it yourself: the Nix Editor opens the "
+                                                  "recipe's draft with this log, explains what you see, and "
+                                                  "builds and installs it from there.")}
         self._edit = edit
         if edit:
             self._keys["e"] = self.editYourself
         if self.assistant_installed:
-            page["assistantText"] = ("The Assistant can finish it: it gets the recipe's draft and this log."
-                                     + ("" if self.assistant_ready else " It needs an AI model, and none is set up."))
-            self.set_next("_Ask the Assistant to Finish It")
+            page["assistantText"] = (_("The Assistant can finish it: it gets the recipe's draft and this log.")
+                                     + ("" if self.assistant_ready
+                                        else _(" It needs an AI model, and none is set up.")))
+            self.set_next(_("_Ask the Assistant to Finish It"))
         else:
             self.set_next(None)
         self._page = page
@@ -780,7 +790,7 @@ class Wizard(QObject):
         o = self.outcome
         if o.get("ok"):
             ops = recipe.local_ops(o, bool(o.get("unfree", self.answers.get("unfree"))))
-            self.finish("apply-ops", json.dumps({"ops": ops, "label": f"Installing {o['name']}"}))
+            self.finish("apply-ops", json.dumps({"ops": ops, "label": _("Installing {name}").format(name=o["name"])}))
         else:
             self.ask(recipe.failure_prompt(self.req.file, self.get_plan(), o))
 

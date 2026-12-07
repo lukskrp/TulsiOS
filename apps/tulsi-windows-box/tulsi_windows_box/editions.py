@@ -12,6 +12,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from tulsi_i18n import _
+
 
 @dataclass(frozen=True)
 class Edition:
@@ -22,12 +24,12 @@ class Edition:
 
 
 EDITIONS = [
-    Edition("11", "Windows 11 Pro", 7.9, "The current Windows. Most programs expect it."),
-    Edition("10", "Windows 10 Pro", 5.7, "For programs that need Windows 10."),
+    Edition("11", "Windows 11 Pro", 7.9, _("The current Windows. Most programs expect it.")),
+    Edition("10", "Windows 10 Pro", 5.7, _("For programs that need Windows 10.")),
     Edition("11l", "Windows 11 LTSC", 4.7,
-            "A smaller Windows 11 without the Store and its apps; licensed to businesses."),
+            _("A smaller Windows 11 without the Store and its apps; licensed to businesses.")),
     Edition("10l", "Windows 10 LTSC", 4.6,
-            "A smaller Windows 10 without the Store and its apps; licensed to businesses."),
+            _("A smaller Windows 10 without the Store and its apps; licensed to businesses.")),
 ]
 OWN_ISO = "iso"
 
@@ -36,7 +38,7 @@ def edition(key: str) -> Edition | None:
     return next((e for e in EDITIONS if e.key == key), None)
 
 
-NOTICE = (
+NOTICE = _(
     "Windows is Microsoft's software. Windows Box downloads it from Microsoft on this "
     "computer; TulsiOS doesn't include it and isn't affiliated with Microsoft.\n\n"
     "You need a Windows licence to use it: enter your product key in Windows "
@@ -46,7 +48,7 @@ NOTICE = (
 
 # The person must tick this themselves: an agent can't accept it (like the unfree
 # licences of ADR 0054).
-NOTICE_CHECK = "I'll use Windows under a licence of my own (or unactivated)"
+NOTICE_CHECK = _("I'll use Windows under a licence of my own (or unactivated)")
 
 
 @dataclass
@@ -89,27 +91,27 @@ def checks(kvm: bool, ram_gb: float, free: float, disk_gb: int = 64) -> list[Che
     """What this computer can do, worded for the wizard's first page."""
     out = []
     out.append(Check(
-        kvm, "Virtualisation",
-        "Available." if kvm else
-        "Not available. Turn on virtualisation (Intel VT-x or AMD-V, sometimes called SVM) "
-        "in your computer's firmware settings, then try again.",
+        kvm, _("Virtualisation"),
+        _("Available.") if kvm else
+        _("Not available. Turn on virtualisation (Intel VT-x or AMD-V, sometimes called SVM) "
+          "in your computer's firmware settings, then try again."),
     ))
     if ram_gb >= GOOD_RAM_GB:
-        out.append(Check(True, "Memory", f"{ram_gb:.0f} GB: enough."))
+        out.append(Check(True, _("Memory"), _("{ram:.0f} GB: enough.").format(ram=ram_gb)))
     elif ram_gb >= MIN_RAM_GB:
-        out.append(Check(True, "Memory",
-                         f"{ram_gb:.0f} GB: enough, but close other programs while Windows runs.",
+        out.append(Check(True, _("Memory"),
+                         _("{ram:.0f} GB: enough, but close other programs while Windows runs.").format(ram=ram_gb),
                          blocking=False))
     else:
-        out.append(Check(False, "Memory",
-                         f"{ram_gb:.0f} GB: Windows Box needs a computer with at least "
-                         f"{MIN_RAM_GB} GB of memory."))
+        out.append(Check(False, _("Memory"),
+                         _("{ram:.0f} GB: Windows Box needs a computer with at least {min_ram} GB of memory.").format(
+                             ram=ram_gb, min_ram=MIN_RAM_GB)))
     need = disk_gb + 10
     out.append(Check(
-        free >= need, "Disk space",
-        f"{free:.0f} GB free: enough." if free >= need else
-        f"{free:.0f} GB free: Windows Box needs about {need} GB. Free some space first "
-        "(the TulsiOS Wiki's “Disk space” page helps).",
+        free >= need, _("Disk space"),
+        _("{free:.0f} GB free: enough.").format(free=free) if free >= need else
+        _("{free:.0f} GB free: Windows Box needs about {need} GB. Free some space first "
+          "(the TulsiOS Wiki's “Disk space” page helps).").format(free=free, need=need),
     ))
     return out
 

@@ -11,6 +11,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import catalogue, config, detect, system  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 NVIDIA_LICENSE = "https://www.nvidia.com/en-us/drivers/nvidia-license/"
 
@@ -29,9 +30,9 @@ def _esc(text: str) -> str:
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application):
-        super().__init__(application=app, title="Drivers", default_width=720, default_height=620)
+        super().__init__(application=app, title=_("Drivers"), default_width=720, default_height=620)
         self.set_icon_name("org.tulsi.Drivers")
-        header = Gtk.HeaderBar(show_close_button=True, title="Drivers")
+        header = Gtk.HeaderBar(show_close_button=True, title=_("Drivers"))
         self.set_titlebar(header)
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -52,9 +53,9 @@ class Window(Gtk.ApplicationWindow):
         self.status = _label("", dim=True)
         actions.pack_start(self.spinner, False, False, 0)
         actions.pack_start(self.status, True, True, 0)
-        self.revert = Gtk.Button(label="Revert")
+        self.revert = Gtk.Button(label=_("Revert"))
         self.revert.connect("clicked", lambda _b: self.load())
-        self.apply_button = Gtk.Button(label="Apply Changes")
+        self.apply_button = Gtk.Button(label=_("Apply Changes"))
         self.apply_button.get_style_context().add_class("suggested-action")
         self.apply_button.connect("clicked", lambda _b: self._apply())
         actions.pack_end(self.apply_button, False, False, 0)
@@ -74,7 +75,7 @@ class Window(Gtk.ApplicationWindow):
         try:
             self.current = system.current_settings()
         except RuntimeError as e:
-            self.list.pack_start(_label(f"Can't read the system's settings: {_esc(str(e))}"), False, False, 0)
+            self.list.pack_start(_label(_("Can't read the system's settings: {error}").format(error=_esc(str(e)))), False, False, 0)
             self.current = config.Settings()
         self.chosen = self.current
         self.hw = detect.detect()
@@ -87,13 +88,13 @@ class Window(Gtk.ApplicationWindow):
 
     def _section(self, row: catalogue.Row) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.pack_start(_label(f"<b>{_esc(row.title)}</b>"), False, False, 0)
+        box.pack_start(_label("<b>{title}</b>".format(title=_esc(row.title))), False, False, 0)
         box.pack_start(_label(_esc(row.subtitle), dim=True), False, False, 0)
         if row.status:
             box.pack_start(_label(_esc(row.status)), False, False, 0)
         group = None
         for c in row.choices:
-            text = c.label + ("  (recommended)" if c.recommended else "")
+            text = c.label + (_("  (recommended)") if c.recommended else "")
             radio = Gtk.RadioButton.new_with_label_from_widget(group, text)
             group = group or radio
             radio.set_active(c.selected)
@@ -102,13 +103,13 @@ class Window(Gtk.ApplicationWindow):
             box.pack_start(radio, False, False, 0)
             detail = c.detail if c.available else c.reason
             if c.unfree and c.available:
-                detail += " Unfree."
+                detail += _(" Unfree.")
             if detail:
                 d = _label(_esc(detail), dim=True)
                 d.set_margin_start(26)
                 box.pack_start(d, False, False, 0)
         for e in row.extras:
-            check = Gtk.CheckButton(label=e.label + ("  (recommended)" if e.recommended and not e.on else ""))
+            check = Gtk.CheckButton(label=e.label + (_("  (recommended)") if e.recommended and not e.on else ""))
             check.set_active(e.on)
             check.set_sensitive(e.available)
             check.connect("toggled", self._extra_toggled, e)
@@ -164,31 +165,38 @@ class Window(Gtk.ApplicationWindow):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.NONE,
-            text="Use an unfree driver?",
+            text=_("Use an unfree driver?"),
         )
         parts = []
         if self.chosen.nvidia is not None:
+            # Translators: keep the <a> tags and {url}
             parts.append(
-                f'NVIDIA\'s driver comes under <a href="{NVIDIA_LICENSE}">NVIDIA\'s licence</a>, '
-                "which you accept by continuing."
+                _('NVIDIA\'s driver comes under <a href="{url}">NVIDIA\'s licence</a>, ').format(url=NVIDIA_LICENSE)
+                + _("which you accept by continuing.")
             )
         if self.chosen.printers:
             parts.append(
-                "The printer drivers from Canon, Samsung and HP come under their makers' "
-                "licences, which you accept by continuing."
+                _(
+                    "The printer drivers from Canon, Samsung and HP come under their makers' "
+                    "licences, which you accept by continuing."
+                )
             )
         if self.chosen.broadcom:
             parts.append(
-                "Broadcom's STA driver is unmaintained and has known security problems. Use it "
-                "only if the open driver doesn't work with your card."
+                _(
+                    "Broadcom's STA driver is unmaintained and has known security problems. Use it "
+                    "only if the open driver doesn't work with your card."
+                )
             )
         parts.append(
-            "Unfree drivers need unfree software turned on for the whole system: the Software "
-            "Center can then install unfree apps too."
+            _(
+                "Unfree drivers need unfree software turned on for the whole system: the Software "
+                "Center can then install unfree apps too."
+            )
         )
         dialog.format_secondary_markup("\n\n".join(parts))
-        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        accept = dialog.add_button("Accept and Continue", Gtk.ResponseType.ACCEPT)
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        accept = dialog.add_button(_("Accept and Continue"), Gtk.ResponseType.ACCEPT)
         accept.get_style_context().add_class("suggested-action")
         response = dialog.run()
         dialog.destroy()
@@ -200,20 +208,23 @@ class Window(Gtk.ApplicationWindow):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.NONE,
-            text="Turn on Secure Boot with this computer's own keys?",
+            text=_("Turn on Secure Boot with this computer's own keys?"),
         )
+        # Translators: keep the <b> tags
         dialog.format_secondary_markup(
-            "It takes three steps:\n\n"
-            "1. Restart: TulsiOS starts with signed boot entries and makes this computer's keys.\n"
-            "2. Restart into the firmware settings: clear the Secure Boot keys (Setup Mode) and "
-            "set Secure Boot to Enabled.\n"
-            "3. The next start adds this computer's keys, and Microsoft's, so Windows and your "
-            "graphics card still start.\n\n"
-            "The keys in the firmware are outside TulsiOS's Undo. <b>If Windows uses BitLocker</b>, "
-            "have its recovery key at hand: Windows asks for it once after the keys change."
+            _(
+                "It takes three steps:\n\n"
+                "1. Restart: TulsiOS starts with signed boot entries and makes this computer's keys.\n"
+                "2. Restart into the firmware settings: clear the Secure Boot keys (Setup Mode) and "
+                "set Secure Boot to Enabled.\n"
+                "3. The next start adds this computer's keys, and Microsoft's, so Windows and your "
+                "graphics card still start.\n\n"
+                "The keys in the firmware are outside TulsiOS's Undo. <b>If Windows uses BitLocker</b>, "
+                "have its recovery key at hand: Windows asks for it once after the keys change."
+            )
         )
-        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        go = dialog.add_button("Continue", Gtk.ResponseType.ACCEPT)
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        go = dialog.add_button(_("Continue"), Gtk.ResponseType.ACCEPT)
         go.get_style_context().add_class("suggested-action")
         response = dialog.run()
         dialog.destroy()
@@ -222,10 +233,12 @@ class Window(Gtk.ApplicationWindow):
     def _firmware_setup(self) -> None:
         ok, out = system.restart_to_firmware()
         if not ok:
-            last = out.strip().splitlines()[-1] if out.strip() else "unknown error"
+            last = out.strip().splitlines()[-1] if out.strip() else _("unknown error")
             self.status.set_markup(
-                _esc(f"Can't restart into the firmware settings ({last}). Restart and press the "
-                     "firmware's key (often F2, F10, F12 or Delete) while the maker's logo shows.")
+                _esc(
+                    _("Can't restart into the firmware settings ({last}). Restart and press the "
+                      "firmware's key (often F2, F10, F12 or Delete) while the maker's logo shows.").format(last=last)
+                )
             )
 
     def _apply(self) -> None:
@@ -236,7 +249,7 @@ class Window(Gtk.ApplicationWindow):
         self.apply_button.set_sensitive(False)
         self.revert.set_sensitive(False)
         self.spinner.start()
-        self.status.set_markup("Building the new drivers for the next start… (this takes a few minutes)")
+        self.status.set_markup(_("Building the new drivers for the next start… (this takes a few minutes)"))
         chosen = self.chosen
 
         def work() -> None:
@@ -251,8 +264,8 @@ class Window(Gtk.ApplicationWindow):
     def _applied(self, ok: bool, out: str) -> bool:
         self.spinner.stop()
         if not ok:
-            last = out.strip().splitlines()[-1] if out.strip() else "unknown error"
-            self.status.set_markup(f"Not applied: {_esc(last)}")
+            last = out.strip().splitlines()[-1] if out.strip() else _("unknown error")
+            self.status.set_markup(_("Not applied: {error}").format(error=_esc(last)))
             self._changed()
             return GLib.SOURCE_REMOVE
         self.load()
@@ -267,15 +280,17 @@ class Window(Gtk.ApplicationWindow):
             modal=True,
             message_type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.NONE,
-            text="Restart to use the new drivers",
+            text=_("Restart to use the new drivers"),
         )
         dialog.format_secondary_markup(
-            "The drivers are ready for the next start. After it, TulsiOS asks whether everything "
-            "works: keep the new drivers then.\n\nIf the screen stays black, restart again "
-            "(hold the power button if you must): the drivers before come back by themselves."
+            _(
+                "The drivers are ready for the next start. After it, TulsiOS asks whether everything "
+                "works: keep the new drivers then.\n\nIf the screen stays black, restart again "
+                "(hold the power button if you must): the drivers before come back by themselves."
+            )
         )
-        dialog.add_button("Later", Gtk.ResponseType.CANCEL)
-        now = dialog.add_button("Restart Now", Gtk.ResponseType.ACCEPT)
+        dialog.add_button(_("Later"), Gtk.ResponseType.CANCEL)
+        now = dialog.add_button(_("Restart Now"), Gtk.ResponseType.ACCEPT)
         now.get_style_context().add_class("suggested-action")
         response = dialog.run()
         dialog.destroy()
@@ -291,24 +306,28 @@ class Window(Gtk.ApplicationWindow):
         summary = _esc(trial.get("summary", "").removeprefix("tulsi: edit configuration.nix: "))
         if state == "pending":
             self.bar.set_message_type(Gtk.MessageType.INFO)
-            self.bar_label.set_markup(f"Waiting for a restart: {summary}")
-            self.bar.add_button("Undo", 2)
-            self.bar.add_button("Restart Now", 1)
+            self.bar_label.set_markup(_("Waiting for a restart: {summary}").format(summary=summary))
+            self.bar.add_button(_("Undo"), 2)
+            self.bar.add_button(_("Restart Now"), 1)
         elif state == "testing" and trial.get("kind") == "upgrade":
             # An upgrade is kept or undone by tulsid's health check (ADR 0056).
             self.bar.set_message_type(Gtk.MessageType.INFO)
-            self.bar_label.set_markup(f"Checking the upgrade after restarting: {summary}")
+            self.bar_label.set_markup(_("Checking the upgrade after restarting: {summary}").format(summary=summary))
         elif state == "testing":
             self.bar.set_message_type(Gtk.MessageType.QUESTION)
-            self.bar_label.set_markup(f"You started with new drivers: {summary}. Does everything work?")
-            self.bar.add_button("Go Back", 2)
-            self.bar.add_button("Keep", 3)
+            self.bar_label.set_markup(_("You started with new drivers: {summary}. Does everything work?").format(summary=summary))
+            self.bar.add_button(_("Go Back"), 2)
+            self.bar.add_button(_("Keep"), 3)
         elif state in ("reverted", "kept"):
             undone = state == "reverted"
             self.bar.set_message_type(Gtk.MessageType.WARNING if undone else Gtk.MessageType.INFO)
+            outcome = _("Undone") if undone else _("Kept")
             self.bar_label.set_markup(
-                f"{'Undone' if undone else 'Kept'}: {summary}. {_esc(trial.get('notice', ''))}")
-            self.bar.add_button("OK", 4)
+                _("{outcome}: {summary}. {notice}").format(
+                    outcome=outcome, summary=summary, notice=_esc(trial.get("notice", ""))
+                )
+            )
+            self.bar.add_button(_("OK"), 4)
         else:
             self.bar.hide()
             self.apply_button.set_sensitive(False)
@@ -334,7 +353,7 @@ class Window(Gtk.ApplicationWindow):
             return
         if response == 2:
             self.spinner.start()
-            self.status.set_markup("Undoing… (this takes a few minutes)")
+            self.status.set_markup(_("Undoing… (this takes a few minutes)"))
 
             def work() -> None:
                 ok, out = system.trial("undo")
@@ -346,5 +365,5 @@ class Window(Gtk.ApplicationWindow):
         self.spinner.stop()
         self.load()
         last = out.strip().splitlines()[-1] if out.strip() else ""
-        self.status.set_markup(_esc(("Undone. Restart to go back. " if ok else "Not undone: ") + last))
+        self.status.set_markup(_esc((_("Undone. Restart to go back. ") if ok else _("Not undone: ")) + last))
         return GLib.SOURCE_REMOVE

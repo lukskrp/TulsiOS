@@ -76,3 +76,43 @@ check's output) and the other TulsiOS apps don't mark their strings for gettext
 yet. That is a later step: mark strings with `_()`, list the Python files in
 `POTFILES`, install `.mo` files from the same `.po` files. The catalogue and
 the language list here are meant to grow into it.
+
+## Marking strings (for the code)
+
+Python strings are marked with `tulsi_i18n` (`apps/tulsi-i18n`). The pilot was
+`apps/tulsi-backup`; the rules below come from it.
+
+```python
+from tulsi_i18n import _, ngettext     # N_ for module-level constants
+
+self.title = _("Backup")
+label = _("Restore {name}?").format(name=path.name)          # named placeholders
+text = ngettext("{count} package", "{count} packages", n).format(count=n)
+```
+
+- **Mark what a person reads:** labels, buttons, titles, tooltips, dialogs,
+  notifications, errors shown in the UI, `--help` and argparse descriptions,
+  and the `.desktop`, metainfo and polkit strings.
+- **Never mark:** log lines, exception text parsed by code or tests, D-Bus
+  names, IDs, dict keys, file paths, shell commands, JSON keys, command output
+  that scripts read, and product names (Starah, Ocimum, TulsiOS, Firefox...).
+- **No f-strings or concatenation inside `_()`.** Put the English in one
+  literal and use named placeholders with `.format(...)`. Adjacent literals
+  (`"abc " "def"`) are fine: they are one string to xgettext.
+- **Never call a variable `_`.** `a, _ = result` inside a function makes `_` a
+  local name there, and every `_()` in that function then fails. Use `_unused`.
+- **Don't put `_()` inside an f-string** (xgettext does not extract it). Write
+  the call on its own and format the result.
+- **Plurals:** `ngettext(singular, plural, n)` with `{count}`. Keep the English
+  correct for 1 as well (the pilot changed "1 packages" to "1 package").
+- **Markup:** keep the tags in the string (`<b>{name}</b>`) and add a
+  `# Translators: keep the <b> tags` comment above it.
+- **Module-level constants** that are shown later: write `_("...")` as the
+  literal itself, in the constant (`TITLES = {"x": _("Backup")}`). `_(NAME)` is
+  rejected by the lint, and `N_` is not used, because gettext is fixed at import anyway.
+- **English must stay the same** apart from the deliberate fixes you note in
+  your report. Do not change behaviour, reflow unrelated code or rename things.
+
+Check with `scripts/i18n-lint.py [PATH...]` (errors must be zero; `--strict`
+also fails on unmarked UI strings). The catalogue is rebuilt with
+`scripts/i18n-update.sh`, which only the maintainer runs.

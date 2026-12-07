@@ -14,15 +14,16 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import cli, config, container, editions, enable, folders_ui, launchers  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 TITLE = "Windows Box"
-INTRO = (
+INTRO = _(
     "Some Windows programs don't work with Bottles: ones that need Microsoft Office's "
     "add-ins, some tax, banking and design programs, or device tools. Windows Box runs "
     "a real Windows in a virtual machine on this computer, and its programs open as "
     "ordinary windows on your desktop."
 )
-LIMITS = (
+LIMITS = _(
     "Not for games: there's no graphics acceleration, and games with anti-cheat refuse "
     "to run in a virtual machine. Windows programs in the box can read and change the "
     "folders you share with Windows while they run."
@@ -61,7 +62,7 @@ class Window(Gtk.Window):
 
     def heading(self, text: str) -> Gtk.Label:
         label = Gtk.Label(xalign=0)
-        label.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(text)}</span>")
+        label.set_markup("<span size='x-large' weight='bold'>{}</span>".format(GLib.markup_escape_text(text)))
         return label
 
     def text(self, text: str, dim: bool = False) -> Gtk.Label:
@@ -94,7 +95,7 @@ class Window(Gtk.Window):
                                                       else "dialog-warning-symbolic")
             row = Gtk.Box(spacing=8)
             row.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU), False, False, 0)
-            row.pack_start(self.text(f"{c.title}: {c.detail}"), True, True, 0)
+            row.pack_start(self.text(_("{title}: {detail}").format(title=c.title, detail=c.detail)), True, True, 0)
             box.pack_start(row, False, False, 0)
         return box, editions.ready(found)
 
@@ -104,12 +105,12 @@ class Window(Gtk.Window):
         self.outer.pack_start(self.text(LIMITS, dim=True), False, False, 0)
         checks, ok = self.checks_box()
         self.outer.pack_start(checks, False, False, 0)
-        self.outer.pack_start(self.text(
+        self.outer.pack_start(self.text(_(
             "Turning Windows Box on adds Podman and FreeRDP to TulsiOS (about 300 MB). It "
-            "asks for an administrator's password, and History can undo it.", dim=True), False, False, 0)
+            "asks for an administrator's password, and History can undo it."), dim=True), False, False, 0)
         self.status = self.text("")
         self.outer.pack_start(self.status, False, False, 0)
-        button = Gtk.Button.new_with_mnemonic("_Turn On Windows Box…")
+        button = Gtk.Button.new_with_mnemonic(_("_Turn On Windows Box…"))
         button.get_style_context().add_class("suggested-action")
         button.set_sensitive(ok)
         button.set_halign(Gtk.Align.END)
@@ -118,14 +119,14 @@ class Window(Gtk.Window):
 
     def on_turn_on(self, button: Gtk.Button) -> None:
         button.set_sensitive(False)
-        self.status.set_text("Turning on Windows Box… (this takes a few minutes)")
+        self.status.set_text(_("Turning on Windows Box… (this takes a few minutes)"))
 
         def done(result):
             ok, out = result
             if ok and config.system() is not None:
                 self.show_page()
             else:
-                self.status.set_text(out or "Windows Box wasn't turned on.")
+                self.status.set_text(out or _("Windows Box wasn't turned on."))
                 button.set_sensitive(True)
         run_bg(enable.turn_on, done)
 
@@ -145,22 +146,23 @@ class Window(Gtk.Window):
         page.pack_end(self.install, False, False, 0)
 
     def _setup_sections(self) -> None:
-        self.outer.pack_start(self.heading("Set up Windows"), False, False, 0)
+        self.outer.pack_start(self.heading(_("Set up Windows")), False, False, 0)
         checks, ok = self.checks_box()
         self.outer.pack_start(checks, False, False, 0)
 
-        self.outer.pack_start(self.text("Which Windows?"), False, False, 0)
+        self.outer.pack_start(self.text(_("Which Windows?")), False, False, 0)
         group = None
         self.edition_buttons = {}
         for e in editions.EDITIONS:
             b = Gtk.RadioButton.new_with_label_from_widget(
-                group, f"{e.name} (download: {e.download_gb:.1f} GB). {e.note}")
+                group, _("{name} (download: {size:.1f} GB). {note}").format(
+                    name=e.name, size=e.download_gb, note=e.note))
             group = group or b
             self.edition_buttons[e.key] = b
             self.outer.pack_start(b, False, False, 0)
         own = Gtk.Box(spacing=8)
-        self.iso_button = Gtk.RadioButton.new_with_label_from_widget(group, "My own Windows ISO:")
-        self.iso_chooser = Gtk.FileChooserButton(title="Choose a Windows ISO")
+        self.iso_button = Gtk.RadioButton.new_with_label_from_widget(group, _("My own Windows ISO:"))
+        self.iso_chooser = Gtk.FileChooserButton(title=_("Choose a Windows ISO"))
         flt = Gtk.FileFilter()
         flt.add_pattern("*.iso")
         flt.add_pattern("*.ISO")
@@ -178,15 +180,15 @@ class Window(Gtk.Window):
         self.cores.set_value(cores)
         self.disk = Gtk.SpinButton.new_with_range(64, 1024, 16)
         self.disk.set_value(64)
-        for i, (label, spin, unit) in enumerate([("Memory for Windows", self.ram, "GB"),
-                                                 ("Processor cores", self.cores, ""),
-                                                 ("Windows' disk (grows as it fills)", self.disk, "GB")]):
+        for i, (label, spin, unit) in enumerate([(_("Memory for Windows"), self.ram, "GB"),
+                                                 (_("Processor cores"), self.cores, ""),
+                                                 (_("Windows' disk (grows as it fills)"), self.disk, "GB")]):
             res.attach(Gtk.Label(label=label, xalign=0), 0, i, 1, 1)
             res.attach(spin, 1, i, 1, 1)
             res.attach(Gtk.Label(label=unit, xalign=0), 2, i, 1, 1)
         self.outer.pack_start(res, False, False, 0)
 
-        self.outer.pack_start(self.text("What Windows can see of this computer"), False, False, 0)
+        self.outer.pack_start(self.text(_("What Windows can see of this computer")), False, False, 0)
         defaults = config.Settings()
         self.folders = folders_ui.FolderChooser(defaults.share_home, defaults.shared_folders)
         self.outer.pack_start(self.folders, False, False, 0)
@@ -199,7 +201,7 @@ class Window(Gtk.Window):
         frame.add(inner)
         self.outer.pack_start(frame, False, False, 0)
 
-        self.install = Gtk.Button.new_with_mnemonic("_Download and Install Windows")
+        self.install = Gtk.Button.new_with_mnemonic(_("_Download and Install Windows"))
         self.install.get_style_context().add_class("suggested-action")
         self.install.set_halign(Gtk.Align.END)
         self.install.set_sensitive(False)
@@ -228,12 +230,12 @@ class Window(Gtk.Window):
     def page_progress(self, st: str) -> None:
         installing = st != "starting"
         self.outer.pack_start(self.heading(
-            "Installing Windows" if installing else "Starting Windows"), False, False, 0)
+            _("Installing Windows") if installing else _("Starting Windows")), False, False, 0)
         if installing:
-            self.outer.pack_start(self.text(
+            self.outer.pack_start(self.text(_(
                 "Windows is downloaded from Microsoft and installed by itself. This takes "
                 "about 20 to 40 minutes; you can close this window and keep working, and "
-                "open Windows Box again later."), False, False, 0)
+                "open Windows Box again later.")), False, False, 0)
         spinner = Gtk.Spinner()
         spinner.start()
         self.outer.pack_start(spinner, False, False, 0)
@@ -241,10 +243,10 @@ class Window(Gtk.Window):
         self.outer.pack_start(self.progress, False, False, 0)
         row = Gtk.Box(spacing=8)
         if st == "stopped-installing":
-            resume = Gtk.Button.new_with_mnemonic("_Continue Installing")
+            resume = Gtk.Button.new_with_mnemonic(_("_Continue Installing"))
             resume.connect("clicked", lambda _b: (container.start(), self.show_page()))
             row.pack_end(resume, False, False, 0)
-        viewer = Gtk.Button.new_with_mnemonic("_Watch the Installation")
+        viewer = Gtk.Button.new_with_mnemonic(_("_Watch the Installation"))
         viewer.connect("clicked", lambda _b: subprocess.Popen(
             ["xdg-open", f"http://127.0.0.1:{config.ports()[1]}/"]))
         row.pack_end(viewer, False, False, 0)
@@ -257,7 +259,7 @@ class Window(Gtk.Window):
             self.poll_id = 0
             self.after_ready()
             return False
-        self.progress.set_text(container.last_log() or "Starting…")
+        self.progress.set_text(container.last_log() or _("Starting…"))
         return True
 
     def after_ready(self) -> None:
@@ -272,31 +274,31 @@ class Window(Gtk.Window):
     def page_main(self, st: str) -> None:
         self.outer.pack_start(self.heading(TITLE), False, False, 0)
         self.outer.pack_start(self.text(
-            "Windows is running." if st == "ready" else
-            "Windows is shut down; it starts by itself when you open one of its programs."),
+            _("Windows is running.") if st == "ready" else
+            _("Windows is shut down; it starts by itself when you open one of its programs.")),
             False, False, 0)
         buttons = Gtk.Box(spacing=8)
-        screen = Gtk.Button.new_with_mnemonic("Show the Windows _Screen")
+        screen = Gtk.Button.new_with_mnemonic(_("Show the Windows _Screen"))
         screen.connect("clicked", lambda _b: subprocess.Popen(
             ["tulsi-windows-box", "--desktop"], start_new_session=True))
         buttons.pack_start(screen, False, False, 0)
-        self.refresh_button = Gtk.Button.new_with_mnemonic("_Find Programs")
-        self.refresh_button.set_tooltip_text("Puts the programs in Windows' Start menu in TulsiOS's menu.")
+        self.refresh_button = Gtk.Button.new_with_mnemonic(_("_Find Programs"))
+        self.refresh_button.set_tooltip_text(_("Puts the programs in Windows' Start menu in TulsiOS's menu."))
         self.refresh_button.connect("clicked", self.on_refresh)
         buttons.pack_start(self.refresh_button, False, False, 0)
-        shared = Gtk.Button.new_with_mnemonic("Shared _Folders…")
-        shared.set_tooltip_text("Choose what Windows can see of this computer.")
+        shared = Gtk.Button.new_with_mnemonic(_("Shared _Folders…"))
+        shared.set_tooltip_text(_("Choose what Windows can see of this computer."))
         shared.connect("clicked", self.on_shared_folders)
         buttons.pack_start(shared, False, False, 0)
         if st == "ready":
-            stop = Gtk.Button.new_with_mnemonic("Shut _Down Windows")
+            stop = Gtk.Button.new_with_mnemonic(_("Shut _Down Windows"))
             stop.connect("clicked", lambda _b: run_bg(container.stop, lambda _r: self.show_page()))
             buttons.pack_end(stop, False, False, 0)
         self.outer.pack_start(buttons, False, False, 0)
 
-        self.outer.pack_start(self.text(
+        self.outer.pack_start(self.text(_(
             "Install programs inside Windows (Show the Windows Screen), or open a downloaded "
-            ".exe from the file manager and choose Run in Windows Box. Then Find Programs.",
+            ".exe from the file manager and choose Run in Windows Box. Then Find Programs."),
             dim=True), False, False, 0)
         self.apps_status = self.text("", dim=True)
         self.outer.pack_start(self.apps_status, False, False, 0)
@@ -314,16 +316,16 @@ class Window(Gtk.Window):
             row.pack_start(image, False, False, 0)
             row.pack_start(Gtk.Label(label=app.name, xalign=0), True, True, 0)
             switch = Gtk.Switch(active=app.id in in_menu, valign=Gtk.Align.CENTER)
-            switch.set_tooltip_text("Show in TulsiOS's menu")
+            switch.set_tooltip_text(_("Show in TulsiOS's menu"))
             switch.connect("notify::active", self.on_menu_switch, app)
             row.pack_start(switch, False, False, 0)
             listbox.add(row)
         if not found:
-            listbox.add(self.text("No programs found yet.", dim=True))
+            listbox.add(self.text(_("No programs found yet."), dim=True))
         scrolled.add(listbox)
         self.outer.pack_start(scrolled, True, True, 0)
 
-        remove = Gtk.Button.new_with_mnemonic("_Remove Windows Box…")
+        remove = Gtk.Button.new_with_mnemonic(_("_Remove Windows Box…"))
         remove.get_style_context().add_class("destructive-action")
         remove.set_halign(Gtk.Align.START)
         remove.connect("clicked", self.on_remove)
@@ -349,24 +351,24 @@ class Window(Gtk.Window):
         if getattr(self, "refresh_button", None):
             self.refresh_button.set_sensitive(False)
         if getattr(self, "apps_status", None):
-            self.apps_status.set_text("Looking at Windows' Start menu…")
+            self.apps_status.set_text(_("Looking at Windows' Start menu…"))
 
         def done(code):
             self.refreshing = False
             self.show_page()
             if code != 0 and getattr(self, "apps_status", None):
-                self.apps_status.set_text("Couldn't read Windows' Start menu. Try again in a minute.")
+                self.apps_status.set_text(_("Couldn't read Windows' Start menu. Try again in a minute."))
         run_bg(cli.refresh_apps, done)
 
     def on_remove(self, _b) -> None:
         dialog = Gtk.MessageDialog(
             transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING,
             buttons=Gtk.ButtonsType.NONE,
-            text="Remove Windows Box?",
-            secondary_text="This deletes Windows, every program installed in it and "
-                           "every file saved inside it. Files in your home folder stay.")
-        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-        button = dialog.add_button("_Remove", Gtk.ResponseType.OK)
+            text=_("Remove Windows Box?"),
+            secondary_text=_("This deletes Windows, every program installed in it and "
+                             "every file saved inside it. Files in your home folder stay."))
+        dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        button = dialog.add_button(_("_Remove"), Gtk.ResponseType.OK)
         button.get_style_context().add_class("destructive-action")
         answer = dialog.run()
         dialog.destroy()

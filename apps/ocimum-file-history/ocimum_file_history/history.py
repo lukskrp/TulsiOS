@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from tulsi_i18n import _
+
 HOME_ROOT = Path("/home")
 
 
@@ -81,9 +83,9 @@ def relative(path: Path) -> Path:
     try:
         rel = path.relative_to(home_root())
     except ValueError:
-        raise ValueError(f"{path} is not in a home folder; only home folders have a history") from None
+        raise ValueError(_("{path} is not in a home folder; only home folders have a history").format(path=path)) from None
     if not rel.parts or rel.parts[0] == ".snapshots":
-        raise ValueError(f"{path} is not a file or folder in a home folder")
+        raise ValueError(_("{path} is not a file or folder in a home folder").format(path=path))
     return rel
 
 
@@ -134,7 +136,7 @@ def trash(path: Path) -> None:
         if shutil.which(cmd[0]):
             subprocess.run(cmd, check=True)
             return
-    raise RuntimeError("no trash command (gio or trash-put) found")
+    raise RuntimeError(_("no trash command (gio or trash-put) found"))
 
 
 def restore(path: Path, version: Version, as_copy: bool = False) -> Path:
@@ -182,8 +184,8 @@ def free_space(keep: int, *, wait: float = 5.0) -> tuple[list[int], int]:
 def available() -> str | None:
     """None when snapshots can be browsed, else why not, for the person."""
     if not snapshots_dir().is_dir():
-        return ("Your files have no history yet. Turn it on in the TulsiOS Welcome window "
-                "(tulsi-welcome), or with `tulsi config`: tulsi.homeSnapshots.enable = true;")
+        return _("Your files have no history yet. Turn it on in the TulsiOS Welcome window "
+                 "(tulsi-welcome), or with `tulsi config`: tulsi.homeSnapshots.enable = true;")
     return None
 
 

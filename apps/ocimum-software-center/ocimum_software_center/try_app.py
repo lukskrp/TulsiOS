@@ -35,17 +35,18 @@ from tulsi_software.trying import (  # noqa: E402,F401
     run_command,
     store_path,
 )
+from tulsi_i18n import _  # noqa: E402
 
 
 class TryWindow(Gtk.Window):
     def __init__(self, attr: str, program: str):
-        super().__init__(title=f"Try {attr}", default_width=460)
+        super().__init__(title=_("Try {attr}").format(attr=attr), default_width=460)
         self.set_icon_name("system-software-install")
         self.attr, self.program = attr, program
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=18)
         self.label = Gtk.Label(xalign=0, wrap=True)
-        self.label.set_markup(f"<b>Getting {GLib.markup_escape_text(attr)} to try…</b>\n"
-                              "Nothing is installed.")
+        self.label.set_markup(_("<b>Getting {name} to try…</b>\n"
+                              "Nothing is installed.").format(name=GLib.markup_escape_text(attr)))
         self.detail = Gtk.Label(xalign=0, wrap=True, ellipsize=3)
         self.detail.get_style_context().add_class("dim-label")
         self.spinner = Gtk.Spinner()
@@ -54,9 +55,9 @@ class TryWindow(Gtk.Window):
         box.pack_start(self.spinner, False, False, 0)
         box.pack_start(self.detail, False, False, 0)
         self.buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
-        close = Gtk.Button(label="Close")
+        close = Gtk.Button(label=_("Close"))
         close.connect("clicked", lambda _b: self.destroy())
-        self.install = Gtk.Button(label="Install")
+        self.install = Gtk.Button(label=_("Install"))
         self.install.get_style_context().add_class("suggested-action")
         self.install.connect("clicked", lambda _b: self._install())
         self.install.set_no_show_all(True)
@@ -88,7 +89,7 @@ class TryWindow(Gtk.Window):
         reader.join(timeout=2)
         path = store_path(out)
         if proc.returncode != 0 or path is None:
-            GLib.idle_add(self._failed, "\n".join(lines[-3:]) or "Nix could not get it.")
+            GLib.idle_add(self._failed, "\n".join(lines[-3:]) or _("Nix could not get it."))
             return
         GLib.idle_add(self._run, path)
 
@@ -97,12 +98,12 @@ class TryWindow(Gtk.Window):
         self.spinner.hide()
         cmd = run_command(out, self.program)
         if cmd is None or not (out / "bin" / self.program).exists():
-            return self._failed(f"{self.program} isn't in the package.")
+            return self._failed(_("{program} isn't in the package.").format(program=self.program))
         subprocess.Popen(cmd, start_new_session=True)
         name = GLib.markup_escape_text(self.attr)
         self.label.set_markup(
-            f"<b>Trying {name}.</b>\nIt isn't installed: when you close it, it's gone "
-            "(the download is cleaned up later). Like it? Install it.")
+            _("<b>Trying {name}.</b>\nIt isn't installed: when you close it, it's gone "
+            "(the download is cleaned up later). Like it? Install it.").format(name=name))
         self.detail.set_text("")
         self.install.show()
         return GLib.SOURCE_REMOVE
@@ -110,7 +111,7 @@ class TryWindow(Gtk.Window):
     def _failed(self, why: str) -> bool:
         self.spinner.stop()
         self.spinner.hide()
-        self.label.set_markup(f"<b>{GLib.markup_escape_text(self.attr)} can't be tried.</b>")
+        self.label.set_markup(_("<b>{name} can't be tried.</b>").format(name=GLib.markup_escape_text(self.attr)))
         self.detail.set_text(why)
         return GLib.SOURCE_REMOVE
 

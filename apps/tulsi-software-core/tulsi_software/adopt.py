@@ -31,7 +31,10 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 
-EXPLANATION = (
+from tulsi_i18n import _
+
+# Module texts are translated once, at import (the catalogue is ready by then).
+EXPLANATION = _(
     "TulsiOS does not install software with {tool}. Software is installed declaratively: "
     "every program is recorded in the system's configuration, so it survives updates, "
     "can be undone, and is the same every time you rebuild."
@@ -76,10 +79,10 @@ FILE_KINDS = (
 )
 
 KIND_WORDS = {
-    "binary": "programs built for other distributions",
-    "deb": ".deb files", "rpm": ".rpm files", "appimage": "AppImages",
-    "archive": "downloaded archives", "installer": "installer scripts",
-    "flatpakref": "Flatpak", "url": "download links", "windows": "Windows programs",
+    "binary": _("programs built for other distributions"),
+    "deb": _(".deb files"), "rpm": _(".rpm files"), "appimage": _("AppImages"),
+    "archive": _("downloaded archives"), "installer": _("installer scripts"),
+    "flatpakref": _("Flatpak"), "url": _("download links"), "windows": _("Windows programs"),
 }
 
 
@@ -99,7 +102,7 @@ class Request:
 def _strip_version(name: str) -> str:
     """`foo=1.2`, `foo>=1`, `foo@2`, `requests[socks]` -> `foo`; keeps npm's `@scope/x`."""
     if name.startswith("@"):
-        scope, _, rest = name[1:].partition("/")
+        scope, _unused, rest = name[1:].partition("/")
         return "@" + scope + "/" + re.split(r"[<>=@:\[]", rest, maxsplit=1)[0] if rest else name
     return re.split(r"[<>=@:\[!~;]", name, maxsplit=1)[0]
 
@@ -204,7 +207,7 @@ def windows_box_command(path: str, program: str | None) -> list[str] | None:
 
 
 RUN_ANYWAY_KINDS = ("binary", "appimage")
-RUN_ANYWAY_WARNING = (
+RUN_ANYWAY_WARNING = _(
     "Run Anyway starts it once, as it is, in a compatibility environment: it runs as you, "
     "with access to your files, and isn't installed or kept up to date. Run only programs "
     "you trust. To use it every day, install it the TulsiOS way."
@@ -257,7 +260,7 @@ def name_from_file(path: str) -> str:
     """
     base = os.path.basename(path)
     low = base.lower()
-    for suffix, _ in FILE_KINDS:
+    for suffix, _unused in FILE_KINDS:
         if low.endswith(suffix):
             base = base[: -len(suffix)]
             break
@@ -266,7 +269,7 @@ def name_from_file(path: str) -> str:
                  base, re.IGNORECASE)
     name = m.group(1) if m else base
     name = re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()
-    return name or "software"
+    return name or _("software")
 
 
 def inspect_file(path: str) -> dict:
@@ -333,12 +336,12 @@ def home_hint(req: Request, home: bool | None = None) -> list[str]:
     if home is None:
         home = shutil.which("tulsi-home") is not None
     if home and req.file and req.kind in ("deb", "rpm"):
-        return ["Or just for you, made into an Arch package in your home (TulsiOS doesn't check it):",
+        return [_("Or just for you, made into an Arch package in your home (TulsiOS doesn't check it):"),
                 f"  tulsi home install {shlex.quote(req.file)}", ""]
     if not home or not req.names or req.tool in LANGUAGE_COMMANDS:
         return []
-    note = "" if req.tool == "pacman" else "   # Arch's names can differ: tulsi home search NAME"
-    return ["Or just for you, from Arch Linux or the AUR, in your home (TulsiOS doesn't check it):",
+    note = "" if req.tool == "pacman" else _("   # Arch's names can differ: tulsi home search NAME")
+    return [_("Or just for you, from Arch Linux or the AUR, in your home (TulsiOS doesn't check it):"),
             f"  tulsi home install {' '.join(req.names)}{note}", ""]
 
 
@@ -346,29 +349,30 @@ def terminal_text(req: Request, candidates: list[dict] | None = None,
                   looked_up: bool = False, home: bool | None = None) -> str:
     """What a shim prints. `candidates`: tulsid's matches; `looked_up`: whether
     asking tulsid was attempted (None candidates then means it could not be asked)."""
-    tool = req.tool or "that command"
+    tool = req.tool or _("that command")
     lines = [EXPLANATION.format(tool=tool), ""]
     if req.action == "install" and req.names and candidates:
-        lines.append("TulsiOS has:")
+        lines.append(_("TulsiOS has:"))
         width = max(len(describe_candidate(c)[0]) for c in candidates)
         for c in candidates:
             cmd, why = describe_candidate(c)
             lines.append(f"  {cmd:<{width}}   # {why}")
         lines.append("")
         lines += home_hint(req, home)
-        lines.append("Or open the Software Center.")
+        lines.append(_("Or open the Software Center."))
     elif req.action == "install" and req.names:
         for n in req.names:
-            lines.append(f"  tulsi search {n}      # find it")
-            lines.append(f"  tulsi install {n}     # install it, if it exists under that name")
+            lines.append(_("  tulsi search {name}      # find it").format(name=n))
+            lines.append(_("  tulsi install {name}     # install it, if it exists under that name").format(name=n))
         lines.append("")
         lines += home_hint(req, home)
         if looked_up and candidates is None:
-            lines.append("(The TulsiOS system service could not be asked for matches.)")
-        lines.append("Or open the Software Center. If TulsiOS does not have it yet, the "
-                     "Assistant can package it for you.")
+            lines.append(_("(The TulsiOS system service could not be asked for matches.)"))
+        lines.append(_("Or open the Software Center. If TulsiOS does not have it yet, the "
+                       "Assistant can package it for you."))
     elif req.action == "install" and req.file and req.kind in ("deb", "rpm"):
-        lines.append(f"Open it in the Software Center to install it: xdg-open {shlex.quote(req.file)}")
+        lines.append(_("Open it in the Software Center to install it: xdg-open {path}").format(
+            path=shlex.quote(req.file)))
         lines.append("")
         lines += home_hint(req, home)
     elif req.action == "search" and req.names:
@@ -376,7 +380,7 @@ def terminal_text(req: Request, candidates: list[dict] | None = None,
     elif req.action == "remove" and req.names:
         lines.append(f"  tulsi remove {' '.join(req.names)}")
     else:
-        lines.append("Use the Software Center, or `tulsi search` / `tulsi install`.")
+        lines.append(_("Use the Software Center, or `tulsi search` / `tulsi install`."))
     return "\n".join(lines)
 
 
@@ -409,36 +413,36 @@ def add_file_to_store(path: str) -> tuple[str, str]:
 # The wizard's steps and texts (both front ends).
 
 STEPS = (
-    ("about", "What it is"),
-    ("match", "In TulsiOS"),
-    ("how", "How to package it"),
-    ("details", "Details"),
-    ("build", "Build and try"),
-    ("install", "Install"),
+    ("about", _("What it is")),
+    ("match", _("In TulsiOS")),
+    ("how", _("How to package it")),
+    ("details", _("Details")),
+    ("build", _("Build and try")),
+    ("install", _("Install")),
 )
 
 KIND_TITLES = {
-    "deb": "Debian/Ubuntu package (.deb)",
-    "rpm": "Fedora/openSUSE package (.rpm)",
-    "appimage": "AppImage",
-    "binary": "Program built for another Linux distribution",
-    "archive": "Archive",
-    "installer": "Installer script",
-    "flatpakref": "Flatpak reference",
-    "url": "Link",
-    "windows": "Windows program",
+    "deb": _("Debian/Ubuntu package (.deb)"),
+    "rpm": _("Fedora/openSUSE package (.rpm)"),
+    "appimage": _("AppImage"),
+    "binary": _("Program built for another Linux distribution"),
+    "archive": _("Archive"),
+    "installer": _("Installer script"),
+    "flatpakref": _("Flatpak reference"),
+    "url": _("Link"),
+    "windows": _("Windows program"),
 }
 
-WINDOWS_TEXT = (
+WINDOWS_TEXT = _(
     "TulsiOS runs Windows programs with Bottles. Each program gets a bottle: its own "
     "Windows folders, the right version of Wine or Proton, and the Windows parts it "
     "needs. Bottles asks which bottle to run it in, or makes a new one."
 )
-WINDOWS_WARNING = (
+WINDOWS_WARNING = _(
     "Windows programs run as you, with access to your files. Run only programs you "
     "trust, from where their makers publish them."
 )
-WINDOWS_BOX_TEXT = (
+WINDOWS_BOX_TEXT = _(
     "Didn't work in Bottles? Windows Box runs it in a real Windows, in a virtual "
     "machine on this computer; its window opens on your desktop like any other."
 )
@@ -449,26 +453,28 @@ def home_option(found: list[dict] | None, has_file: bool, package_file: bool = F
     chosen. `found`: what Arch Linux and the AUR have (None: still looking);
     `package_file`: the download is a .deb or .rpm, which can go in as it is."""
     if package_file:
-        return ("This file, made into an Arch package for you alone, in your home folder; "
-                "what it needs comes from Arch Linux. TulsiOS doesn't check it, and its own "
-                "install scripts aren't run."), True
+        return (_("This file, made into an Arch package for you alone, in your home folder; "
+                  "what it needs comes from Arch Linux. TulsiOS doesn't check it, and its own "
+                  "install scripts aren't run."), True)
     if found is None:
-        return "Looking in Arch Linux and the AUR…", False
+        return _("Looking in Arch Linux and the AUR…"), False
     if not found:
-        return "Arch Linux and the AUR don't have it under that name.", False
+        return _("Arch Linux and the AUR don't have it under that name."), False
     c = found[0]
-    where = "Arch Linux" if c.get("from") == "arch" else f"The AUR ({c.get('votes', 0)} votes)"
-    about = f": {c['description']}" if c.get("description") else ""
-    text = (f"{where} has {c['name']} {c.get('version', '')}{about}. Installed for you alone, "
-            "in your home folder; TulsiOS doesn't check it.")
+    where = "Arch Linux" if c.get("from") == "arch" else _("The AUR ({votes} votes)").format(
+        votes=c.get("votes", 0))
+    about = _(": {description}").format(description=c["description"]) if c.get("description") else ""
+    text = _("{where} has {name} {version}{about}. Installed for you alone, "
+             "in your home folder; TulsiOS doesn't check it.").format(
+        where=where, name=c["name"], version=c.get("version", ""), about=about)
     if has_file:
-        text += " This installs their package of it, not the file you downloaded."
+        text += _(" This installs their package of it, not the file you downloaded.")
     return text, True
 
 
 def step_bar_markup(current: str, esc) -> str:
     """The step bar: done steps dimmed, the current one bold."""
-    names = [n for n, _ in STEPS]
+    names = [n for n, _unused in STEPS]
     at = names.index(current)
     parts = []
     for i, (_name, title) in enumerate(STEPS):

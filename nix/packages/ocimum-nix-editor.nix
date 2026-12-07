@@ -9,6 +9,7 @@
   gtk3,
   gtksourceview4,
   nixd,
+  tulsi-i18n,
 }:
 
 let
@@ -34,7 +35,10 @@ python3Packages.buildPythonApplication {
     gtk3
     gtksourceview4
   ];
-  dependencies = [ python3Packages.pygobject3 ];
+  dependencies = [
+    python3Packages.pygobject3
+    tulsi-i18n
+  ];
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook ];
   pythonImportsCheck = [

@@ -28,6 +28,8 @@ import sys
 import tempfile
 import time
 import urllib.request
+
+from tulsi_i18n import _
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -245,7 +247,8 @@ def run_admin(p: Paths, cmd: list[str], check: bool = True, capture: bool = Fals
     proc = subprocess.run(admin_argv(p, cmd, binds), stdout=out, stderr=subprocess.PIPE if capture else None,
                           text=True)
     if check and proc.returncode != 0:
-        raise HomeError(f"{' '.join(cmd)} failed" + (f": {proc.stderr.strip()}" if capture and proc.stderr else ""))
+        raise HomeError(_("{command} failed").format(command=" ".join(cmd))
+                        + (_(": {error}").format(error=proc.stderr.strip()) if capture and proc.stderr else ""))
     return proc
 
 
@@ -256,14 +259,15 @@ def run_user(p: Paths, cmd: list[str], cwd: str | None = None, check: bool = Tru
                           stdout=subprocess.PIPE if capture else None,
                           stderr=subprocess.PIPE if capture else None)
     if check and proc.returncode != 0:
-        raise HomeError(f"{' '.join(cmd)} failed" + (f": {proc.stderr.strip()}" if capture and proc.stderr else ""))
+        raise HomeError(_("{command} failed").format(command=" ".join(cmd))
+                        + (_(": {error}").format(error=proc.stderr.strip()) if capture and proc.stderr else ""))
     return proc
 
 
 def exec_user(p: Paths, cmd: list[str]) -> None:
     """Replaces this process with `cmd` in the home system (`tulsi home run`)."""
     if not is_set_up(p):
-        raise HomeError("your home system isn't set up yet: install something with `tulsi home install NAME`")
+        raise HomeError(_("your home system isn't set up yet: install something with `tulsi home install NAME`"))
     sync_host_fonts(p)
     os.execve(BWRAP if os.path.isabs(BWRAP) else shutil.which(BWRAP) or BWRAP,
               user_argv(p, cmd), user_env(p))
@@ -414,7 +418,7 @@ def remove_tree(path: Path) -> None:
         subprocess.run([BTRFS, "subvolume", "delete", str(path)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if path.exists():
-        raise HomeError(f"cannot remove {path}")
+        raise HomeError(_("cannot remove {path}").format(path=path))
 
 
 def fs_type(path: Path) -> str:
@@ -479,16 +483,16 @@ def bootstrap_tarball(p: Paths, say=print) -> Path:
         path = Path(BOOTSTRAP_FILE)
     else:
         if not BOOTSTRAP_URL or not BOOTSTRAP_SHA256:
-            raise HomeError("no Arch Linux bootstrap is configured (TULSI_HOME_BOOTSTRAP_URL)")
+            raise HomeError(_("no Arch Linux bootstrap is configured (TULSI_HOME_BOOTSTRAP_URL)"))
         path = p.cache / f"bootstrap-{BOOTSTRAP_SHA256[:16]}.tar.zst"
         if not path.exists() or sha256_of(path) != BOOTSTRAP_SHA256:
-            say(f"Downloading Arch Linux ({BOOTSTRAP_URL.rsplit('/', 1)[-1]})…")
+            say(_("Downloading Arch Linux ({file})…").format(file=BOOTSTRAP_URL.rsplit("/", 1)[-1]))
             download(BOOTSTRAP_URL, path, say)
     if BOOTSTRAP_SHA256 and sha256_of(path) != BOOTSTRAP_SHA256:
         if not BOOTSTRAP_FILE:
             path.unlink(missing_ok=True)
-        raise HomeError("the downloaded Arch Linux bootstrap doesn't match the one TulsiOS pins; "
-                        "nothing was set up")
+        raise HomeError(_("the downloaded Arch Linux bootstrap doesn't match the one TulsiOS pins; "
+                          "nothing was set up"))
     return path
 
 
@@ -503,10 +507,10 @@ def bootstrap(p: Paths, say=print) -> None:
     if is_set_up(p):
         return
     if not namespaces_work():
-        raise HomeError("this system doesn't let programs make user namespaces, which the home "
-                        "system needs (bubblewrap failed)")
+        raise HomeError(_("this system doesn't let programs make user namespaces, which the home "
+                          "system needs (bubblewrap failed)"))
     tarball = bootstrap_tarball(p, say)
-    say("Setting up your home system in ~/.local/system…")
+    say(_("Setting up your home system in ~/.local/system…"))
     new = p.root.with_name("system.new")
     remove_tree(new)
     make_dir_or_subvolume(new)
@@ -514,7 +518,7 @@ def bootstrap(p: Paths, say=print) -> None:
                         "--no-fflags", "--strip-components", "1", "-C", str(new)])
     if r.returncode != 0:
         remove_tree(new)
-        raise HomeError("could not unpack the Arch Linux bootstrap")
+        raise HomeError(_("could not unpack the Arch Linux bootstrap"))
     normalise_modes(new)
     configure_root(new)
     remove_tree(p.root)
@@ -522,7 +526,7 @@ def bootstrap(p: Paths, say=print) -> None:
     try:
         run_admin(p, ["pacman-key", "--init"], quiet=True)
         run_admin(p, ["pacman-key", "--populate", "archlinux"], quiet=True)
-        say("Bringing it up to date…")
+        say(_("Bringing it up to date…"))
         run_admin(p, ["pacman", "-Sy", "--noconfirm", "--needed", "archlinux-keyring"])
         run_admin(p, ["pacman", "-Su", "--noconfirm"])
         if host_locales():
@@ -571,7 +575,7 @@ def _copy_root(kind: str, src: Path, dst: Path) -> None:
         cmd = ["cp", "-a", str(src), str(dst)]
     if subprocess.run(cmd, stdout=subprocess.DEVNULL).returncode != 0:
         remove_tree(dst)
-        raise HomeError(f"could not copy {src} to {dst}")
+        raise HomeError(_("could not copy {src} to {dst}").format(src=src, dst=dst))
 
 
 def generations(p: Paths) -> list[dict]:
@@ -618,10 +622,10 @@ def rollback(p: Paths, n: int | None = None, kind: str | None = None,
     (not when undoing a change that failed part-way: `keep_present` False)."""
     gens = generations(p)
     if not gens:
-        raise HomeError("there is nothing to roll back to (no earlier generations are kept)")
+        raise HomeError(_("there is nothing to roll back to (no earlier generations are kept)"))
     target = next((g for g in gens if g["n"] == n), None) if n is not None else gens[-1]
     if target is None:
-        raise HomeError(f"there is no generation {n}; see `tulsi home generations`")
+        raise HomeError(_("there is no generation {n}; see `tulsi home generations`").format(n=n))
     kind = kind or snapshot_kind(p)
     if kind == "none":
         kind = "copy"
@@ -702,10 +706,10 @@ def ensure_nvidia(p: Paths, say=print) -> None:
             state = load_state(p)
             state["nvidia"] = version
             save_state(p, state)
-            say(f"Installed NVIDIA's driver {version} in your home system, to match TulsiOS's.")
+            say(_("Installed NVIDIA's driver {version} in your home system, to match TulsiOS's.").format(version=version))
             return
-    say(f"Note: NVIDIA's driver {version} isn't in Arch's archive; programs in your home "
-        "system may not use the graphics card.")
+    say(_("Note: NVIDIA's driver {version} isn't in Arch's archive; programs in your home "
+          "system may not use the graphics card.").format(version=version))
 
 
 # ---------------------------------------------------------------------- comparisons

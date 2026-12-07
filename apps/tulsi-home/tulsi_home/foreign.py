@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from tulsi_i18n import _
+
 from . import core
 
 DEB_MAGIC = b"!<arch>\ndebian-binary"
@@ -98,7 +100,8 @@ def relation_names(value: str) -> list[str]:
 def _bsdtar(args: list[str], data: bytes | None = None) -> bytes:
     r = subprocess.run([core.BSDTAR, *args], input=data, capture_output=True)
     if r.returncode != 0:
-        raise core.HomeError(f"could not read the file: {r.stderr.decode(errors='replace').strip()}")
+        raise core.HomeError(_("could not read the file: {error}").format(
+            error=r.stderr.decode(errors="replace").strip()))
     return r.stdout
 
 
@@ -106,7 +109,7 @@ def deb_meta(path: Path) -> Meta:
     control = _bsdtar(["-xOf", str(path), "control.tar*"])
     f = parse_control(_bsdtar(["-xOf", "-", "*control"], control).decode(errors="replace"))
     if not f.get("package"):
-        raise core.HomeError(f"{path.name} has no package name in it")
+        raise core.HomeError(_("{name} has no package name in it").format(name=path.name))
     return Meta("deb", f["package"], f.get("version", "0"),
                 description=f.get("description", "").split("\n")[0],
                 url=f.get("homepage", ""), arch=f.get("architecture", ""),
@@ -120,7 +123,7 @@ RPM_TAGS = {1000: "name", 1001: "version", 1002: "release", 1003: "epoch", 1004:
 def rpm_header(data: bytes, offset: int) -> tuple[dict, int]:
     """One rpm header at `offset`: its fields, and its length in bytes."""
     if data[offset:offset + 4] != RPM_HEADER:
-        raise core.HomeError("not an rpm package (no header)")
+        raise core.HomeError(_("not an rpm package (no header)"))
     entries, size = struct.unpack(">II", data[offset + 8:offset + 16])
     index = data[offset + 16:offset + 16 + entries * 16]
     store = data[offset + 16 + entries * 16:offset + 16 + entries * 16 + size]
@@ -134,7 +137,7 @@ def rpm_header(data: bytes, offset: int) -> tuple[dict, int]:
         elif typ in (6, 8, 9):  # STRING, STRING_ARRAY, I18NSTRING (first translation)
             n = count if typ == 8 else 1
             strings, pos = [], off
-            for _ in range(n):
+            for _unused in range(n):
                 end = store.find(b"\0", pos)
                 end = len(store) if end < 0 else end
                 strings.append(store[pos:end].decode(errors="replace"))
@@ -147,11 +150,11 @@ def rpm_meta(path: Path) -> Meta:
     with open(path, "rb") as f:
         data = f.read(64 << 20)  # the lead and both headers are well within this
     if not data.startswith(RPM_MAGIC):
-        raise core.HomeError(f"{path.name} is not an rpm package")
+        raise core.HomeError(_("{name} is not an rpm package").format(name=path.name))
     _sig, sig_len = rpm_header(data, 96)
-    h, _ = rpm_header(data, 96 + (sig_len + 7) // 8 * 8)  # signature padded to 8 bytes
+    h, _unused = rpm_header(data, 96 + (sig_len + 7) // 8 * 8)  # signature padded to 8 bytes
     if not h.get("name"):
-        raise core.HomeError(f"{path.name} has no package name in it")
+        raise core.HomeError(_("{name} has no package name in it").format(name=path.name))
     version = h.get("version", "0") + (f"-{h['release']}" if h.get("release") else "")
     if h.get("epoch"):
         version = f"{h['epoch']}:{version}"
@@ -171,9 +174,9 @@ def meta_of(path: Path) -> Meta:
         m = rpm_meta(path)
         ok = m.arch in RPM_ARCHES or not m.arch
     else:
-        raise core.HomeError(f"{path.name} is not a .deb or .rpm package")
+        raise core.HomeError(_("{name} is not a .deb or .rpm package").format(name=path.name))
     if not ok:
-        raise core.HomeError(f"{path.name} is made for {m.arch} computers, not this one (x86-64)")
+        raise core.HomeError(_("{name} is made for {arch} computers, not this one (x86-64)").format(name=path.name, arch=m.arch))
     return m
 
 
@@ -291,7 +294,7 @@ def resolve(p: core.Paths, needs: dict[str, str], hints: list[str], say: Say) ->
             continue
         wanted[path.lstrip("/")] = soname
     if wanted:
-        say("Looking in Arch Linux's packages for " + ", ".join(sorted(wanted.values())) + "…")
+        say(_("Looking in Arch Linux's packages for {names}…").format(names=", ".join(sorted(wanted.values()))))
         core.run_admin(p, ["pacman", "-Fy"], quiet=True)
         r = core.run_admin(p, ["pacman", "-F", "--machinereadable", *wanted], check=False, capture=True)
         found: dict[str, str] = {}
@@ -400,7 +403,7 @@ def prepare(p: core.Paths, file: Path, say: Say) -> Path:
     folder = p.cache / "import" / name
     core.remove_tree(folder)
     folder.mkdir(parents=True)
-    say(f"Reading {file.name}…")
+    say(_("Reading {name}…").format(name=file.name))
     tmp = Path(tempfile.mkdtemp(dir=p.cache, prefix="unpack-"))
     try:
         unpack(file, meta.kind, tmp)
@@ -410,7 +413,7 @@ def prepare(p: core.Paths, file: Path, say: Say) -> Path:
         core.remove_tree(tmp)
     depends, missing = resolve(p, needs, meta.depends, say)
     if missing:
-        say("Not in Arch Linux (it may not start without them): " + ", ".join(missing))
+        say(_("Not in Arch Linux (it may not start without them): {names}").format(names=", ".join(missing)))
     dest = folder / file.name
     r = subprocess.run(["cp", "--reflink=auto", str(file), str(dest)], capture_output=True)
     if r.returncode != 0:

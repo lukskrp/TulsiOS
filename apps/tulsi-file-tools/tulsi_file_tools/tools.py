@@ -11,6 +11,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from tulsi_i18n import _
+
 
 class ToolError(Exception):
     pass
@@ -40,7 +42,7 @@ def output_for(source: Path, ext: str, label: str = "", exists=Path.exists) -> P
 def _program(name: str, which=None) -> str:
     found = (which or shutil.which)(name)
     if not found:
-        raise ToolError(f"{name} is not installed.")
+        raise ToolError(_("{program} is not installed.").format(program=name))
     return found
 
 
@@ -48,10 +50,10 @@ def resize(source: Path, width: int | None = None, percent: int | None = None,
            which=None, exists=Path.exists) -> Job:
     """Smaller copies only: an image already narrower keeps its size."""
     if (width is None) == (percent is None):
-        raise ToolError("Give a width or a percentage.")
+        raise ToolError(_("Give a width or a percentage."))
     geometry = f"{width}x>" if width else f"{percent}%"
     if width is not None and width < 1 or percent is not None and not 1 <= percent <= 100:
-        raise ToolError("The size must be positive (and at most 100%).")
+        raise ToolError(_("The size must be positive (and at most 100%)."))
     out = output_for(source, source.suffix.lower() or ".png", "resized", exists)
     return Job([source], out, [_program("magick", which), str(source), "-auto-orient",
                                "-resize", geometry, str(out)])
@@ -63,7 +65,7 @@ IMAGE_FORMATS = {"jpg": ".jpg", "png": ".png", "webp": ".webp"}
 def convert_image(source: Path, fmt: str, which=None, exists=Path.exists) -> Job:
     ext = IMAGE_FORMATS.get(fmt)
     if ext is None:
-        raise ToolError(f"Unknown image format {fmt!r}.")
+        raise ToolError(_("Unknown image format {fmt!r}.").format(fmt=fmt))
     out = output_for(source, ext, "", exists)
     # JPEG has no transparency: flatten onto white.
     flatten = ["-background", "white", "-flatten"] if ext == ".jpg" else []
@@ -73,7 +75,7 @@ def convert_image(source: Path, fmt: str, which=None, exists=Path.exists) -> Job
 
 def images_to_pdf(sources: list[Path], which=None, exists=Path.exists) -> Job:
     if not sources:
-        raise ToolError("No images given.")
+        raise ToolError(_("No images given."))
     out = output_for(sources[0], ".pdf", "", exists)
     return Job(list(sources), out, [_program("magick", which), *map(str, sources),
                                     "-auto-orient", str(out)])
@@ -90,8 +92,8 @@ def document_to_pdf(source: Path, which=None, exists=Path.exists) -> Job:
     which = which or shutil.which
     office = which("soffice") or which("libreoffice")
     if not office:
-        raise ToolError("Converting documents needs LibreOffice: install it from the "
-                        "Software Center.")
+        raise ToolError(_("Converting documents needs LibreOffice: install it from the "
+                          "Software Center."))
     out = output_for(source, ".pdf", "", exists)
     # LibreOffice names its output itself (NAME.pdf) in --outdir: convert into a
     # private folder, then move it to the free name.
@@ -114,5 +116,5 @@ def run(job: Job) -> Path:
             if job.output.exists() and done.returncode != 0:
                 job.output.unlink()
             detail = (done.stderr or done.stdout).strip().splitlines()
-            raise ToolError(detail[-1] if detail else "the conversion failed")
+            raise ToolError(detail[-1] if detail else _("the conversion failed"))
     return job.output

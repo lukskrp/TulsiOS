@@ -13,6 +13,8 @@ import subprocess
 from pathlib import Path
 from typing import Callable
 
+from tulsi_i18n import _
+
 from . import aur, core, exports, foreign
 
 KEYSERVER = os.environ.get("TULSI_HOME_KEYSERVER", "hkps://keyserver.ubuntu.com")
@@ -24,10 +26,10 @@ Review = Callable[[aur.Build, Path], bool]
 
 def require_person() -> None:
     if core.agent_running():
-        raise core.HomeError(
+        raise core.HomeError(_(
             "only the person can change their home system. An agent can use what is "
             "installed there (`tulsi home run PROGRAM`, `tulsi home list`); ask the person "
-            "to install it, or to package it the TulsiOS way.")
+            "to install it, or to package it the TulsiOS way."))
 
 
 def ready(p: core.Paths, say: Say) -> None:
@@ -47,7 +49,7 @@ def clone(base: str, dest: Path) -> None:
     # smart protocol, which mirrors and test servers may not have.
     r = subprocess.run([core.GIT, "clone", "--quiet", aur.clone_url(base), str(dest)])
     if r.returncode != 0 or not (dest / "PKGBUILD").is_file():
-        raise core.HomeError(f"could not download {base}'s PKGBUILD from the AUR")
+        raise core.HomeError(_("could not download {name}'s PKGBUILD from the AUR").format(name=base))
 
 
 def srcinfo_text(p: core.Paths, folder: Path) -> str:
@@ -61,7 +63,7 @@ def srcinfo_text(p: core.Paths, folder: Path) -> str:
 def srcinfo(p: core.Paths, folder: Path) -> dict[str, dict]:
     records = aur.parse_srcinfo(srcinfo_text(p, folder))
     if not records:
-        raise core.HomeError(f"{folder}/PKGBUILD names no packages")
+        raise core.HomeError(_("{folder}/PKGBUILD names no packages").format(folder=folder))
     return records
 
 
@@ -82,7 +84,7 @@ def import_keys(p: core.Paths, folder: Path, say: Say) -> None:
     missing = [k for k in dict.fromkeys(keys)
                if core.run_user(p, ["gpg", "--list-keys", k], check=False, capture=True, env=env).returncode]
     if missing:
-        say("Getting the keys that sign its sources: " + ", ".join(missing))
+        say(_("Getting the keys that sign its sources: {keys}").format(keys=", ".join(missing)))
         core.run_user(p, ["gpg", "--keyserver", KEYSERVER, "--recv-keys", *missing], env=env)
 
 
@@ -93,11 +95,11 @@ def _transaction(p: core.Paths, summary: str, say: Say, work: Callable[[], None]
         work()
     except BaseException:
         if gen is not None:
-            say("That didn't work: putting your home system back as it was…")
+            say(_("That didn't work: putting your home system back as it was…"))
             try:
                 rollback(p, gen, say, keep_present=False)
             except core.HomeError as e:
-                say(f"(Could not put it back: {e}. `tulsi home rollback {gen}` may.)")
+                say(_("(Could not put it back: {error}. `tulsi home rollback {gen}` may.)").format(error=e, gen=gen))
         raise
     finally:
         if p.root.exists():
@@ -113,13 +115,14 @@ def _build_and_install(p: core.Paths, builds: list[aur.Build], say: Say) -> list
     for b in builds:
         folder = Path(b.source) if b.source else p.builds / b.base
         import_keys(p, folder, say)
-        say(f"Building {b.base}…")
+        say(_("Building {name}…").format(name=b.base))
         core.run_user(p, ["makepkg", "-f", "-c", "--nocheck", "--noconfirm"], cwd=str(folder),
                       env=gnupg_env(p))
         made = core.run_user(p, ["makepkg", "--packagelist"], cwd=str(folder), capture=True).stdout.split()
         files = [Path(f) for f in made if package_name(Path(f).name) in b.packages and Path(f).exists()]
         if not files:
-            raise core.HomeError(f"building {b.base} made none of {', '.join(b.packages)}")
+            raise core.HomeError(_("building {name} made none of {packages}").format(
+                name=b.base, packages=", ".join(b.packages)))
         p.pkgcache.mkdir(parents=True, exist_ok=True)
         inside = []
         for f in files:
@@ -150,8 +153,9 @@ def _export(p: core.Paths, names: list[str], say: Say) -> None:
         exports.unexport(p, state["exports"].get(name, {}))
         record = exports.export(p, name, core.files_of(p, name))
         if record["skipped"]:
-            say(f"{name}: TulsiOS already has {', '.join(record['skipped'])}, so that stays the "
-                f"one used; this one runs with `tulsi home run {record['skipped'][0]}`.")
+            say(_("{name}: TulsiOS already has {skipped}, so that stays the "
+                  "one used; this one runs with `tulsi home run {first}`.").format(
+                name=name, skipped=", ".join(record["skipped"]), first=record["skipped"][0]))
         record.pop("skipped")
         state["exports"][name] = record
     core.save_state(p, state)
@@ -180,9 +184,9 @@ def plan_install(p: core.Paths, targets: list[str], say: Say) -> tuple[list[str]
                and ("/" in t or t.startswith("~") or (Path(t) / "PKGBUILD").is_file())}
     for t, folder in folders.items():
         if not (folder / "PKGBUILD").is_file():
-            raise core.HomeError(f"{t} is not a folder with a PKGBUILD in it, or a .deb or .rpm file")
+            raise core.HomeError(_("{target} is not a folder with a PKGBUILD in it, or a .deb or .rpm file").format(target=t))
     names = [t for t in targets if t not in folders and t not in files]
-    say("Looking for " + ", ".join(names or [Path(t).name for t in [*files, *folders]]) + "…")
+    say(_("Looking for {names}…").format(names=", ".join(names or [Path(t).name for t in [*files, *folders]])))
     core.run_admin(p, ["pacman", "-Sy"], quiet=True)
     for t in files:
         folders[t] = foreign.prepare(p, Path(t).expanduser(), say)
@@ -193,8 +197,8 @@ def plan_install(p: core.Paths, targets: list[str], say: Say) -> tuple[list[str]
         found = aur.info(from_aur)
         missing = [n for n in from_aur if n not in found]
         if missing:
-            raise core.HomeError("not in Arch Linux's repositories or the AUR: " + ", ".join(missing)
-                                 + ". Try `tulsi home search NAME`.")
+            raise core.HomeError(_("not in Arch Linux's repositories or the AUR: {names}. Try `tulsi home search NAME`.")
+                                 .format(names=", ".join(missing)))
         roots += [found[n] for n in from_aur]
     sources = {}
     for folder in folders.values():
@@ -228,7 +232,7 @@ def plan_update(p: core.Paths, say: Say) -> dict:
     """What `update` would rebuild from the AUR (Arch's own packages are signed and
     need no look), in plan()'s shape."""
     ready(p, say)
-    say("Looking for updates in the AUR…")
+    say(_("Looking for updates in the AUR…"))
     newer = aur_updates(p)
     plan_ = aur.Plan()
     if newer:
@@ -264,10 +268,10 @@ def reviewed_check(reviewed: dict[str, str]) -> Review:
     def review(build: aur.Build, folder: Path) -> bool:
         want = reviewed.get(build.base)
         if not want:
-            raise core.HomeError(f"{build.base}'s PKGBUILD wasn't reviewed; nothing was installed")
+            raise core.HomeError(_("{name}'s PKGBUILD wasn't reviewed; nothing was installed").format(name=build.base))
         if head_commit(folder) != want:
-            raise core.HomeError(f"{build.base}'s PKGBUILD changed in the AUR since you looked at "
-                                 "it; nothing was installed. Look at it again.")
+            raise core.HomeError(_("{name}'s PKGBUILD changed in the AUR since you looked at "
+                                   "it; nothing was installed. Look at it again.").format(name=build.base))
         return True
     return review
 
@@ -321,11 +325,11 @@ def install(p: core.Paths, targets: list[str], say: Say, review: Review) -> str:
 def remove(p: core.Paths, names: list[str], say: Say) -> str:
     require_person()
     if not core.is_set_up(p):
-        raise core.HomeError("your home system is empty")
+        raise core.HomeError(_("your home system is empty"))
     have = core.installed(p)
     missing = [n for n in names if n not in have]
     if missing:
-        raise core.HomeError("not installed in your home system: " + ", ".join(missing))
+        raise core.HomeError(_("not installed in your home system: {names}").format(names=", ".join(missing)))
 
     def work() -> None:
         state = core.load_state(p)

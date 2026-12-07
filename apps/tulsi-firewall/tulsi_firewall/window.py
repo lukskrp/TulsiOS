@@ -15,11 +15,12 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import cli, config, known, system  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 PROFILE_TEXT = {
-    "home": "Home: devices on this network can use LocalSend, your printers and the apps you allow.",
-    "public": "Public: nothing on this network can reach this computer.",
-    "unset": "Not chosen yet, so it is public: nothing on this network can reach this computer.",
+    "home": _("Home: devices on this network can use LocalSend, your printers and the apps you allow."),
+    "public": _("Public: nothing on this network can reach this computer."),
+    "unset": _("Not chosen yet, so it is public: nothing on this network can reach this computer."),
 }
 
 
@@ -37,16 +38,16 @@ def _esc(text: str) -> str:
 
 def _where(profiles: tuple[str, ...]) -> str:
     if set(profiles) == {"home", "public"}:
-        return "all networks"
-    return "home networks" if profiles == ("home",) else "public networks"
+        return _("all networks")
+    return _("home networks") if profiles == ("home",) else _("public networks")
 
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application):
-        super().__init__(application=app, title="Firewall", default_width=640, default_height=600)
+        super().__init__(application=app, title=_("Firewall"), default_width=640, default_height=600)
         self.set_icon_name("security-high")
-        header = Gtk.HeaderBar(show_close_button=True, title="Firewall")
-        advanced = Gtk.Button(label="Advanced…", tooltip_text="firewall-config: zones, services and rules")
+        header = Gtk.HeaderBar(show_close_button=True, title=_("Firewall"))
+        advanced = Gtk.Button(label=_("Advanced…"), tooltip_text=_("firewall-config: zones, services and rules"))
         advanced.connect("clicked", lambda _b: system.open_advanced())
         header.pack_end(advanced)
         self.set_titlebar(header)
@@ -83,7 +84,7 @@ class Window(Gtk.ApplicationWindow):
         try:
             self.settings = system.current_settings()
         except RuntimeError as e:
-            self._message(f"Can't read the system's settings: {e}", Gtk.MessageType.ERROR)
+            self._message(_("Can't read the system's settings: {error}").format(error=e), Gtk.MessageType.ERROR)
         self.list.pack_start(self._switch_section(), False, False, 0)
         if self.settings.active:
             self.list.pack_start(self._networks_section(), False, False, 0)
@@ -93,10 +94,11 @@ class Window(Gtk.ApplicationWindow):
     def _switch_section(self) -> Gtk.Widget:
         row = Gtk.Box(spacing=12)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        text.pack_start(_label("<b>Firewall</b>"), False, False, 0)
+        # Translators: keep the <b> tags
+        text.pack_start(_label(_("<b>Firewall</b>")), False, False, 0)
         text.pack_start(_label(
-            "On: other computers can only reach the apps you allow." if self.settings.active
-            else "Off: anything on your networks can reach every app that listens.", dim=True), False, False, 0)
+            _("On: other computers can only reach the apps you allow.") if self.settings.active
+            else _("Off: anything on your networks can reach every app that listens."), dim=True), False, False, 0)
         row.pack_start(text, True, True, 0)
         switch = Gtk.Switch(active=self.settings.active, valign=Gtk.Align.CENTER)
         switch.connect("state-set", self._switch_set)
@@ -105,10 +107,11 @@ class Window(Gtk.ApplicationWindow):
 
     def _networks_section(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.pack_start(_label("<b>Your networks</b>"), False, False, 0)
+        # Translators: keep the <b> tags
+        box.pack_start(_label(_("<b>Your networks</b>")), False, False, 0)
         nets = system.networks()
         if not nets:
-            box.pack_start(_label("Not connected to a network.", dim=True), False, False, 0)
+            box.pack_start(_label(_("Not connected to a network."), dim=True), False, False, 0)
         for net in nets:
             row = Gtk.Box(spacing=12)
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -117,35 +120,39 @@ class Window(Gtk.ApplicationWindow):
             row.pack_start(text, True, True, 0)
             combo = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
             if net.profile == "unset":
-                combo.append("unset", "Not chosen")
-            combo.append("home", "Home")
-            combo.append("public", "Public")
+                combo.append("unset", _("Not chosen"))
+            combo.append("home", _("Home"))
+            combo.append("public", _("Public"))
             combo.set_active_id(net.profile)
             combo.connect("changed", self._profile_changed, net)
             row.pack_end(combo, False, False, 0)
             box.pack_start(row, False, False, 0)
-        box.pack_start(_label("Mark a café's, hotel's or other shared Wi-Fi as Public.", dim=True), False, False, 0)
+        box.pack_start(_label(_("Mark a café's, hotel's or other shared Wi-Fi as Public."), dim=True), False, False, 0)
         return box
 
     def _allowed_section(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.pack_start(_label("<b>Allowed</b>"), False, False, 0)
+        # Translators: keep the <b> tags
+        box.pack_start(_label(_("<b>Allowed</b>")), False, False, 0)
         for rule in self.settings.rules:
             row = Gtk.Box(spacing=12)
-            row.pack_start(_label(f"{_esc(rule.name)}  <span alpha='60%'>{_esc(rule.what)}, "
-                                  f"{_where(rule.profiles)}</span>"), True, True, 0)
+            # Translators: keep the <span> tags
+            row.pack_start(_label(_("{name}  <span alpha='60%'>{what}, {where}</span>").format(
+                name=_esc(rule.name), what=_esc(rule.what), where=_where(rule.profiles))), True, True, 0)
             remove = Gtk.Button.new_from_icon_name("list-remove-symbolic", Gtk.IconSize.BUTTON)
-            remove.set_tooltip_text(f"Stop allowing {rule.name}")
+            remove.set_tooltip_text(_("Stop allowing {name}").format(name=rule.name))
             remove.connect("clicked", lambda _b, r=rule: self._save(config.remove(self.settings, r.what)))
             row.pack_end(remove, False, False, 0)
             box.pack_start(row, False, False, 0)
         for port, reason in system.opened_by_tulsios(self.settings):
-            box.pack_start(_label(f"{_esc(reason)}  <span alpha='60%'>{_esc(port)}, home networks, "
-                                  "opened by TulsiOS</span>", dim=True), False, False, 0)
+            # Translators: keep the <span> tags
+            box.pack_start(_label(_("{reason}  <span alpha='60%'>{port}, home networks, "
+                                    "opened by TulsiOS</span>").format(
+                reason=_esc(reason), port=_esc(port)), dim=True), False, False, 0)
         buttons = Gtk.Box(spacing=8)
-        app = Gtk.Button(label="Allow an App…")
+        app = Gtk.Button(label=_("Allow an App…"))
         app.connect("clicked", lambda _b: self._allow_app())
-        port = Gtk.Button(label="Allow a Port…")
+        port = Gtk.Button(label=_("Allow a Port…"))
         port.connect("clicked", lambda _b: self._allow_port())
         buttons.pack_start(app, False, False, 0)
         buttons.pack_start(port, False, False, 0)
@@ -157,12 +164,12 @@ class Window(Gtk.ApplicationWindow):
     def _switch_set(self, switch: Gtk.Switch, state: bool) -> bool:
         if not state:
             dialog = Gtk.MessageDialog(transient_for=self, message_type=Gtk.MessageType.WARNING,
-                                       buttons=Gtk.ButtonsType.NONE, text="Turn the firewall off?")
+                                       buttons=Gtk.ButtonsType.NONE, text=_("Turn the firewall off?"))
             dialog.format_secondary_text(
-                "Anything on the networks you join could then reach every app on this computer "
-                "that listens for connections. You can turn it back on here, or undo it in History.")
-            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-            off = dialog.add_button("Turn Off", Gtk.ResponseType.ACCEPT)
+                _("Anything on the networks you join could then reach every app on this computer "
+                  "that listens for connections. You can turn it back on here, or undo it in History."))
+            dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+            off = dialog.add_button(_("Turn Off"), Gtk.ResponseType.ACCEPT)
             off.get_style_context().add_class("destructive-action")
             response = dialog.run()
             dialog.destroy()
@@ -176,22 +183,23 @@ class Window(Gtk.ApplicationWindow):
         profile = combo.get_active_id()
         if profile == net.profile or profile not in config.PROFILES:
             return
-        self._work(lambda: system.set_profile(net.uuid, profile), f"Marking {net.name} as {profile}…")
+        self._work(lambda: system.set_profile(net.uuid, profile),
+                   _("Marking {name} as {profile}…").format(name=net.name, profile=profile))
 
     def _allow_app(self) -> None:
-        dialog = Gtk.Dialog(title="Allow an App", transient_for=self, modal=True)
-        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        allow = dialog.add_button("Allow", Gtk.ResponseType.ACCEPT)
+        dialog = Gtk.Dialog(title=_("Allow an App"), transient_for=self, modal=True)
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        allow = dialog.add_button(_("Allow"), Gtk.ResponseType.ACCEPT)
         allow.get_style_context().add_class("suggested-action")
         area = dialog.get_content_area()
         area.set_spacing(8)
         area.set_border_width(12)
         combo = Gtk.ComboBoxText()
         for app in known.KNOWN_APPS:
-            combo.append(app.service, f"{app.name}: {app.blurb}")
+            combo.append(app.service, _("{name}: {blurb}").format(name=app.name, blurb=app.blurb))
         combo.set_active(0)
-        everywhere = Gtk.CheckButton(label="Also on public networks")
-        area.pack_start(_label("Which app should other devices be able to reach?"), False, False, 0)
+        everywhere = Gtk.CheckButton(label=_("Also on public networks"))
+        area.pack_start(_label(_("Which app should other devices be able to reach?")), False, False, 0)
         area.pack_start(combo, False, False, 0)
         area.pack_start(everywhere, False, False, 0)
         dialog.show_all()
@@ -205,16 +213,16 @@ class Window(Gtk.ApplicationWindow):
             self._save(config.add(self.settings, rule))
 
     def _allow_port(self) -> None:
-        dialog = Gtk.Dialog(title="Allow a Port", transient_for=self, modal=True)
-        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        allow = dialog.add_button("Allow", Gtk.ResponseType.ACCEPT)
+        dialog = Gtk.Dialog(title=_("Allow a Port"), transient_for=self, modal=True)
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        allow = dialog.add_button(_("Allow"), Gtk.ResponseType.ACCEPT)
         allow.get_style_context().add_class("suggested-action")
         area = dialog.get_content_area()
         area.set_spacing(8)
         area.set_border_width(12)
-        name = Gtk.Entry(placeholder_text="What it is for, e.g. “Game server”")
-        port = Gtk.Entry(placeholder_text="Port, e.g. 8080 or 27015/udp")
-        everywhere = Gtk.CheckButton(label="Also on public networks")
+        name = Gtk.Entry(placeholder_text=_("What it is for, e.g. “Game server”"))
+        port = Gtk.Entry(placeholder_text=_("Port, e.g. 8080 or 27015/udp"))
+        everywhere = Gtk.CheckButton(label=_("Also on public networks"))
         for w in (name, port, everywhere):
             area.pack_start(w, False, False, 0)
         dialog.show_all()
@@ -237,7 +245,7 @@ class Window(Gtk.ApplicationWindow):
         dialog.destroy()
 
     def _save(self, new: config.Settings) -> None:
-        self._work(lambda: system.apply(new), "Saving… (this can take a minute)")
+        self._work(lambda: system.apply(new), _("Saving… (this can take a minute)"))
 
     def _work(self, job, text: str) -> None:
         self.spinner.start()
@@ -249,8 +257,8 @@ class Window(Gtk.ApplicationWindow):
             self.status.set_text("")
             self.list.set_sensitive(True)
             if not ok:
-                last = out.strip().splitlines()[-1] if out.strip() else "unknown error"
-                self._message(f"That didn't work: {last}", Gtk.MessageType.ERROR)
+                last = out.strip().splitlines()[-1] if out.strip() else _("unknown error")
+                self._message(_("That didn't work: {error}").format(error=last), Gtk.MessageType.ERROR)
             self.load()
             return GLib.SOURCE_REMOVE
 

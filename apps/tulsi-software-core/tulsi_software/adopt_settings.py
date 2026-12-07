@@ -10,8 +10,10 @@ from __future__ import annotations
 import os
 import shutil
 
-AUTOMATIC_LABEL = "Run programs from other distributions automatically"
-AUTOMATIC_EXPLANATION = (
+from tulsi_i18n import _
+
+AUTOMATIC_LABEL = _("Run programs from other distributions automatically")
+AUTOMATIC_EXPLANATION = _(
     "Programs made for other Linux distributions start right away in a compatibility "
     "environment, without asking. They run as you and aren't installed or kept up to date."
 )

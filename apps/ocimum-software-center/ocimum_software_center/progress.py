@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from gi.repository import GLib, Gtk, Pango
 
+from tulsi_i18n import _
+
 MAX_BUFFER_LINES = 2000
 
 
@@ -20,7 +22,7 @@ class ProgressPanel(Gtk.Revealer):
         bar.pack_start(self.spinner, False, False, 0)
         self.status = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
         bar.pack_start(self.status, True, True, 0)
-        self.details_button = Gtk.ToggleButton(label="Details")
+        self.details_button = Gtk.ToggleButton(label=_("Details"))
         self.details_button.connect("toggled", self._on_details_toggled)
         bar.pack_end(self.details_button, False, False, 0)
         outer.pack_start(bar, False, False, 0)

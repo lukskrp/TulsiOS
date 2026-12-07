@@ -15,6 +15,8 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from tulsi_i18n import _
+
 DESKTOPS = ("ocimum", "sonic", "dwm")
 # Software the person can tick on the installer's "Extra software" page; each is a
 # package downloaded during the installation and kept in tulsi/state.json, so the
@@ -124,7 +126,7 @@ _STATE_VERSION = re.compile(r"^[0-9]{2}\.[0-9]{2}$")
 
 def _check(ok: bool, what: str, value: object) -> None:
     if not ok:
-        raise InvalidChoice(f"invalid {what}: {value!r}")
+        raise InvalidChoice(_("invalid {what}: {value!r}").format(what=what, value=value))
 
 
 def validate(c: Choices) -> None:
@@ -199,7 +201,7 @@ def flake_nix(template: str, tulsi_url: str, host: str) -> str:
         .replace("@hostModule@", HOST_MODULE)
     )
     if re.search(r"@[A-Za-z]+@", out):
-        raise InvalidChoice("the system flake template has an unknown @placeholder@")
+        raise InvalidChoice(_("the system flake template has an unknown @placeholder@"))
     return out
 
 
@@ -219,11 +221,11 @@ def flake_lock(source_lock: dict, upstream: str, rev: str, nar_hash: str, last_m
     """
     m = _GITHUB.fullmatch(upstream)
     if not m:
-        raise InvalidChoice(f"upstream must be github:owner/repo/branch, not {upstream!r}")
+        raise InvalidChoice(_("upstream must be github:owner/repo/branch, not {upstream!r}").format(upstream=upstream))
     if not _REV.fullmatch(rev):
-        raise InvalidChoice(f"not a git revision: {rev!r}")
+        raise InvalidChoice(_("not a git revision: {rev!r}").format(rev=rev))
     if not nar_hash.startswith("sha256-"):
-        raise InvalidChoice(f"not a narHash: {nar_hash!r}")
+        raise InvalidChoice(_("not a narHash: {nar_hash!r}").format(nar_hash=nar_hash))
     owner, repo, ref = m.groups()
 
     def renamed(name: str) -> str:

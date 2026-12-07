@@ -50,7 +50,7 @@ def switch(theme: Theme, background: int = 0, record: bool = True, which: str | 
     which = desktop() if which is None else which
     p = theme.palette
     name = theme.generated_name
-    previous, _ = store.current()
+    previous, _unused = store.current()
     dest = mint.generate(p, name, store.generated_themes_dir())
     bg = background_for(theme, background)
     if which in ("ocimum", ""):

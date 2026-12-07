@@ -22,6 +22,7 @@ from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, __version__  # noqa: E402
 from .model import ops_remove  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 
 class Application(Gtk.Application):
@@ -34,7 +35,7 @@ class Application(Gtk.Application):
         string = GLib.VariantType.new("s")
         self._action("install", string, lambda attr: self._win().install(attr))
         self._action("remove", string, lambda attr: self._win().request_change(
-            ops_remove(attr), f"Removing {attr}", "Remove"))
+            ops_remove(attr), f"Removing {attr}", _("Remove")))
         self._action("service", string, lambda name: self._win().enable_service(name))
         self._action("add-extension", string, self._add_extension)
         self._action("apply-ops", string, self._apply_ops)
@@ -43,13 +44,13 @@ class Application(Gtk.Application):
         self._action("search", string, self._search)
         # show-page: a page by name (ai: the AI Agents page, the desktops' shortcut).
         self._action("show-page", string, self._show_page)
-        self._action("undo", None, lambda _: self._win().request_undo())
+        self._action("undo", None, lambda _unused: self._win().request_undo())
         # undo-change "COMMIT SUMMARY": one earlier change, after the same
         # confirmation as the History page (Agent Activity's Undo, ADR 0055).
         self._action("undo-change", string, self._undo_change)
-        self._action("history", None, lambda _: self._history())
-        self._action("upgrade", None, lambda _: self._win().show_updates())
-        self._action("quit", None, lambda _: self.quit())
+        self._action("history", None, lambda _unused: self._history())
+        self._action("upgrade", None, lambda _unused: self._win().show_updates())
+        self._action("quit", None, lambda _unused: self.quit())
         self.set_accels_for_action("app.quit", ["<Primary>q"])
 
     def _action(self, name: str, param_type, handler) -> None:
@@ -72,10 +73,11 @@ class Application(Gtk.Application):
         return self.window
 
     def _undo_change(self, param: str) -> None:
-        commit, _, summary = param.partition(" ")
+        commit, _unused, summary = param.partition(" ")
         window = self._win()
         window.present()
-        window.request_undo_change({"commit": commit, "summary": summary or f"change {commit}"})
+        window.request_undo_change({"commit": commit,
+                                    "summary": summary or _("change {commit}").format(commit=commit)})
 
     def _search(self, text: str) -> None:
         window = self._win()
@@ -94,12 +96,12 @@ class Application(Gtk.Application):
         window = self._win()
         try:
             data = json.loads(payload)
-            ops, label = data["ops"], data.get("label") or "Applying changes"
+            ops, label = data["ops"], data.get("label") or _("Applying changes")
         except (ValueError, KeyError, TypeError) as e:
-            window.show_message(f"Invalid change request: {e}", error=True)
+            window.show_message(_("Invalid change request: {error}").format(error=e), error=True)
             return
         window.stack.set_visible_child_name("installed")
-        window.request_change(ops, label, "Install")
+        window.request_change(ops, label, _("Install"))
 
     def _add_extension(self, url: str) -> None:
         window = self._win()
@@ -125,7 +127,7 @@ class Application(Gtk.Application):
                 dialog = Gtk.MessageDialog(
                     message_type=Gtk.MessageType.ERROR,
                     buttons=Gtk.ButtonsType.CLOSE,
-                    text="Cannot connect to the system bus",
+                    text=_("Cannot connect to the system bus"),
                 )
                 dialog.format_secondary_text(e.message)
                 dialog.run()

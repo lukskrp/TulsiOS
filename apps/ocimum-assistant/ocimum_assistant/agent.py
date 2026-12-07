@@ -13,6 +13,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
+from tulsi_i18n import _
+
 MAX_STEPS = 25
 
 SYSTEM_PROMPT = """\
@@ -135,9 +137,9 @@ class Agent:
             self.pending_notes = []
             text = f"(Since your last reply: {notes})\n\n{text}"
         self.messages.append({"role": "user", "content": text})
-        for _ in range(MAX_STEPS):
+        for _unused in range(MAX_STEPS):
             if self.cancelled:
-                events.notice("Stopped.")
+                events.notice(_("Stopped."))
                 return
             turn = self.provider.run_turn(
                 self.system, self.tool_defs, self.messages, events.text, events.thinking
@@ -148,19 +150,19 @@ class Agent:
                 self._last_text = turn.text
 
             if turn.stop_reason == "refusal":
-                events.notice(turn.refusal or "The model declined this request.")
+                events.notice(turn.refusal or _("The model declined this request."))
                 return
             if turn.stop_reason == "pause_turn":
                 continue
             if not turn.tool_calls:
                 if turn.stop_reason == "max_tokens":
-                    events.notice("The answer was cut off because it got too long.")
+                    events.notice(_("The answer was cut off because it got too long."))
                 return
 
             # Every tool_use needs a matching tool_result in one user message.
             results = [self._run(call, turn.stop_reason, events) for call in turn.tool_calls]
             self.messages.append({"role": "user", "content": results})
-        events.notice("Stopped after too many steps; ask again to continue.")
+        events.notice(_("Stopped after too many steps; ask again to continue."))
 
     def _run(self, call: ToolCall, stop_reason: str, events: Events) -> dict:
         def result(text: str, error: bool) -> dict:
@@ -207,7 +209,7 @@ def claim_note(text: str, receipts: list[dict]) -> str:
         return ""
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
         if _CLAIM.search(sentence) and not _NOT_A_CLAIM.search(sentence) and "?" not in sentence:
-            return "Nothing on your system was changed in this reply."
+            return _("Nothing on your system was changed in this reply.")
     return ""
 
 
@@ -222,48 +224,54 @@ def describe_outcome(receipts: list[dict]) -> tuple[str, str]:
             c for r in applied for c in r.get("changes") or [] if not c.startswith("A rollback")
         ]
         ways = sorted({_who(r.get("approved_via") or "") for r in applied})
-        return "changed", f"Changed: {'; '.join(changes) or 'the system'} · {', '.join(ways)}"
+        return "changed", _("Changed: {changes} · {ways}").format(
+            changes="; ".join(changes) or _("the system"), ways=", ".join(ways))
     if any(r.get("outcome") == "rolled_back" for r in receipts):
-        return "rolled_back", "The change failed and was rolled back; nothing changed."
+        return "rolled_back", _("The change failed and was rolled back; nothing changed.")
     if any(r.get("outcome") == "rejected" for r in receipts):
-        return "rejected", "Not changed: the change was not approved."
-    return "nothing", "Nothing needed changing."
+        return "rejected", _("Not changed: the change was not approved.")
+    return "nothing", _("Nothing needed changing.")
 
 
 def _who(via: str) -> str:
     if "level" in via:
-        return "done on its own"
-    return "approved by you"
+        return _("done on its own")
+    return _("approved by you")
 
 
 def describe_tool(name: str, arguments: dict) -> str:
     """Short human description of a tool call for the chat."""
     ops = arguments.get("operations") or []
     words = {
-        "addPackage": "install {name}", "removePackage": "remove {name}",
-        "addExtension": "add {browser} extension {id}", "removeExtension": "remove {browser} extension {id}",
+        "addPackage": _("install {name}"), "removePackage": _("remove {name}"),
+        "addExtension": _("add {browser} extension {id}"),
+        "removeExtension": _("remove {browser} extension {id}"),
     }
     def op_text(op: dict) -> str:
         if op.get("op") == "setService":
-            return f"{'enable' if op.get('enable') else 'disable'} service {op.get('name', '?')}"
-        template = words.get(op.get("op", ""), op.get("op", "change"))
+            name = op.get("name", "?")
+            if op.get("enable"):
+                return _("enable service {name}").format(name=name)
+            return _("disable service {name}").format(name=name)
+        template = words.get(op.get("op", ""), op.get("op", _("change")))
         try:
             return template.format(**{k: op.get(k, "?") for k in ("name", "browser", "id")})
         except (KeyError, IndexError):
             return template
     if name == "search_packages":
-        return f"Searching packages for “{arguments.get('query', '')}”"
+        return _("Searching packages for “{query}”").format(query=arguments.get("query", ""))
     if name in ("plan_change", "apply_change"):
-        verb = "Planning" if name == "plan_change" else "Changing"
-        return f"{verb}: " + ", ".join(op_text(o) for o in ops if isinstance(o, dict))
+        verb = _("Planning") if name == "plan_change" else _("Changing")
+        changes = ", ".join(op_text(o) for o in ops if isinstance(o, dict))
+        return _("{verb}: {changes}").format(verb=verb, changes=changes)
     if name == "apply_configuration_edit":
-        return f"Editing the configuration: {arguments.get('summary', '')}"
+        return _("Editing the configuration: {summary}").format(summary=arguments.get("summary", ""))
     return {
-        "package_info": f"Looking up {arguments.get('attr', 'a package')}",
-        "get_state": "Checking what is installed",
-        "read_configuration": "Reading your configuration",
-        "history": "Checking recent changes",
-        "propose_configuration_edit": "Checking a configuration edit",
-        "undo_last_change": "Undoing the latest change",
-        "undo_change": f"Undoing an earlier change ({arguments.get('commit', '?')})",
-    }.get(name, f"Using {name}")
+        "package_info": _("Looking up {attr}").format(attr=arguments.get("attr", _("a package"))),
+        "get_state": _("Checking what is installed"),
+        "read_configuration": _("Reading your configuration"),
+        "history": _("Checking recent changes"),
+        "propose_configuration_edit": _("Checking a configuration edit"),
+        "undo_last_change": _("Undoing the latest change"),
+        "undo_change": _("Undoing an earlier change ({commit})").format(commit=arguments.get("commit", "?")),
+    }.get(name, _("Using {name}").format(name=name))

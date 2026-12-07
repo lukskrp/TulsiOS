@@ -54,6 +54,7 @@ from tulsi_software.adopt import (  # noqa: E402,F401 - shared with the Qt wizar
     home_option,
     step_bar_markup,
 )
+from tulsi_i18n import _
 
 
 def log(text: str) -> None:
@@ -93,7 +94,7 @@ class Wizard:
         self.hint = match_hint(req, self.info)
         self.what = (self.hint["names"] or [""])[0]
 
-        w = Gtk.Window(title="Install the TulsiOS Way")
+        w = Gtk.Window(title=_("Install the TulsiOS Way"))
         w.set_default_size(620, 440)
         w.set_position(Gtk.WindowPosition.CENTER)
         w.set_border_width(16)
@@ -108,15 +109,15 @@ class Wizard:
         outer.pack_start(self.stack, True, True, 0)
 
         buttons = Gtk.Box(spacing=8)
-        self.cancel = Gtk.Button.new_with_mnemonic("_Cancel")
+        self.cancel = Gtk.Button.new_with_mnemonic(_("_Cancel"))
         self.cancel.connect("clicked", lambda _b: self.window.destroy())
         buttons.pack_start(self.cancel, False, False, 0)
-        self.next = Gtk.Button.new_with_mnemonic("_Next")
+        self.next = Gtk.Button.new_with_mnemonic(_("_Next"))
         self.next.set_can_default(True)
         self.next.get_style_context().add_class("suggested-action")
         self.next.connect("clicked", lambda _b: self._on_next())
         buttons.pack_end(self.next, False, False, 0)
-        self.back = Gtk.Button.new_with_mnemonic("_Back")
+        self.back = Gtk.Button.new_with_mnemonic(_("_Back"))
         self.back.connect("clicked", lambda _b: self._on_back())
         buttons.pack_end(self.back, False, False, 0)
         outer.pack_end(buttons, False, False, 0)
@@ -149,7 +150,7 @@ class Wizard:
         return lab
 
     def heading(self, text: str):
-        return self.label(markup=f"<big><b>{self.esc(text)}</b></big>")
+        return self.label(markup=_("<big><b>{text}</b></big>").format(text=self.esc(text)))
 
     def go(self, name: str, remember: bool = True) -> None:
         current = self.stack.get_visible_child_name()
@@ -206,30 +207,31 @@ class Wizard:
             self._build_windows(page)
             return
         if req.kind == "binary":
-            title = f"“{os.path.basename(req.file)}” was made for another Linux distribution"
+            title = _("“{name}” was made for another Linux distribution").format(
+                name=os.path.basename(req.file))
         elif req.file:
-            title = f"Install {os.path.basename(req.file)}"
+            title = _("Install {name}").format(name=os.path.basename(req.file))
         else:
-            title = f"Install {', '.join(req.names) or 'software'}"
+            title = _("Install {names}").format(names=", ".join(req.names) or _("software"))
         page.pack_start(self.heading(title), False, False, 0)
         page.pack_start(self.label(EXPLANATION.format(
-            tool=req.tool or KIND_WORDS.get(req.kind, "that"))), False, False, 0)
+            tool=req.tool or KIND_WORDS.get(req.kind, _("that")))), False, False, 0)
         grid = self.Gtk.Grid(column_spacing=12, row_spacing=4)
         rows = []
         if req.command:
-            rows.append(("You typed", req.command))
+            rows.append((_("You typed"), req.command))
         if req.file:
-            rows.append(("Kind", KIND_TITLES.get(req.kind, "File")))
-        for key, title in (("name", "Name"), ("version", "Version"),
-                           ("description", "About"), ("homepage", "Website"),
-                           ("license", "Licence")):
+            rows.append((_("Kind"), KIND_TITLES.get(req.kind, _("File"))))
+        for key, title in (("name", _("Name")), ("version", _("Version")),
+                           ("description", _("About")), ("homepage", _("Website")),
+                           ("license", _("Licence"))):
             if info.get(key):
                 rows.append((title, str(info[key])))
         if info.get("programs"):
             progs = info["programs"]
-            rows.append(("Programs inside", ", ".join(progs[:8]) + (" …" if len(progs) > 8 else "")))
+            rows.append((_("Programs inside"), ", ".join(progs[:8]) + (" …" if len(progs) > 8 else "")))
         if req.file and os.path.isfile(req.file):
-            rows.append(("Size", recipe_ui.size_text(req.file)))
+            rows.append((_("Size"), recipe_ui.size_text(req.file)))
         for i, (k, v) in enumerate(rows):
             grid.attach(self.label(k, dim=True), 0, i, 1, 1)
             grid.attach(self.label(v), 1, i, 1, 1)
@@ -245,7 +247,7 @@ class Wizard:
         if command is None:
             return
         page.pack_start(self.label(RUN_ANYWAY_WARNING, dim=True), False, False, 0)
-        button = self.Gtk.Button.new_with_mnemonic("_Run Anyway")
+        button = self.Gtk.Button.new_with_mnemonic(_("_Run Anyway"))
         button.set_tooltip_text(RUN_ANYWAY_WARNING)
         button.connect("clicked", lambda _b: self._run_anyway(command))
         self.buttons.pack_start(button, False, False, 0)
@@ -254,9 +256,9 @@ class Wizard:
         if self.req.kind == "binary":
             # The person's own switch (ADR 0049): from now on, programs from other
             # distributions start in tulsi-run directly, without this window.
-            check = self.Gtk.CheckButton.new_with_mnemonic("_Always run them this way")
+            check = self.Gtk.CheckButton.new_with_mnemonic(_("_Always run them this way"))
             check.set_tooltip_text(AUTOMATIC_LABEL + ". " + AUTOMATIC_EXPLANATION
-                                   + " Turn it off in the Software Center's menu.")
+                                   + _(" Turn it off in the Software Center's menu."))
             check.set_active(automatic_enabled())
             self.buttons.pack_start(check, False, False, 0)
             self.always_check = check
@@ -273,16 +275,16 @@ class Wizard:
     def _build_windows(self, page) -> None:
         """A Windows program (ADR 0034): open it with Bottles, or install Bottles."""
         name = os.path.basename(self.req.file)
-        page.pack_start(self.heading(f"“{name}” is a Windows program"), False, False, 0)
+        page.pack_start(self.heading(_("“{name}” is a Windows program").format(name=name)), False, False, 0)
         page.pack_start(self.label(WINDOWS_TEXT), False, False, 0)
         action, arg = windows_action(self.req.file, bottles_program())
         if action == "install":
             page.pack_start(self.label(
-                "Bottles isn't installed yet. Install it, then open this file again."),
+                _("Bottles isn't installed yet. Install it, then open this file again.")),
                 False, False, 0)
         page.pack_start(self.label(WINDOWS_WARNING, dim=True), False, False, 0)
         button = self.Gtk.Button.new_with_mnemonic(
-            "_Open with Bottles" if action == "open" else "_Install Bottles to Run This")
+            _("_Open with Bottles") if action == "open" else _("_Install Bottles to Run This"))
         button.get_style_context().add_class("suggested-action")
         button.set_halign(self.Gtk.Align.END)
         button.connect("clicked", lambda _b: self._windows_go(action, arg))
@@ -292,7 +294,7 @@ class Wizard:
         box = windows_box_command(self.req.file, windows_box_program())
         if box:
             page.pack_start(self.label(WINDOWS_BOX_TEXT, dim=True), False, False, 0)
-            box_button = self.Gtk.Button.new_with_mnemonic("Run in Windows _Box")
+            box_button = self.Gtk.Button.new_with_mnemonic(_("Run in Windows _Box"))
             box_button.set_halign(self.Gtk.Align.END)
             box_button.connect("clicked", lambda _b: self._windows_go("open", box))
             page.pack_start(box_button, False, False, 0)
@@ -310,7 +312,7 @@ class Wizard:
             self.set_next(None)
             self.windows_button.grab_focus()
             return
-        self.set_next("_Next")
+        self.set_next(_("_Next"))
 
     def _next_about(self) -> None:
         self.go("match")
@@ -405,30 +407,30 @@ class Wizard:
             spinner.start()
             row = self.Gtk.Box(spacing=8)
             row.pack_start(spinner, False, False, 0)
-            row.pack_start(self.label(f"Looking for “{self.what}” in TulsiOS…"), False, False, 0)
+            row.pack_start(self.label(_("Looking for “{name}” in TulsiOS…").format(name=self.what)), False, False, 0)
             page.pack_start(row, False, False, 0)
-            self.set_next("_Next", sensitive=False)
+            self.set_next(_("_Next"), sensitive=False)
             return
         can_package = (bool(self.get_plan().get("recipe")) or self.assistant_installed
                        or bool(self.home_targets()))
         if self.lookup_error:
-            page.pack_start(self.label(f"Could not look in TulsiOS: {self.lookup_error}"),
+            page.pack_start(self.label(_("Could not look in TulsiOS: {error}").format(error=self.lookup_error)),
                             False, False, 0)
         elif not self.matches:
-            page.pack_start(self.heading(f"TulsiOS has nothing for “{self.what}” yet"),
+            page.pack_start(self.heading(_("TulsiOS has nothing for “{name}” yet").format(name=self.what)),
                             False, False, 0)
             page.pack_start(self.label(
-                "It can be packaged for TulsiOS: built and tried on this computer, and "
-                "installed only after you say so." if can_package else
-                "Nothing on this computer can package it either."), False, False, 0)
+                _("It can be packaged for TulsiOS: built and tried on this computer, and "
+                "installed only after you say so.") if can_package else
+                _("Nothing on this computer can package it either.")), False, False, 0)
         else:
-            page.pack_start(self.heading("TulsiOS has"), False, False, 0)
+            page.pack_start(self.heading(_("TulsiOS has")), False, False, 0)
             for i, c in enumerate(self.matches):
                 page.pack_start(self._match_row(c, i == 0), False, False, 0)
         if self.matches:
-            self.set_next("None of These: _Package It", sensitive=can_package)
+            self.set_next(_("None of These: _Package It"), sensitive=can_package)
         else:
-            self.set_next("_Next", sensitive=can_package)
+            self.set_next(_("_Next"), sensitive=can_package)
 
     def _match_row(self, c: dict, first: bool):
         from .model import Package
@@ -439,13 +441,14 @@ class Wizard:
         reason = f"\n<small><i>{esc(why)}</i></small>" if why else ""
         if c.get("kind") == "service":
             on = c.get("enabled")
-            markup = f"<b>The {esc(c['name'])} service</b>{' (already on)' if on else ''}{reason}"
-            label, action, sensitive = "_Turn On", (lambda n=c["name"]: self.finish("service", n)), not on
+            markup = (_("<b>The {name} service</b>").format(name=esc(c["name"]))
+                      + (_(" (already on)") if on else "") + reason)
+            label, action, sensitive = _("_Turn On"), (lambda n=c["name"]: self.finish("service", n)), not on
         else:
             p = Package.from_json(c)
-            markup = (f"<b>{esc(p.title)}</b> {esc(p.version)}\n"
-                      f"<small>{esc(p.description)}</small>{reason}")
-            label = "Installed" if p.installed else "_Install"
+            markup = (_("<b>{title}</b> {version}\n<small>{description}</small>").format(
+                title=esc(p.title), version=esc(p.version), description=esc(p.description)) + reason)
+            label = _("Installed") if p.installed else _("_Install")
             action, sensitive = (lambda a=p.attr: self.finish("install", a)), not p.installed
         line.pack_start(self.label(markup=markup), True, True, 0)
         button = Gtk.Button.new_with_mnemonic(label)
@@ -479,25 +482,26 @@ class Wizard:
         Gtk = self.Gtk
         page = self.clear("how")
         plan = self.get_plan()
-        page.pack_start(self.heading("How should it be installed?"), False, False, 0)
+        page.pack_start(self.heading(_("How should it be installed?")), False, False, 0)
         self.use_recipe = Gtk.RadioButton.new_with_mnemonic(
-            None, "Package it for TulsiOS with a _recipe (no AI model needed)")
+            None, _("Package it for TulsiOS with a _recipe (no AI model needed)"))
         # Alt shortcuts on this page: r(ecipe), A(ssistant), j(ust for me), m(remember),
         # N(ext), B(ack), C(ancel).
         self.use_assistant = Gtk.RadioButton.new_with_mnemonic_from_widget(
-            self.use_recipe, "Ask the _Assistant to package it (an AI agent)")
+            self.use_recipe, _("Ask the _Assistant to package it (an AI agent)"))
         self.use_home = Gtk.RadioButton.new_with_mnemonic_from_widget(
-            self.use_recipe, "_Just for me, in my home system" if self.home_package_file()
-            else "_Just for me, from Arch Linux (in my home system)")
+            self.use_recipe, _("_Just for me, in my home system") if self.home_package_file()
+            else _("_Just for me, from Arch Linux (in my home system)"))
         home_note, home_usable = home_option(self.home_found, bool(self.req.file),
                                              self.home_package_file())
         recipe_note = (plan.get("title") + "." if plan.get("recipe") else
-                       f"No recipe fits: {plan.get('whyNot') or 'TulsiOS cannot read this file.'}"
-                       if self.req.file else "Recipes package downloaded files.")
-        assistant_note = ("It can package almost anything, and asks you before installing." if
+                       _("No recipe fits: {reason}").format(
+                           reason=plan.get("whyNot") or _("TulsiOS cannot read this file."))
+                       if self.req.file else _("Recipes package downloaded files."))
+        assistant_note = (_("It can package almost anything, and asks you before installing.") if
                           self.assistant_ready else
-                          "It needs an AI model, and none is set up." if self.assistant_installed
-                          else "The Assistant is not installed.")
+                          _("It needs an AI model, and none is set up.") if self.assistant_installed
+                          else _("The Assistant is not installed."))
         options = [(self.use_recipe, recipe_note, bool(plan.get("recipe"))),
                    (self.use_assistant, assistant_note, self.assistant_installed)]
         if self.home_program:
@@ -517,22 +521,22 @@ class Wizard:
             self.use_assistant.set_active(True)
         else:
             self.use_home.set_active(True)
-        self.url_entry = Gtk.Entry(placeholder_text="Download page or file URL, for the Assistant (optional)")
+        self.url_entry = Gtk.Entry(placeholder_text=_("Download page or file URL, for the Assistant (optional)"))
         self.url_entry.set_text(self.req.url)
         if self.assistant_installed:
             page.pack_start(self.url_entry, False, False, 0)
         self.remember = Gtk.CheckButton.new_with_mnemonic(
-            "Re_member my choice (change it in Starah's window)")
+            _("Re_member my choice (change it in Starah's window)"))
         if sum(1 for _r, _n, usable in options if usable) >= 2:
             page.pack_start(self.remember, False, False, 0)
 
         def update(*_args) -> None:
             if self.use_recipe.get_active():
-                self.set_next("_Next")
+                self.set_next(_("_Next"))
             elif self.use_home.get_active():
-                self.set_next("_Install for Me", sensitive=home_usable)
+                self.set_next(_("_Install for Me"), sensitive=home_usable)
             else:
-                self.set_next("As_k the Assistant", sensitive=self.assistant_installed)
+                self.set_next(_("As_k the Assistant"), sensitive=self.assistant_installed)
 
         for radio, _note, _usable in options:
             radio.connect("toggled", update)
@@ -563,7 +567,7 @@ class Wizard:
 
         def done(ok: bool, text: str) -> None:
             log(f"home system: ok={ok} {text}")
-            if not ok and text in ("Nothing was changed.",):
+            if not ok and text in (_("Nothing was changed."),):
                 return  # declined at the PKGBUILD: stay where it was
             self.home_outcome = (ok, text)
             self.go("install")
@@ -603,12 +607,12 @@ class Wizard:
     def _enter_details(self) -> None:
         page = self.clear("details")
         plan = self.get_plan()
-        page.pack_start(self.heading("A few details"), False, False, 0)
+        page.pack_start(self.heading(_("A few details")), False, False, 0)
         # Alt shortcuts here: F(ree), P(roprietary), m(enu), K(eep), u (Build), B(ack), C(ancel).
         self.form = recipe_ui.QuestionsForm(
-            plan, self.req.file, on_change=lambda: self.set_next("B_uild", self.form.valid()))
+            plan, self.req.file, on_change=lambda: self.set_next(_("B_uild"), self.form.valid()))
         page.pack_start(self.form.widget, False, False, 0)
-        self.set_next("B_uild", self.form.valid())
+        self.set_next(_("B_uild"), self.form.valid())
 
     def _next_details(self) -> None:
         if not self.form.valid():
@@ -620,7 +624,7 @@ class Wizard:
 
     def _enter_build(self) -> None:
         page = self.clear("build")
-        self.set_next("_Next", sensitive=False)
+        self.set_next(_("_Next"), sensitive=False)
         command = recipe_ui.build_command(self.req.file, self.answers)
         self.build_view = recipe_ui.BuildView(page, command, self._built)
 
@@ -639,41 +643,43 @@ class Wizard:
         if self.home_outcome is not None:
             ok, text = self.home_outcome
             if ok:
-                page.pack_start(self.heading("Installed in your home system"), False, False, 0)
+                page.pack_start(self.heading(_("Installed in your home system")), False, False, 0)
                 page.pack_start(self.label(
-                    f"{text} Its apps are in your app menu and its commands work in a terminal. "
+                    _("{text} Its apps are in your app menu and its commands work in a terminal. "
                     "Remove it, update it or undo the change in the Software Center's My Home "
-                    "System page, or with “tulsi home”."), False, False, 0)
+                    "System page, or with “tulsi home”.").format(text=text)), False, False, 0)
             else:
-                page.pack_start(self.heading("It wasn't installed"), False, False, 0)
-                page.pack_start(self.label(text or "It didn't work."), False, False, 0)
+                page.pack_start(self.heading(_("It wasn't installed")), False, False, 0)
+                page.pack_start(self.label(text or _("It didn't work.")), False, False, 0)
             self.set_next(None)
-            self.cancel.set_label("_Close")
+            self.cancel.set_label(_("_Close"))
             return
         if o.get("ok"):
-            page.pack_start(self.heading(f"{o['name']} {o.get('version', '')} is ready"), False, False, 0)
-            lines = ["Programs: " + esc(", ".join(o.get("programs") or []))]
+            page.pack_start(self.heading(_("{name} {version} is ready").format(
+                name=o["name"], version=o.get("version", ""))), False, False, 0)
+            lines = [_("Programs: {list}").format(list=esc(", ".join(o.get("programs") or [])))]
             tried = o.get("tried") or {}
             if tried.get("ok"):
-                lines.append(f"{esc(tried.get('program', ''))} starts (tried in a sandbox).")
+                lines.append(_("{program} starts (tried in a sandbox).").format(
+                    program=esc(tried.get("program", ""))))
             for w in o.get("warnings") or []:
                 lines.append(f"⚠ {esc(w)}")
-            lines.append("Installing adds it to this computer's configuration, like any other "
-                         "package; Undo in the Software Center removes it again.")
+            lines.append(_("Installing adds it to this computer's configuration, like any other "
+                         "package; Undo in the Software Center removes it again."))
             page.pack_start(self.label(markup="\n".join(lines)), False, False, 0)
-            show = Gtk.Expander(label="Show the package")
+            show = Gtk.Expander(label=_("Show the package"))
             code = Gtk.TextView(editable=False, monospace=True)
             code.get_buffer().set_text(o.get("expression", ""))
             scroll = Gtk.ScrolledWindow(min_content_height=180)
             scroll.add(code)
             show.add(scroll)
             page.pack_start(show, True, True, 0)
-            self.set_next("_Install")
+            self.set_next(_("_Install"))
         else:
-            page.pack_start(self.heading("The recipe could not finish"), False, False, 0)
-            page.pack_start(self.label(o.get("error") or "The build could not be read."), False, False, 0)
+            page.pack_start(self.heading(_("The recipe could not finish")), False, False, 0)
+            page.pack_start(self.label(o.get("error") or _("The build could not be read.")), False, False, 0)
             if o.get("logTail"):
-                log_view = Gtk.Expander(label="Show the end of the build log")
+                log_view = Gtk.Expander(label=_("Show the end of the build log"))
                 text = Gtk.TextView(editable=False, monospace=True)
                 text.get_buffer().set_text(o["logTail"])
                 scroll = Gtk.ScrolledWindow(min_content_height=160)
@@ -683,23 +689,23 @@ class Wizard:
             edit = recipe_ui.edit_command(o)
             if edit:
                 page.pack_start(self.label(
-                    "You can also finish it yourself: the Nix Editor opens the recipe's draft "
-                    "with this log, explains what you see, and builds and installs it from there.",
+                    _("You can also finish it yourself: the Nix Editor opens the recipe's draft "
+                    "with this log, explains what you see, and builds and installs it from there."),
                     dim=True), False, False, 0)
-                button = Gtk.Button.new_with_mnemonic("_Edit It Yourself")
+                button = Gtk.Button.new_with_mnemonic(_("_Edit It Yourself"))
                 button.connect("clicked", lambda _b: self.edit_yourself(edit))
                 row = Gtk.Box(spacing=8)
                 row.pack_start(button, False, False, 0)
                 page.pack_start(row, False, False, 0)
             if self.assistant_installed:
                 page.pack_start(self.label(
-                    "The Assistant can finish it: it gets the recipe's draft and this log."
-                    + ("" if self.assistant_ready else " It needs an AI model, and none is set up."),
+                    _("The Assistant can finish it: it gets the recipe's draft and this log.")
+                    + ("" if self.assistant_ready else _(" It needs an AI model, and none is set up.")),
                     dim=True), False, False, 0)
-                self.set_next("_Ask the Assistant to Finish It")
+                self.set_next(_("_Ask the Assistant to Finish It"))
             else:
                 self.set_next(None)
-        self.cancel.set_label("_Close")
+        self.cancel.set_label(_("_Close"))
 
     def edit_yourself(self, command: list[str]) -> None:
         """Opens the draft in the Nix Editor, which builds and installs it from there.

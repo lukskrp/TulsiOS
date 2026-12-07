@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .greetd import AuthMessage, Greetd, GreetdError
+from tulsi_i18n import _
+
 from .sessions import Session
 
 
@@ -82,18 +84,18 @@ class Login:
             )
         except GreetdError as error:
             self.cancel()
-            return Failed(f"Could not start {self._session.name}: {error.description}")
+            return Failed(_("Could not start {name}: {error}").format(name=self._session.name, error=error.description))
         self._active = False
         return Started()
 
 
 def _step_for(message: AuthMessage) -> Step:
     if message.needs_response:
-        return Prompt(message.text.strip() or "Password:", message.kind == "secret")
+        return Prompt(message.text.strip() or _("Password:"), message.kind == "secret")
     return Notice(message.text.strip(), message.kind == "error")
 
 
 def _failure_text(error: GreetdError) -> str:
     if error.auth_failed:
-        return "Wrong user name or password."
+        return _("Wrong user name or password.")
     return error.description

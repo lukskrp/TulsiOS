@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tulsi_i18n import _
+
 from . import store
 from .palette import Palette, readable_on, rgb
 from .terminal import ansi
@@ -27,9 +29,10 @@ def problems(theme: store.Theme) -> list[str]:
     for bg in theme.backgrounds:
         size = image_size(bg)
         if size and (size[0] < MIN_BACKGROUND[0] or size[1] < MIN_BACKGROUND[1]):
-            out.append(f"{bg.name} is {size[0]}x{size[1]}; backgrounds need {MIN_BACKGROUND[0]}x{MIN_BACKGROUND[1]}")
+            out.append(_("{name} is {w}x{h}; backgrounds need {min_w}x{min_h}").format(
+                name=bg.name, w=size[0], h=size[1], min_w=MIN_BACKGROUND[0], min_h=MIN_BACKGROUND[1]))
     if theme.stock and not (theme.path / "CREDITS.md").is_file():
-        out.append("a stock theme needs CREDITS.md (palette author, licence, backgrounds)")
+        out.append(_("a stock theme needs CREDITS.md (palette author, licence, backgrounds)"))
     return out
 
 
@@ -40,7 +43,7 @@ def image_size(path: Path) -> tuple[int, int] | None:
         gi.require_version("GdkPixbuf", "2.0")
         from gi.repository import GdkPixbuf
 
-        _, w, h = GdkPixbuf.Pixbuf.get_file_info(str(path))
+        _unused, w, h = GdkPixbuf.Pixbuf.get_file_info(str(path))
         return (w, h) if w else None
     except Exception:
         return None

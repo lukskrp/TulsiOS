@@ -5,6 +5,7 @@
 {
   lib,
   python3Packages,
+  tulsi-i18n,
 }:
 
 let
@@ -21,6 +22,7 @@ python3Packages.buildPythonPackage {
   };
 
   build-system = [ python3Packages.setuptools ];
+  dependencies = [ tulsi-i18n ];
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook ];
   preCheck = ''

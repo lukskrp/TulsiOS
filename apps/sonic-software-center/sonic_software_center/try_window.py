@@ -19,6 +19,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from tulsi_i18n import _
 from tulsi_software.trying import build_command, run_command, store_path
 
 from .mainthread import MainThread
@@ -45,7 +46,7 @@ def fetch(attr: str, on_line) -> tuple[bool, str]:
     reader.join(timeout=2)
     path = store_path(out)
     if proc.returncode != 0 or path is None:
-        return False, "\n".join(lines[-3:]) or "Nix could not get it."
+        return False, "\n".join(lines[-3:]) or _("Nix could not get it.")
     return True, str(path)
 
 
@@ -56,8 +57,8 @@ class Trial(QObject):
     def __init__(self, attr: str, program: str, main: MainThread):
         super().__init__()
         self._attr, self._program, self._main = attr, program, main
-        self._heading = f"Getting {attr} to try…"
-        self._text = "Nothing is installed."
+        self._heading = _("Getting {attr} to try…").format(attr=attr)
+        self._text = _("Nothing is installed.")
         self._detail = ""
         self._busy = True
         self._can_install = False
@@ -87,15 +88,15 @@ class Trial(QObject):
         out = Path(value)
         cmd = run_command(out, self._program)
         if cmd is None or not (out / "bin" / self._program).exists():
-            return self._failed(f"{self._program} isn't in the package.")
+            return self._failed(_("{program} isn't in the package.").format(program=self._program))
         subprocess.Popen(cmd, start_new_session=True)
-        self._set(heading=f"Trying {self._attr}.",
-                  text="It isn't installed: when you close it, it's gone (the download is cleaned up "
-                       "later). Like it? Install it.",
+        self._set(heading=_("Trying {attr}.").format(attr=self._attr),
+                  text=_("It isn't installed: when you close it, it's gone (the download is cleaned up "
+                         "later). Like it? Install it."),
                   detail="", busy=False, can_install=True)
 
     def _failed(self, why: str) -> None:
-        self._set(heading=f"{self._attr} can't be tried.", text="", detail=why, busy=False)
+        self._set(heading=_("{attr} can't be tried.").format(attr=self._attr), text="", detail=why, busy=False)
 
     @Slot()
     def install(self) -> None:

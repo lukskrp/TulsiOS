@@ -11,6 +11,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import system  # noqa: E402
+from tulsi_i18n import _, ngettext  # noqa: E402
 
 
 def _label(markup: str, dim: bool = False, wrap: bool = True) -> Gtk.Label:
@@ -27,20 +28,20 @@ def _esc(text: str) -> str:
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application):
-        super().__init__(application=app, title="Backup", default_width=680, default_height=560)
+        super().__init__(application=app, title=_("Backup"), default_width=680, default_height=560)
         self.set_icon_name("org.tulsi.Backup")
-        header = Gtk.HeaderBar(show_close_button=True, title="Backup")
+        header = Gtk.HeaderBar(show_close_button=True, title=_("Backup"))
         self.set_titlebar(header)
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(outer)
 
         target_row = Gtk.Box(spacing=8, margin=12)
-        target_row.pack_start(Gtk.Label(label="Back up to:"), False, False, 0)
+        target_row.pack_start(Gtk.Label(label=_("Back up to:")), False, False, 0)
         self.targets = Gtk.ComboBoxText(hexpand=True)
         self.reload_targets()
         target_row.pack_start(self.targets, True, True, 0)
-        choose = Gtk.Button(label="Choose…")
+        choose = Gtk.Button(label=_("Choose…"))
         choose.connect("clicked", lambda _b: self._choose_target())
         target_row.pack_start(choose, False, False, 0)
         outer.pack_start(target_row, False, False, 0)
@@ -57,7 +58,7 @@ class Window(Gtk.ApplicationWindow):
         self.status = _label("", dim=True)
         actions.pack_start(self.spinner, False, False, 0)
         actions.pack_start(self.status, True, True, 0)
-        self.backup_button = Gtk.Button(label="Back Up Now")
+        self.backup_button = Gtk.Button(label=_("Back Up Now"))
         self.backup_button.get_style_context().add_class("suggested-action")
         self.backup_button.connect("clicked", lambda _b: self._backup())
         actions.pack_end(self.backup_button, False, False, 0)
@@ -83,8 +84,8 @@ class Window(Gtk.ApplicationWindow):
             self.list.remove(child)
         if not self.target():
             self.list.pack_start(
-                _label("Plug in a USB drive: it appears above. Backups hold your files "
-                       "and which software you chose — snapshots stay for mistakes on this disk."),
+                _label(_("Plug in a USB drive: it appears above. Backups hold your files "
+                         "and which software you chose — snapshots stay for mistakes on this disk.")),
                 False, False, 0)
             self.backup_button.set_sensitive(False)
         else:
@@ -93,18 +94,25 @@ class Window(Gtk.ApplicationWindow):
         self.list.show_all()
 
     def _listed(self, result) -> None:
-        backups, _ = result
+        backups, _unused = result
         if not backups:
-            self.list.pack_start(_label("No backups here yet.", dim=True), False, False, 0)
+            self.list.pack_start(_label(_("No backups here yet."), dim=True), False, False, 0)
         for path, manifest in backups:
             if manifest is None:
-                self.list.pack_start(_label(f"<b>{_esc(path.name)}</b> — unreadable manifest", ), False, False, 0)
+                # Translators: keep the <b> tags; {name} is a backup folder's name.
+                self.list.pack_start(
+                    _label(_("<b>{name}</b> — unreadable manifest").format(name=_esc(path.name))),
+                    False, False, 0)
                 continue
             row = Gtk.Box(spacing=8)
+            # Translators: keep the <b> tags. {date} is a timestamp; {count} the number of packages.
             row.pack_start(_label(
-                f"<b>{_esc(manifest.date)}</b> — TulsiOS {_esc(manifest.tulsios_version)}, "
-                f"{len(manifest.packages)} packages"), True, True, 0)
-            restore = Gtk.Button(label="Restore…")
+                ngettext("<b>{date}</b> — TulsiOS {version}, {count} package",
+                         "<b>{date}</b> — TulsiOS {version}, {count} packages",
+                         len(manifest.packages)).format(
+                    date=_esc(manifest.date), version=_esc(manifest.tulsios_version),
+                    count=len(manifest.packages))), True, True, 0)
+            restore = Gtk.Button(label=_("Restore…"))
             restore.connect("clicked", lambda _b, p=path: self._restore(p))
             row.pack_start(restore, False, False, 0)
             self.list.pack_start(Gtk.Separator(), False, False, 0)
@@ -117,7 +125,7 @@ class Window(Gtk.ApplicationWindow):
         self.busy = True
         self.backup_button.set_sensitive(False)
         self.spinner.start()
-        self.status.set_markup("Working…")
+        self.status.set_markup(_("Working…"))
 
         def work() -> None:
             try:
@@ -133,10 +141,10 @@ class Window(Gtk.ApplicationWindow):
         self.busy = False
         self.spinner.stop()
         if isinstance(result, Exception):
-            self.status.set_markup(f"Failed: {_esc(str(result))}")
+            self.status.set_markup(_("Failed: {error}").format(error=_esc(str(result))))
         else:
             ok, message = result  # type: ignore[misc]
-            self.status.set_markup(_esc(message if ok else f"Failed: {message}"))
+            self.status.set_markup(_esc(message if ok else _("Failed: {error}").format(error=message)))
         self.load()
         return GLib.SOURCE_REMOVE
 
@@ -151,13 +159,13 @@ class Window(Gtk.ApplicationWindow):
             modal=True,
             message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.NONE,
-            text=f"Restore {path.name}?",
+            text=_("Restore {name}?").format(name=path.name),
         )
-        dialog.format_second_markup(
+        dialog.format_second_markup(_(
             "Its files are merged into your home folder — nothing already there is "
-            "deleted. Afterwards, reinstall its software from the list it kept.")
-        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        go = dialog.add_button("Restore", Gtk.ResponseType.ACCEPT)
+            "deleted. Afterwards, reinstall its software from the list it kept."))
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        go = dialog.add_button(_("Restore"), Gtk.ResponseType.ACCEPT)
         go.get_style_context().add_class("suggested-action")
         response = dialog.run()
         dialog.destroy()
@@ -166,9 +174,9 @@ class Window(Gtk.ApplicationWindow):
 
     def _choose_target(self) -> None:
         dialog = Gtk.FileChooserDialog(
-            transient_for=self, title="Back up to…", action=Gtk.FileChooserAction.SELECT_FOLDER)
-        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        dialog.add_button("Choose", Gtk.ResponseType.ACCEPT)
+            transient_for=self, title=_("Back up to…"), action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("Choose"), Gtk.ResponseType.ACCEPT)
         if dialog.run() == Gtk.ResponseType.ACCEPT:
             folder = dialog.get_filename()
             dialog.destroy()

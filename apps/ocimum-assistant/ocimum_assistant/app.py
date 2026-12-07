@@ -12,6 +12,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, __version__  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 
 class Application(Gtk.Application):
@@ -25,7 +26,7 @@ class Application(Gtk.Application):
         ask.connect("activate", self._on_ask)
         self.add_action(ask)
         quit_action = Gio.SimpleAction.new("quit", None)
-        quit_action.connect("activate", lambda *_: self.quit())
+        quit_action.connect("activate", lambda *_unused: self.quit())
         self.add_action(quit_action)
         self.set_accels_for_action("app.quit", ["<Primary>q"])
 
@@ -58,7 +59,7 @@ def _explain(path: str) -> int:
         question = explain.question_for(Path(path))
     except explain.CannotExplain as e:
         dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.INFO,
-                                   buttons=Gtk.ButtonsType.CLOSE, text="Can't explain this file")
+                                   buttons=Gtk.ButtonsType.CLOSE, text=_("Can't explain this file"))
         dialog.format_secondary_text(str(e))
         dialog.run()
         return 1

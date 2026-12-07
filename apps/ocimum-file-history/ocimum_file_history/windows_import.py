@@ -23,6 +23,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tulsi_i18n import _
+
 # Windows' folder → the XDG user-dirs name of its counterpart here.
 FOLDERS = {
     "Desktop": "DESKTOP",
@@ -78,7 +80,8 @@ def partitions(lsblk_json: str | None = None) -> list[Partition]:
     return out
 
 
-FAST_STARTUP = (
+def fast_startup() -> str:
+    return _(
     "Windows didn't really shut down: its Fast Startup (on by default) half-hibernates "
     "it and leaves its disk marked as in use, so it can't be opened from here. Start "
     "Windows, then either hold Shift while you click Shut down, or turn Fast Startup "
@@ -90,8 +93,8 @@ def mount_error(stderr: str, device: str) -> str:
     """Why a Windows partition didn't mount, for a person."""
     text = stderr.lower()
     if any(w in text for w in ("hibernat", "dirty", "unclean", "fast restart", "fast startup")):
-        return FAST_STARTUP
-    return stderr or f"cannot mount {device}"
+        return fast_startup()
+    return stderr or _("cannot mount {device}").format(device=device)
 
 
 def is_windows(root: Path) -> bool:

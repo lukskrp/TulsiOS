@@ -12,6 +12,8 @@ import subprocess
 import threading
 from dataclasses import dataclass
 
+from tulsi_i18n import _
+
 PROTOCOL_VERSION = "2025-06-18"
 DEFAULT_COMMAND = "tulsi-mcp"
 
@@ -46,7 +48,7 @@ class McpClient:
                 bufsize=1,
             )
         except OSError as e:
-            raise McpError(f"cannot start {self.argv[0]}: {e}") from e
+            raise McpError(_("cannot start {command}: {error}").format(command=self.argv[0], error=e)) from e
         result = self._request("initialize", {
             "protocolVersion": PROTOCOL_VERSION,
             # No elicitation: approval happens in tulsi-mcp's desktop dialog.
@@ -78,12 +80,12 @@ class McpClient:
 
     def _send(self, msg: dict) -> None:
         if not self.proc or self.proc.poll() is not None:
-            raise McpError("the tulsi-mcp server is not running")
+            raise McpError(_("the tulsi-mcp server is not running"))
         try:
             self.proc.stdin.write(json.dumps(msg) + "\n")
             self.proc.stdin.flush()
         except OSError as e:
-            raise McpError(f"lost connection to tulsi-mcp: {e}") from e
+            raise McpError(_("lost connection to tulsi-mcp: {error}").format(error=e)) from e
 
     def _request(self, method: str, params: dict) -> dict:
         with self._lock:
@@ -93,7 +95,7 @@ class McpClient:
             while True:
                 line = self.proc.stdout.readline()
                 if not line:
-                    raise McpError("tulsi-mcp exited unexpectedly")
+                    raise McpError(_("tulsi-mcp exited unexpectedly"))
                 try:
                     msg = json.loads(line)
                 except json.JSONDecodeError:

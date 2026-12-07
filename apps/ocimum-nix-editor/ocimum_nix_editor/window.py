@@ -23,6 +23,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GtkSource", "4")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkSource, Pango  # noqa: E402
 
+from tulsi_i18n import _  # noqa: E402
 from . import draft, lsp
 from .completion import NixCompletion
 from .guide import Guide, word_at
@@ -142,7 +143,7 @@ class Tab:
 
     @property
     def name(self) -> str:
-        return os.path.basename(self.path) if self.path else "Untitled"
+        return os.path.basename(self.path) if self.path else _("Untitled")
 
     @property
     def draft_dir(self) -> str:
@@ -206,33 +207,33 @@ class Window(Gtk.ApplicationWindow):
         header = Gtk.HeaderBar(show_close_button=True, title="Nix Editor")
         self.set_titlebar(header)
         self.header = header
-        open_button = Gtk.Button.new_with_mnemonic("_Open")
-        open_button.set_tooltip_text("Open a Nix file (Ctrl+O)")
+        open_button = Gtk.Button.new_with_mnemonic(_("_Open"))
+        open_button.set_tooltip_text(_("Open a Nix file (Ctrl+O)"))
         open_button.connect("clicked", lambda _b: self.open_dialog())
         header.pack_start(open_button)
         new_button = Gtk.Button.new_from_icon_name("document-new-symbolic", Gtk.IconSize.BUTTON)
-        new_button.set_tooltip_text("New file (Ctrl+N)")
+        new_button.set_tooltip_text(_("New file (Ctrl+N)"))
         new_button.connect("clicked", lambda _b: self.new_tab())
         header.pack_start(new_button)
 
         guide_button = Gtk.ToggleButton()
         guide_button.add(Gtk.Image.new_from_icon_name("help-contents-symbolic", Gtk.IconSize.BUTTON))
-        guide_button.set_tooltip_text("Show or hide the Nix guide (F1)")
+        guide_button.set_tooltip_text(_("Show or hide the Nix guide (F1)"))
         guide_button.set_active(True)
         guide_button.connect("toggled", lambda b: self.guide_pane.set_visible(b.get_active()))
         self.guide_button = guide_button
         header.pack_end(guide_button)
-        save = Gtk.Button.new_with_mnemonic("_Save")
-        save.set_tooltip_text("Save (Ctrl+S); Save As is Ctrl+Shift+S")
+        save = Gtk.Button.new_with_mnemonic(_("_Save"))
+        save.set_tooltip_text(_("Save (Ctrl+S); Save As is Ctrl+Shift+S"))
         save.connect("clicked", lambda _b: self.save())
         header.pack_end(save)
-        self.install_button = Gtk.Button.new_with_mnemonic("_Install")
+        self.install_button = Gtk.Button.new_with_mnemonic(_("_Install"))
         self.install_button.get_style_context().add_class("suggested-action")
-        self.install_button.set_tooltip_text("Install what was built, through the Software Center")
+        self.install_button.set_tooltip_text(_("Install what was built, through the Software Center"))
         self.install_button.connect("clicked", lambda _b: self.install())
         header.pack_end(self.install_button)
-        self.build_button = Gtk.Button.new_with_mnemonic("Build and _Try")
-        self.build_button.set_tooltip_text("Save, check, build this package and try it in a sandbox")
+        self.build_button = Gtk.Button.new_with_mnemonic(_("Build and _Try"))
+        self.build_button.set_tooltip_text(_("Save, check, build this package and try it in a sandbox"))
         self.build_button.connect("clicked", lambda _b: self.build())
         header.pack_end(self.build_button)
 
@@ -259,14 +260,14 @@ class Window(Gtk.ApplicationWindow):
         self.problems.connect("row-activated", self._problem_activated)
         problems_scroll = Gtk.ScrolledWindow()
         problems_scroll.add(self.problems)
-        self.problems_label = Gtk.Label(label="Problems")
+        self.problems_label = Gtk.Label(label=_("Problems"))
         bottom.append_page(problems_scroll, self.problems_label)
         build_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         status = Gtk.Box(spacing=8)
         status.set_border_width(4)
         self.spinner = Gtk.Spinner()
         status.pack_start(self.spinner, False, False, 0)
-        self.build_status = Gtk.Label(xalign=0, wrap=True, label="Not built yet.")
+        self.build_status = Gtk.Label(xalign=0, wrap=True, label=_("Not built yet."))
         status.pack_start(self.build_status, True, True, 0)
         build_box.pack_start(status, False, False, 0)
         self.log_buffer = Gtk.TextBuffer()
@@ -275,7 +276,7 @@ class Window(Gtk.ApplicationWindow):
         log_scroll = Gtk.ScrolledWindow()
         log_scroll.add(self.log_view)
         build_box.pack_start(log_scroll, True, True, 0)
-        bottom.append_page(build_box, Gtk.Label(label="Build"))
+        bottom.append_page(build_box, Gtk.Label(label=_("Build")))
         left.pack2(bottom, False, True)
         left.set_position(520)
 
@@ -352,7 +353,7 @@ class Window(Gtk.ApplicationWindow):
         nixd = os.environ.get("NIX_EDITOR_NIXD") or shutil.which("nixd")
         if not nixd:
             self.lsp_state = "missing"
-            self.set_status("nixd is not installed: no suggestions or problem marks, only highlighting.")
+            self.set_status(_("nixd is not installed: no suggestions or problem marks, only highlighting."))
             log("lsp: nixd not found")
             return
 
@@ -379,7 +380,7 @@ class Window(Gtk.ApplicationWindow):
     def _lsp_exited(self) -> None:
         if self.lsp_state != "stopping":
             self.lsp_state = "crashed"
-            self.set_status("The Nix language server stopped: suggestions and problem marks are off.")
+            self.set_status(_("The Nix language server stopped: suggestions and problem marks are off."))
             log("lsp: nixd exited")
 
     def lsp_ready(self) -> bool:
@@ -436,7 +437,7 @@ class Window(Gtk.ApplicationWindow):
         except FileNotFoundError:
             text = ""
         except (OSError, UnicodeDecodeError) as e:
-            self.error(f"Cannot open {path}", str(e))
+            self.error(_("Cannot open {path}").format(path=path), str(e))
             return None
         # Replace an empty, untouched Untitled tab.
         only = self.current()
@@ -451,14 +452,15 @@ class Window(Gtk.ApplicationWindow):
             return
         info = draft.draft_info(directory)
         self.show_info(
-            f"This is the Recipe's draft for {info.get('name') or os.path.basename(directory)}. "
-            "The build log below says where it stopped; the guide on the right explains what "
-            "you see. When you have changed it, choose Build and Try.")
+            _("This is the Recipe's draft for {name}. "
+              "The build log below says where it stopped; the guide on the right explains what "
+              "you see. When you have changed it, choose Build and Try.").format(
+                name=info.get("name") or os.path.basename(directory)))
         logfile = os.path.join(directory, "build.log")
         if os.path.isfile(logfile):
             with open(logfile, encoding="utf-8", errors="replace") as f:
                 self.log_buffer.set_text(f.read())
-            self.build_status.set_text("The Recipe's last build failed. Its log:")
+            self.build_status.set_text(_("The Recipe's last build failed. Its log:"))
             # Once the window is shown: a notebook ignores switching to a hidden page.
             GLib.idle_add(lambda: self.bottom.set_current_page(1) and False)
 
@@ -492,20 +494,20 @@ class Window(Gtk.ApplicationWindow):
         if tab:
             name = ("• " if tab.buffer.get_modified() else "") + tab.name
             # GTK 3 gives the window manager the header's title: name the file and the app.
-            self.header.set_title(f"{name} — Nix Editor")
+            self.header.set_title(_("{name} — Nix Editor").format(name=name))
             self.header.set_subtitle(os.path.dirname(tab.path) if tab.path else "Nix Editor")
 
     # ------------------------------------------------------------- saving
 
     def open_dialog(self) -> None:
-        dialog = Gtk.FileChooserNative(title="Open a Nix File", transient_for=self,
+        dialog = Gtk.FileChooserNative(title=_("Open a Nix File"), transient_for=self,
                                        action=Gtk.FileChooserAction.OPEN)
         nix = Gtk.FileFilter()
-        nix.set_name("Nix files")
+        nix.set_name(_("Nix files"))
         nix.add_pattern("*.nix")
         dialog.add_filter(nix)
         every = Gtk.FileFilter()
-        every.set_name("All files")
+        every.set_name(_("All files"))
         every.add_pattern("*")
         dialog.add_filter(every)
         if os.path.isdir(draft.recipes_dir()):
@@ -519,7 +521,7 @@ class Window(Gtk.ApplicationWindow):
         if tab is None:
             return False
         if ask or not tab.path:
-            dialog = Gtk.FileChooserNative(title="Save As", transient_for=self,
+            dialog = Gtk.FileChooserNative(title=_("Save As"), transient_for=self,
                                            action=Gtk.FileChooserAction.SAVE)
             dialog.set_do_overwrite_confirmation(True)
             dialog.set_current_name(tab.name if tab.path else "package.nix")
@@ -540,7 +542,7 @@ class Window(Gtk.ApplicationWindow):
                 f.write(tab.text())
             os.replace(tmp, tab.path)
         except OSError as e:
-            self.error(f"Cannot save {tab.path}", str(e))
+            self.error(_("Cannot save {path}").format(path=tab.path), str(e))
             return False
         tab.buffer.set_modified(False)
         tab.update_title()
@@ -555,10 +557,10 @@ class Window(Gtk.ApplicationWindow):
     def confirm_discard(self, tabs: list[Tab]) -> bool:
         names = ", ".join(t.name for t in tabs)
         dialog = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
-                                   text=f"Save the changes to {names}?")
-        dialog.format_secondary_text("If you close without saving, the changes are lost.")
-        dialog.add_buttons("Close _Without Saving", Gtk.ResponseType.REJECT,
-                           "_Cancel", Gtk.ResponseType.CANCEL, "_Save", Gtk.ResponseType.ACCEPT)
+                                   text=_("Save the changes to {names}?").format(names=names))
+        dialog.format_secondary_text(_("If you close without saving, the changes are lost."))
+        dialog.add_buttons(_("Close _Without Saving"), Gtk.ResponseType.REJECT,
+                           _("_Cancel"), Gtk.ResponseType.CANCEL, _("_Save"), Gtk.ResponseType.ACCEPT)
         dialog.set_default_response(Gtk.ResponseType.ACCEPT)
         response = dialog.run()
         dialog.destroy()
@@ -725,14 +727,16 @@ class Window(Gtk.ApplicationWindow):
             box.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU), False, False, 0)
             where = f"{p.line + 1}:{p.column + 1}" if p.line is not None else ""
             text = Gtk.Label(xalign=0, wrap=True)
-            text.set_markup(f"<tt>{GLib.markup_escape_text(where):>7}</tt>  {GLib.markup_escape_text(p.message)}"
-                            f"  <span alpha='60%'>{p.source}</span>")
+            text.set_markup("<tt>{where:>7}</tt>  {message}  <span alpha='60%'>{source}</span>".format(
+                where=GLib.markup_escape_text(where), message=GLib.markup_escape_text(p.message),
+                source=p.source))
             box.pack_start(text, True, True, 0)
             row.add(box)
             row.problem = p
             self.problems.add(row)
         self.problems.show_all()
-        self.problems_label.set_text(f"Problems ({len(problems)})" if problems else "Problems")
+        self.problems_label.set_text(
+            _("Problems ({count})").format(count=len(problems)) if problems else _("Problems"))
 
     def _problem_activated(self, _list, row) -> None:
         tab = self.current()
@@ -759,7 +763,7 @@ class Window(Gtk.ApplicationWindow):
         self.log_buffer.set_text("")
         self.bottom.set_current_page(1)
         self.spinner.start()
-        self.build_status.set_text("Checking and building…")
+        self.build_status.set_text(_("Checking and building…"))
         command = draft.build_command(directory)
         log("build: " + " ".join(command))
         self.build_proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -797,21 +801,23 @@ class Window(Gtk.ApplicationWindow):
         try:
             outcome = json.loads(out)
         except ValueError:
-            outcome = {"ok": False, "error": "The build's result could not be read."}
+            outcome = {"ok": False, "error": _("The build's result could not be read.")}
         outcome["draftDir"] = directory
         self.outcome = outcome
         log(f"build finished: ok={outcome.get('ok')} error={outcome.get('error', '')!r}")
         if outcome.get("ok"):
-            lines = [f"Built {outcome.get('name')} {outcome.get('version', '')}."]
+            lines = [_("Built {name} {version}.").format(name=outcome.get("name"),
+                                                         version=outcome.get("version", ""))]
             tried = outcome.get("tried") or {}
             if tried.get("ok"):
-                lines.append(f"{tried.get('program', '')} starts (tried in a sandbox).")
-            lines += [f"⚠ {w}" for w in outcome.get("warnings") or []]
-            lines.append("Install adds it to this computer, with the Software Center's confirmation and Undo.")
+                lines.append(_("{program} starts (tried in a sandbox).").format(
+                    program=tried.get("program", "")))
+            lines += [_("⚠ {warning}").format(warning=w) for w in outcome.get("warnings") or []]
+            lines.append(_("Install adds it to this computer, with the Software Center's confirmation and Undo."))
             self.build_status.set_text(" ".join(lines))
             self.bottom.set_current_page(1)
         else:
-            self.build_status.set_text(outcome.get("error") or "The build failed.")
+            self.build_status.set_text(outcome.get("error") or _("The build failed."))
             if outcome.get("logTail") and not self.log_buffer.get_char_count():
                 self.log_buffer.set_text(outcome["logTail"])
         self._switched()
@@ -825,12 +831,12 @@ class Window(Gtk.ApplicationWindow):
         try:
             ops = draft.ops_for(o)
         except (OSError, subprocess.SubprocessError, ValueError) as e:
-            self.error("Cannot prepare the installation", str(e))
+            self.error(_("Cannot prepare the installation"), str(e))
             return
         log(f"installing {o.get('name')}")
         try:
             draft.software_center("apply-ops", draft.apply_ops_argument(o, ops))
         except GLib.Error as e:
-            self.error("Cannot reach the Software Center", e.message)
+            self.error(_("Cannot reach the Software Center"), e.message)
             return
-        self.build_status.set_text("The Software Center asks you to confirm the installation.")
+        self.build_status.set_text(_("The Software Center asks you to confirm the installation."))

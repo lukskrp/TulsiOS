@@ -12,6 +12,8 @@ import re
 import urllib.parse
 import urllib.request
 
+from tulsi_i18n import _
+
 AMO_API = "https://addons.mozilla.org/api/v5/addons/addon/{}/"
 
 _CHROME_ID = re.compile(r"^[a-p]{32}$")
@@ -41,15 +43,15 @@ def parse_extension_link(url: str) -> tuple[str, str, bool]:
         for segment in reversed(segments):
             if _CHROME_ID.match(segment):
                 return "chromium", segment, False
-        raise LinkError("This Chrome Web Store link has no extension id in it.")
+        raise LinkError(_("This Chrome Web Store link has no extension id in it."))
     if host in _FIREFOX_HOSTS:
         if "addon" in segments:
             i = segments.index("addon")
             if i + 1 < len(segments):
                 return "firefox", segments[i + 1], True
-        raise LinkError("This Firefox Add-ons link does not point at an add-on.")
+        raise LinkError(_("This Firefox Add-ons link does not point at an add-on."))
     raise LinkError(
-        "Paste a link to an extension's page on addons.mozilla.org or the Chrome Web Store."
+        _("Paste a link to an extension's page on addons.mozilla.org or the Chrome Web Store.")
     )
 
 
@@ -61,10 +63,10 @@ def firefox_extension_id(slug: str, timeout: float = 20) -> str:
         with urllib.request.urlopen(request, timeout=timeout) as reply:
             data = json.load(reply)
     except OSError as e:
-        raise LinkError(f"Could not reach addons.mozilla.org: {e}") from e
+        raise LinkError(_("Could not reach addons.mozilla.org: {error}").format(error=e)) from e
     except ValueError as e:
-        raise LinkError(f"Unexpected answer from addons.mozilla.org: {e}") from e
+        raise LinkError(_("Unexpected answer from addons.mozilla.org: {error}").format(error=e)) from e
     guid = data.get("guid") if isinstance(data, dict) else None
     if not guid:
-        raise LinkError(f"addons.mozilla.org does not know the add-on “{slug}”.")
+        raise LinkError(_("addons.mozilla.org does not know the add-on “{slug}”.").format(slug=slug))
     return guid

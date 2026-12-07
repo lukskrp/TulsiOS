@@ -26,6 +26,8 @@ from dataclasses import asdict, dataclass, field
 from importlib import resources
 from pathlib import Path
 
+from tulsi_i18n import _
+
 GB = 1000**3
 GIB = 1024**3
 GB_PER_BILLION = 0.6
@@ -92,7 +94,7 @@ def _cpu(root: Path, hw: Hardware) -> None:
     threads, cores, flags = 0, set(), set()
     physical = core = ""
     for line in text.splitlines() + [""]:
-        key, _, value = (part.strip() for part in line.partition(":"))
+        key, _unused, value = (part.strip() for part in line.partition(":"))
         if key == "processor":
             threads += 1
         elif key == "model name" and hw.cpu == "Unknown processor":
@@ -132,7 +134,7 @@ def _nvidia_smi() -> list[tuple[str, int]]:
         return []
     cards = []
     for line in out.splitlines():
-        name, _, mib = line.rpartition(",")
+        name, _unused, mib = line.rpartition(",")
         if mib.strip().isdigit():
             cards.append((name.strip(), int(mib.strip()) * 1024 * 1024))
     return cards
@@ -220,12 +222,12 @@ def runner(hw: Hardware) -> tuple[str, str]:
     """The Ollama package to install, and why."""
     gpu = hw.dedicated_gpu
     if gpu and gpu.vendor == "nvidia":
-        return "ollama-cuda", "uses your NVIDIA card (needs NVIDIA's driver)"
+        return "ollama-cuda", _("uses your NVIDIA card (needs NVIDIA's driver)")
     if gpu and gpu.vendor == "amd":
-        return "ollama-rocm", "uses your AMD card through ROCm; if your card is not supported, try ollama-vulkan"
+        return "ollama-rocm", _("uses your AMD card through ROCm; if your card is not supported, try ollama-vulkan")
     if gpu:
-        return "ollama-vulkan", "uses your graphics card through Vulkan"
-    return "ollama", "runs on the processor"
+        return "ollama-vulkan", _("uses your graphics card through Vulkan")
+    return "ollama", _("runs on the processor")
 
 
 def gpu_kind(hw: Hardware) -> str:
@@ -244,12 +246,12 @@ def verdict(results: list[Fit]) -> str:
     if not good:
         some = [f for f in results if f.where != "no"]
         if not some:
-            return "This computer has too little memory for local models; use a cloud agent."
-        return f"Local models up to {some[-1].label} fit, but run slowly here."
+            return _("This computer has too little memory for local models; use a cloud agent.")
+        return _("Local models up to {label} fit, but run slowly here.").format(label=some[-1].label)
     best = good[-1]
-    place = {"gpu": "on the graphics card", "split": "on the graphics card and processor",
-             "cpu": "on the processor"}[best.where]
-    return f"Models up to {best.label} run {place}."
+    place = {"gpu": _("on the graphics card"), "split": _("on the graphics card and processor"),
+             "cpu": _("on the processor")}[best.where]
+    return _("Models up to {label} run {place}.").format(label=best.label, place=place)
 
 
 def report(hw: Hardware, results: list[Fit], as_of: str) -> dict:
@@ -305,66 +307,66 @@ class _Style:
 
 def render(hw: Hardware, results: list[Fit], as_of: str, colour: bool) -> str:
     s = _Style(colour)
-    out = [s("1", "TulsiOS: which AI models can this computer run?"), ""]
-    out.append(s("1;32", "Your hardware"))
+    out = [s("1", _("TulsiOS: which AI models can this computer run?")), ""]
+    out.append(s("1;32", _("Your hardware")))
     cpu = f"{hw.cpu}, {hw.cores} cores / {hw.threads} threads"
     simd = [n for n, ok in (("AVX2", hw.avx2), ("AVX-512", hw.avx512)) if ok]
-    out.append(f"  Processor  {cpu}" + (f" ({', '.join(simd)})" if simd else ""))
-    out.append(f"  Memory     {_gb(hw.ram)}")
+    out.append(_("  Processor  {cpu}").format(cpu=cpu) + (f" ({', '.join(simd)})" if simd else ""))
+    out.append(_("  Memory     {size}").format(size=_gb(hw.ram)))
     if not hw.gpus:
-        out.append("  Graphics   none found")
+        out.append(_("  Graphics   none found"))
     for g in hw.gpus:
         if g.integrated:
-            kind = "integrated, shares the memory"
+            kind = _("integrated, shares the memory")
         elif g.vram:
-            kind = f"{_gb(g.vram)} of its own memory"
+            kind = _("{size} of its own memory").format(size=_gb(g.vram))
         else:
-            kind = "its memory is unknown, so it is not counted"
-        out.append(f"  Graphics   {g.name} ({kind})")
-    out.append(f"  Disk free  {_gb(hw.disk_free)} in your home folder")
+            kind = _("its memory is unknown, so it is not counted")
+        out.append(_("  Graphics   {name} ({kind})").format(name=g.name, kind=kind))
+    out.append(_("  Disk free  {size} in your home folder").format(size=_gb(hw.disk_free)))
     out.append("")
 
-    out.append(s("1;32", "What fits") + s("2", f"   (4-bit models; examples as of {as_of})"))
-    marks = {"gpu": s("32", "✔ graphics card"), "split": s("33", "✔ card + processor"),
-             "cpu": s("33", "✔ processor"), "no": s("31", "✘ too big")}
+    out.append(s("1;32", _("What fits")) + s("2", _("   (4-bit models; examples as of {date})").format(date=as_of)))
+    marks = {"gpu": s("32", _("✔ graphics card")), "split": s("33", _("✔ card + processor")),
+             "cpu": s("33", _("✔ processor")), "no": s("31", _("✘ too big"))}
     for f in results:
         speed = f" — {f.speed}" if f.speed else ""
         out.append(f"  {f.label:<11} ~{f.need_gb:>5.1f} GB  {marks[f.where]}{speed}")
         if f.where != "no":
-            out.append(s("2", f"              {f.good_for}; e.g. {', '.join(f.examples)}"))
+            out.append(s("2", _("              {good_for}; e.g. {examples}").format(good_for=f.good_for, examples=', '.join(f.examples))))
     out.append("")
     out.append(s("1", verdict(results)))
     biggest = next((f for f in reversed(results) if f.where != "no"), None)
     if biggest and hw.disk_free is not None and hw.disk_free / GB < biggest.need_gb * 1.2:
-        out.append(s("31", f"Your disk has little room: a {biggest.label} model takes about "
-                           f"{biggest.need_gb:.0f} GB."))
+        out.append(s("31", _("Your disk has little room: a {label} model takes about {size} GB.").format(
+            label=biggest.label, size=f"{biggest.need_gb:.0f}")))
     out.append("")
 
     package, why = runner(hw)
-    out.append(s("1;32", "How to start"))
+    out.append(s("1;32", _("How to start")))
     if biggest is None:
-        out.append("  Use a cloud agent: the Software Center's AI Agents page lists them")
-        out.append("  (ocimum-software-center --page ai). They need an account, not hardware.")
+        out.append(_("  Use a cloud agent: the Software Center's AI Agents page lists them"))
+        out.append(_("  (ocimum-software-center --page ai). They need an account, not hardware."))
         return "\n".join(out)
-    out.append(f"  1. Install {s('1', package)} ({why}) or llama.cpp,")
-    out.append("     from the Software Center's AI Agents page: ocimum-software-center --page ai")
-    out.append("  2. Start it:  ollama serve        (leave it running)")
+    out.append(_("  1. Install {package} ({why}) or llama.cpp,").format(package=s('1', package), why=why))
+    out.append(_("     from the Software Center's AI Agents page: ocimum-software-center --page ai"))
+    out.append(_("  2. Start it:  ollama serve        (leave it running)"))
     # The largest model that runs well, else the smallest that runs at all.
     good = [f for f in results if f.where != "no" and f.speed in ("fast", "usable")]
     runs = [f for f in results if f.where != "no"]
     example = (good[-1] if good else runs[0] if runs else None)
     example = example.examples[0] if example else "qwen3:1.7b"
-    out.append(f"  3. Try one:   ollama run {example}")
-    out.append("  Agents such as OpenCode, Aider, Goose and Crush can use it as their model.")
+    out.append(_("  3. Try one:   ollama run {example}").format(example=example))
+    out.append(_("  Agents such as OpenCode, Aider, Goose and Crush can use it as their model."))
     out.append("")
-    out.append(s("2", "These are rough pointers: new models appear every month, and the same size"))
-    out.append(s("2", "keeps getting smarter. Cloud agents need none of this hardware."))
+    out.append(s("2", _("These are rough pointers: new models appear every month, and the same size")))
+    out.append(s("2", _("keeps getting smarter. Cloud agents need none of this hardware.")))
     return "\n".join(out)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tulsi-ai-check", description=__doc__.splitlines()[0])
-    parser.add_argument("--json", action="store_true", help="print the result as JSON")
+    parser.add_argument("--json", action="store_true", help=_("print the result as JSON"))
     parser.add_argument("--root", default="/", help=argparse.SUPPRESS)  # tests
     args = parser.parse_args(argv)
 

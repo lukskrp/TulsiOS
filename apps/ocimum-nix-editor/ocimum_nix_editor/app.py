@@ -15,13 +15,14 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkSource", "4")
 from gi.repository import Gio, Gtk  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 APP_ID = "org.tulsi.NixEditor"
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="ocimum-nix-editor", description=__doc__.split("\n")[0])
-    parser.add_argument("--draft", help="a Recipe's draft folder to fix, build and install")
+    parser.add_argument("--draft", help=_("a Recipe's draft folder to fix, build and install"))
     parser.add_argument("files", nargs="*")
     return parser.parse_args(argv)
 

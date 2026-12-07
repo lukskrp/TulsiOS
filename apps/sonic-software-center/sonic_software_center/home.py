@@ -17,6 +17,7 @@ from typing import Callable
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
+from tulsi_i18n import _
 from tulsi_software import home_model as hm
 
 from .mainthread import MainThread
@@ -38,9 +39,10 @@ class Review(QObject):
 
     def ask(self, plan: dict, then: Callable[[bool], None]) -> None:
         self._then = then
-        builds = [{"label": b["base"] + ("" if b.get("explicit") else " (needed)"),
+        builds = [{"label": b["base"] + ("" if b.get("explicit") else _(" (needed)")),
                    "pkgbuild": b.get("pkgbuild", ""),
-                   "also": (f"Also in it: {', '.join(b['files'])} (in {b['folder']})" if b.get("files") else "")}
+                   "also": (_("Also in it: {files} (in {folder})").format(
+                       files=", ".join(b["files"]), folder=b["folder"]) if b.get("files") else "")}
                   for b in hm.needs_review(plan)]
         self.requested.emit(hm.summary(plan), hm.AUR_WARNING, builds)
 
@@ -62,22 +64,23 @@ def plan_then_run(runner: Runner, prompts: Prompts, review: Review, plan_argv: l
 
     def planned(ok: bool, out: str, error: str) -> None:
         if not ok:
-            prompts.tell(title + ": it can't be done", error, error=True)
+            prompts.tell(_("{title}: it can't be done").format(title=title), error, error=True)
             return finish(False, error)
         try:
             plan = json.loads(out)
         except ValueError:
-            return finish(False, "tulsi-home's answer could not be read")
+            return finish(False, _("tulsi-home's answer could not be read"))
 
         def reviewed(build: bool) -> None:
             if not build:
-                return finish(False, "Nothing was changed.")
+                return finish(False, _("Nothing was changed."))
             lacking = hm.missing(plan)
             if lacking:
-                prompts.ask("Arch Linux doesn't have everything it needs",
-                            "It may not start, or part of it may not work, without: "
-                            + ", ".join(lacking) + ". Install it anyway?", "Install Anyway",
-                            lambda yes: run() if yes else finish(False, "Nothing was changed."))
+                prompts.ask(_("Arch Linux doesn't have everything it needs"),
+                            _("It may not start, or part of it may not work, without: {packages}. "
+                              "Install it anyway?").format(packages=", ".join(lacking)),
+                            _("Install Anyway"),
+                            lambda yes: run() if yes else finish(False, _("Nothing was changed.")))
             else:
                 run()
 
@@ -85,7 +88,8 @@ def plan_then_run(runner: Runner, prompts: Prompts, review: Review, plan_argv: l
             def ran(ok2: bool, out2: str, error2: str) -> None:
                 last = out2.strip().splitlines()[-1] if out2.strip() else ""
                 if not ok2:
-                    prompts.tell("It didn't work", error2 + " Your home system is as it was.", error=True)
+                    prompts.tell(_("It didn't work"),
+                                 _("{error} Your home system is as it was.").format(error=error2), error=True)
                 finish(ok2, last if ok2 else error2)
 
             runner.start(hm.run_command(plan), title, doing, ran)
@@ -102,8 +106,10 @@ def install(runner: Runner, prompts: Prompts, review: Review, targets: list[str]
             on_done: OnFinish | None = None) -> None:
     """Looks it up, shows what will be built, installs it: on_done(ok, message)."""
     first = "" if hm.is_set_up() else " " + hm.FIRST_TIME
-    plan_then_run(runner, prompts, review, hm.command("plan", *targets), "Installing in your home system",
-                  f"Looking for {', '.join(targets)}…{first}", f"Installing {', '.join(targets)}…", on_done)
+    names = ", ".join(targets)
+    plan_then_run(runner, prompts, review, hm.command("plan", *targets), _("Installing in your home system"),
+                  _("Looking for {names}…{first}").format(names=names, first=first),
+                  _("Installing {names}…").format(names=names), on_done)
 
 
 class HomeSystem(QObject):
@@ -162,11 +168,12 @@ class HomeSystem(QObject):
             for p in packages:
                 extra = []
                 if p.apps:
-                    extra.append("in the menu")
+                    extra.append(_("in the menu"))
                 if p.commands:
-                    extra.append("commands: " + " ".join(p.commands[:5]) + (" …" if len(p.commands) > 5 else ""))
+                    extra.append(_("commands: {commands}").format(
+                        commands=" ".join(p.commands[:5]) + (" …" if len(p.commands) > 5 else "")))
                 rows.append({"name": p.name, "version": p.version,
-                             "detail": " · ".join([f"from {p.where}", *extra])})
+                             "detail": " · ".join([_("from {where}").format(where=p.where), *extra])})
             self.rows.reset(rows)
 
         self.main.background(hm.installed, show, lambda _e: self.rows.reset([]))
@@ -176,7 +183,7 @@ class HomeSystem(QObject):
             last = out.strip().splitlines()[-1] if out.strip() else ""
             self._say(last if ok else error)
             if not ok:
-                self.message.emit(f"Home system: {error}", True)
+                self.message.emit(_("Home system: {error}").format(error=error), True)
             self.refresh()
 
         self.runner.start(argv, title, doing, done)
@@ -200,12 +207,13 @@ class HomeSystem(QObject):
 
     @Slot(str)
     def remove(self, name: str) -> None:
-        self._run(hm.command("remove", name), "Removing from your home system", f"Removing {name}…")
+        self._run(hm.command("remove", name), _("Removing from your home system"),
+                  _("Removing {name}…").format(name=name))
 
     @Slot()
     def update(self) -> None:
         if not hm.is_set_up():
-            self._say("Your home system is empty: nothing to update.")
+            self._say(_("Your home system is empty: nothing to update."))
             return
 
         def done(ok: bool, text: str) -> None:
@@ -213,8 +221,8 @@ class HomeSystem(QObject):
             self.refresh()
 
         plan_then_run(self.runner, self.prompts, self.review, hm.command("plan", "--update"),
-                      "Updating your home system", "Looking for updates…",
-                      "Updating everything in your home system…", done)
+                      _("Updating your home system"), _("Looking for updates…"),
+                      _("Updating everything in your home system…"), done)
 
     @Slot()
     def undo(self) -> None:
@@ -224,7 +232,7 @@ class HomeSystem(QObject):
     def rollback(self, n: int) -> None:
         """Back to earlier state N, or (-1) to before the last change."""
         self._run(hm.command("rollback", *([str(n)] if n >= 0 else [])),
-                  "Undoing", "Putting your home system back…")
+                  _("Undoing"), _("Putting your home system back…"))
 
     @Slot()
     def loadGenerations(self) -> None:  # noqa: N802

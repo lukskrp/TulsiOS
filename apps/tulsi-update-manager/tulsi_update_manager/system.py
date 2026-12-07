@@ -15,6 +15,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from tulsi_i18n import _
+
 
 PROFILE = "/nix/var/nix/profiles/system"
 
@@ -24,9 +26,9 @@ def _run(*cmd: str, timeout: int = 120) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout)
     except OSError as e:
-        return subprocess.CompletedProcess(list(cmd), 127, "", f"{cmd[0]}: {e.strerror}")
+        return subprocess.CompletedProcess(list(cmd), 127, "", _("{program}: {error}").format(program=cmd[0], error=e.strerror))
     except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(list(cmd), 124, "", f"{cmd[0]}: timed out")
+        return subprocess.CompletedProcess(list(cmd), 124, "", _("{program}: timed out").format(program=cmd[0]))
 
 
 # ------------------------------------------------------------ the release
@@ -85,7 +87,7 @@ def parse_check(output: str) -> ReleaseCheck:
 def check_release() -> ReleaseCheck:
     done = _run("tulsi", "upgrade", "--check", timeout=180)
     if done.returncode != 0 and not done.stdout.strip():
-        return ReleaseCheck("", "", False, "", done.stderr.strip() or "tulsi upgrade --check failed")
+        return ReleaseCheck("", "", False, "", done.stderr.strip() or _("tulsi upgrade --check failed"))
     return parse_check(done.stdout)
 
 
@@ -113,7 +115,7 @@ def history(n: int = 10) -> str:
     """`tulsi history`, or why it is not available."""
     done = _run("tulsi", "history", str(n))
     out = (done.stdout + done.stderr).strip()
-    return out if out else "No history yet."
+    return out if out else _("No history yet.")
 
 
 # ------------------------------------------------------------ generations
@@ -175,12 +177,12 @@ def parse_snapshots(output: str) -> list[Snapshot]:
 def snapshots() -> tuple[list[Snapshot] | None, str]:
     """This machine's /home snapshots, or (None, why not)."""
     if shutil.which("snapper") is None:
-        return None, "Snapper is not installed."
+        return None, _("Snapper is not installed.")
     done = _run("snapper", "-c", "home", "list")
     if done.returncode != 0:
         detail = done.stderr.strip() or done.stdout.strip()
         if "btrfs" in detail.lower() or "not a btrfs" in detail.lower() or not detail:
-            return None, "Snapshots need /home on btrfs (this machine's is not)."
+            return None, _("Snapshots need /home on btrfs (this machine's is not).")
         return None, detail
     return parse_snapshots(done.stdout), ""
 
@@ -196,7 +198,7 @@ def take_snapshot(description: str) -> tuple[bool, str]:
 def cleanup_now() -> tuple[bool, str]:
     """Removes old system versions now (`tulsi-cleanup`, ADR 0025)."""
     if shutil.which("tulsi-cleanup") is None:
-        return False, "tulsi-cleanup is not installed."
+        return False, _("tulsi-cleanup is not installed.")
     done = _run("tulsi-cleanup", timeout=3600)
     return done.returncode == 0, (done.stdout + done.stderr).strip()
 

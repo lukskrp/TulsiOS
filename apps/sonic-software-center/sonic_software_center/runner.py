@@ -13,6 +13,8 @@ from typing import Callable
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from tulsi_i18n import _
+
 from .mainthread import MainThread
 
 OnDone = Callable[[bool, str, str], None]
@@ -33,7 +35,7 @@ def status_of(line: str) -> str | None:
 def error_of(stderr: list[str], ok: bool) -> str:
     """The last thing tulsi-home said it couldn't do, or a general sentence."""
     errors = [line.strip().removeprefix("tulsi home: ") for line in stderr if line.startswith("tulsi home:")]
-    return errors[-1] if errors else ("" if ok else "It didn't work; see Details.")
+    return errors[-1] if errors else ("" if ok else _("It didn't work; see Details."))
 
 
 class Runner(QObject):
@@ -109,6 +111,6 @@ class Runner(QObject):
     @Slot()
     def cancel(self) -> None:
         if self._proc is not None and self._proc.poll() is None:
-            self._status = "Stopping…"
+            self._status = _("Stopping…")
             self.changed.emit()
             self._proc.send_signal(signal.SIGINT)

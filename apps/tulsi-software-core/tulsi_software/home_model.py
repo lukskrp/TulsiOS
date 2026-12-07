@@ -10,19 +10,21 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 
+from tulsi_i18n import _, ngettext
+
 # Shown wherever the home system offers software: it isn't TulsiOS's.
-NOT_CHECKED = "Not checked by TulsiOS"
-INTRO = (
+NOT_CHECKED = _("Not checked by TulsiOS")
+INTRO = _(
     "Software just for you, from Arch Linux and the AUR, installed in your home folder "
     "(~/.local/system). TulsiOS doesn't check it, and doesn't depend on it; every change "
     "can be rolled back."
 )
-AUR_WARNING = (
+AUR_WARNING = _(
     "AUR packages are written by anyone, and TulsiOS hasn't checked this one. Its "
     "PKGBUILD runs as you while it is built, so it can do anything you can. Look at "
     "where it downloads from (source=) and what it runs."
 )
-FIRST_TIME = (
+FIRST_TIME = _(
     "The first time, TulsiOS sets up your home system: it downloads Arch Linux "
     "(about 200 MB; about 600 MB on disk)."
 )
@@ -39,8 +41,8 @@ class HomePackage:
 
     @property
     def where(self) -> str:
-        return {"arch": "Arch Linux", "aur": "the AUR", "folder": "your PKGBUILD",
-                "deb": "a .deb file", "rpm": "an .rpm file"}.get(self.source, self.source)
+        return {"arch": "Arch Linux", "aur": "the AUR", "folder": _("your PKGBUILD"),
+                "deb": _("a .deb file"), "rpm": _("an .rpm file")}.get(self.source, self.source)
 
 
 def program() -> str | None:
@@ -123,8 +125,8 @@ def describe(row: dict) -> str:
     if row.get("from") == "arch":
         return f"Arch Linux ({row['repo']})" if row.get("repo") else "Arch Linux"
     votes = row.get("votes")
-    flag = ", flagged out of date" if row.get("outOfDate") else ""
-    return f"the AUR ({votes} votes{flag})" if votes is not None else "the AUR"
+    flag = _(", flagged out of date") if row.get("outOfDate") else ""
+    return _("the AUR ({votes} votes{flag})").format(votes=votes, flag=flag) if votes is not None else "the AUR"
 
 
 def needs_review(plan: dict) -> list[dict]:
@@ -150,29 +152,30 @@ def summary(plan: dict) -> str:
     """What installing will do, in a sentence or three."""
     parts = []
     if plan.get("repo"):
-        parts.append("From Arch Linux: " + ", ".join(plan["repo"]) + ".")
+        parts.append(_("From Arch Linux: {list}.").format(list=", ".join(plan["repo"])))
     aur = [b for b in plan.get("builds", []) if b.get("from") == "aur"]
     own = [b for b in plan.get("builds", []) if b.get("from") == "folder"]
     asked = [b["base"] for b in aur if b.get("explicit")]
     deps = [b["base"] for b in aur if not b.get("explicit")]
     if asked:
-        parts.append("Built from the AUR: " + ", ".join(asked)
-                     + (f" (and {', '.join(deps)}, which it needs)" if deps else "") + ".")
+        parts.append(_("Built from the AUR: {list}").format(list=", ".join(asked))
+                     + (_(" (and {deps}, which it needs)").format(deps=", ".join(deps)) if deps else "") + ".")
     elif deps:
-        parts.append("Built from the AUR, as dependencies: " + ", ".join(deps) + ".")
+        parts.append(_("Built from the AUR, as dependencies: {list}.").format(list=", ".join(deps)))
     if own:
-        parts.append("Built from your PKGBUILD: " + ", ".join(b["base"] for b in own) + ".")
+        parts.append(_("Built from your PKGBUILD: {list}.").format(list=", ".join(b["base"] for b in own)))
     for b in plan.get("builds", []):
         if b.get("from") in ("deb", "rpm"):
-            parts.append(f"Made into an Arch package from {os.path.basename(b.get('file', '')) or 'the file'}"
-                         f" ({b['base']}); what it needs comes from Arch Linux. Its own install "
-                         "scripts aren't run.")
+            parts.append(_("Made into an Arch package from {file} ({base}); what it needs comes from Arch Linux. "
+                           "Its own install scripts aren't run.").format(
+                file=os.path.basename(b.get("file", "")) or _("the file"), base=b["base"]))
     if plan.get("dependencies"):
-        parts.append(f"Plus {len(plan['dependencies'])} package"
-                     f"{'s' if len(plan['dependencies']) != 1 else ''} from Arch Linux they need.")
+        parts.append(ngettext("Plus {count} package from Arch Linux they need.",
+                              "Plus {count} packages from Arch Linux they need.",
+                              len(plan["dependencies"])).format(count=len(plan["dependencies"])))
     if plan.get("buildTools"):
-        parts.append(BUILD_TOOLS)
-    return " ".join(parts) or "Nothing to install: it's there already."
+        parts.append(_("Building it needs Arch's build tools first (about 700 MB, once)."))
+    return " ".join(parts) or _("Nothing to install: it's there already.")
 
 
 FILE_KINDS = (".deb", ".rpm")

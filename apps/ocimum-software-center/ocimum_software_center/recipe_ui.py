@@ -12,6 +12,7 @@ import threading
 
 from tulsi_software import recipe as _core
 from tulsi_software.recipe import *  # noqa: F401,F403 - this module's names, as before
+from tulsi_i18n import _
 
 
 def _keyring_has_key() -> bool:
@@ -47,8 +48,9 @@ class QuestionsForm:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.widget = box
         intro = Gtk.Label(xalign=0, wrap=True, max_width_chars=70)
-        intro.set_text(f"{plan.get('title', 'Recipe')}. TulsiOS builds a package from it on "
-                       "this computer and tries it; nothing is installed until you say so.")
+        intro.set_text(_("{title}. TulsiOS builds a package from it on "
+                       "this computer and tries it; nothing is installed until you say so.").format(
+            title=plan.get("title", _("Recipe"))))
         box.pack_start(intro, False, False, 0)
 
         grid = Gtk.Grid(column_spacing=10, row_spacing=8)
@@ -60,21 +62,21 @@ class QuestionsForm:
             grid.attach(widget, 1, row, 1, 1)
 
         self.name = Gtk.Entry(text=plan.get("name", ""), activates_default=True)
-        add(0, "Name", self.name)
+        add(0, _("Name"), self.name)
         self.version = Gtk.Entry(text=plan.get("version", "0"), activates_default=True)
-        add(1, "Version", self.version)
+        add(1, _("Version"), self.version)
         self.programs = plan.get("programs") or []
         self.program = Gtk.ComboBoxText()
         for p in self.programs:
             self.program.append(p, p)
         if self.programs:
             self.program.set_active_id(plan.get("program") or self.programs[0])
-            add(2, "Main program", self.program)
+            add(2, _("Main program"), self.program)
 
         licence = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.free = Gtk.RadioButton.new_with_mnemonic(None, "_Free software (open source)")
+        self.free = Gtk.RadioButton.new_with_mnemonic(None, _("_Free software (open source)"))
         self.unfree = Gtk.RadioButton.new_with_mnemonic_from_widget(
-            self.free, "_Proprietary: I accept its licence")
+            self.free, _("_Proprietary: I accept its licence"))
         self.unknown = Gtk.RadioButton.new_from_widget(self.free)  # nothing chosen yet
         licence.pack_start(self.free, False, False, 0)
         licence.pack_start(self.unfree, False, False, 0)
@@ -82,22 +84,22 @@ class QuestionsForm:
             plan.get("license", ""), self.unknown).set_active(True)
         if plan.get("licenseText"):
             note = Gtk.Label(xalign=0, wrap=True)
-            note.set_text(f"It says: {plan['licenseText']}")
+            note.set_text(_("It says: {text}").format(text=plan["licenseText"]))
             note.get_style_context().add_class("dim-label")
             licence.pack_start(note, False, False, 0)
-        add(3, "Licence", licence)
+        add(3, _("Licence"), licence)
 
-        self.menu = Gtk.CheckButton.new_with_mnemonic("Add it to the applications _menu")
+        self.menu = Gtk.CheckButton.new_with_mnemonic(_("Add it to the applications _menu"))
         self.menu.set_active(bool(plan.get("menu")))
         grid.attach(self.menu, 1, 4, 1, 1)
         size = size_text(file)
         self.keep = Gtk.CheckButton.new_with_mnemonic(
-            "_Keep the downloaded file" + (f" ({size})" if size else "")
-            + ", so this package can always be rebuilt")
+            _("_Keep the downloaded file{size}, so this package can always be rebuilt").format(
+                size=f" ({size})" if size else ""))
         self.keep.set_tooltip_text(
-            "TulsiOS cannot download this file again by itself. Kept, it stays on this "
+            _("TulsiOS cannot download this file again by itself. Kept, it stays on this "
             "computer as part of the system; otherwise a cleanup may remove it, and a later "
-            "upgrade would then need the file again.")
+            "upgrade would then need the file again."))
         self.keep.set_active(keep_sources_default())
         grid.attach(self.keep, 1, 5, 1, 1)
 
@@ -135,7 +137,7 @@ class BuildView:
 
         self.on_done = on_done
         self.spinner = Gtk.Spinner()
-        self.status = Gtk.Label(xalign=0, label="Building the package…", wrap=True)
+        self.status = Gtk.Label(xalign=0, label=_("Building the package…"), wrap=True)
         top = Gtk.Box(spacing=8)
         top.pack_start(self.spinner, False, False, 0)
         top.pack_start(self.status, True, True, 0)
@@ -181,7 +183,7 @@ class BuildView:
 
     def _finish(self) -> bool:
         # stdout is read by its own thread; wait for it briefly.
-        for _ in range(50):
+        for _unused in range(50):
             if self._stdout:
                 break
             threading.Event().wait(0.05)

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from tulsi_i18n import _
+
 
 @dataclass(frozen=True)
 class KnownApp:
@@ -17,13 +19,13 @@ class KnownApp:
 
 
 KNOWN_APPS: tuple[KnownApp, ...] = (
-    KnownApp("kdeconnect", "KDE Connect / GSConnect", "Your phone: files, notifications and the clipboard."),
-    KnownApp("syncthing", "Syncthing", "Keeps folders in sync between your devices."),
-    KnownApp("ssh", "Remote login (SSH)", "Log in to this computer from another one."),
-    KnownApp("steam-streaming", "Steam Remote Play", "Play games from this computer on another screen."),
-    KnownApp("samba", "Windows file sharing (Samba)", "Share folders with Windows computers."),
-    KnownApp("http", "Web server (HTTP)", "A website or web app running on this computer."),
-    KnownApp("https", "Web server (HTTPS)", "A secure website or web app running on this computer."),
+    KnownApp("kdeconnect", "KDE Connect / GSConnect", _("Your phone: files, notifications and the clipboard.")),
+    KnownApp("syncthing", "Syncthing", _("Keeps folders in sync between your devices.")),
+    KnownApp("ssh", "Remote login (SSH)", _("Log in to this computer from another one.")),
+    KnownApp("steam-streaming", "Steam Remote Play", _("Play games from this computer on another screen.")),
+    KnownApp("samba", "Windows file sharing (Samba)", _("Share folders with Windows computers.")),
+    KnownApp("http", "Web server (HTTP)", _("A website or web app running on this computer.")),
+    KnownApp("https", "Web server (HTTPS)", _("A secure website or web app running on this computer.")),
 )
 
 

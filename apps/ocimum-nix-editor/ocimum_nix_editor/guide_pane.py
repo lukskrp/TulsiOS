@@ -11,6 +11,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GtkSource", "4")
 from gi.repository import Gdk, Gtk, Pango  # noqa: E402
 
+from tulsi_i18n import _  # noqa: E402
 from .guide import Entry, Guide, spans
 
 
@@ -26,20 +27,20 @@ class GuidePane(Gtk.Box):
 
         top = Gtk.Box(spacing=4)
         self.back = Gtk.Button.new_from_icon_name("go-previous-symbolic", Gtk.IconSize.BUTTON)
-        self.back.set_tooltip_text("Back")
+        self.back.set_tooltip_text(_("Back"))
         self.back.connect("clicked", lambda _b: self.go_back())
         top.pack_start(self.back, False, False, 0)
-        self.search = Gtk.SearchEntry(placeholder_text="Search the Nix guide")
+        self.search = Gtk.SearchEntry(placeholder_text=_("Search the Nix guide"))
         self.search.connect("search-changed", lambda _e: self._on_search())
         self.search.connect("activate", lambda _e: self._open_first())
         top.pack_start(self.search, True, True, 0)
         contents = Gtk.Button.new_from_icon_name("view-list-symbolic", Gtk.IconSize.BUTTON)
-        contents.set_tooltip_text("All topics")
+        contents.set_tooltip_text(_("All topics"))
         contents.connect("clicked", lambda _b: self.show_contents())
         top.pack_start(contents, False, False, 0)
         self.follow = Gtk.ToggleButton()
         self.follow.add(Gtk.Image.new_from_icon_name("find-location-symbolic", Gtk.IconSize.BUTTON))
-        self.follow.set_tooltip_text("Follow the cursor: explain the word under it")
+        self.follow.set_tooltip_text(_("Follow the cursor: explain the word under it"))
         self.follow.set_active(True)
         top.pack_start(self.follow, False, False, 0)
         self.pack_start(top, False, False, 0)
@@ -59,8 +60,8 @@ class GuidePane(Gtk.Box):
         scroll.add(self.view)
         entry_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         entry_box.pack_start(scroll, True, True, 0)
-        self.insert = Gtk.Button.new_with_mnemonic("Insert _Example")
-        self.insert.set_tooltip_text("Put this entry's example into the file, at the cursor")
+        self.insert = Gtk.Button.new_with_mnemonic(_("Insert _Example"))
+        self.insert.set_tooltip_text(_("Put this entry's example into the file, at the cursor"))
         self.insert.connect("clicked", lambda _b: self.current and self.on_insert(self.current.example))
         entry_box.pack_start(self.insert, False, False, 0)
         self.stack.add_named(entry_box, "entry")
@@ -123,8 +124,8 @@ class GuidePane(Gtk.Box):
         runs = [(word + "\n", ("title",), "")]
         for line in text.replace("## ", "").splitlines():
             runs.append((line + "\n", (), ""))
-        runs.append(("\nFrom the language server (nixd). ", ("dim",), ""))
-        runs.append(("How a package uses others", ("link",), "package-file"))
+        runs.append((_("\nFrom the language server (nixd). "), ("dim",), ""))
+        runs.append((_("How a package uses others"), ("link",), "package-file"))
         runs.append(("\n", (), ""))
         self._render(runs)
         self.insert.set_visible(False)
@@ -159,13 +160,13 @@ class GuidePane(Gtk.Box):
         for child in self.list.get_children():
             self.list.remove(child)
         topic = None
-        names = {"language": "The language", "builtins": "Built-in functions", "lib": "lib",
-                 "packaging": "Packaging", "tulsios": "TulsiOS"}
+        names = {"language": _("The language"), "builtins": _("Built-in functions"), "lib": "lib",
+                 "packaging": _("Packaging"), "tulsios": "TulsiOS"}
         for e in entries:
             if group and e.topic != topic:
                 topic = e.topic
                 head = Gtk.Label(xalign=0)
-                head.set_markup(f"<b>{names.get(topic, topic)}</b>")
+                head.set_markup("<b>{name}</b>".format(name=names.get(topic, topic)))
                 head.set_margin_top(8)
                 row = Gtk.ListBoxRow(selectable=False, activatable=False)
                 row.add(head)
@@ -180,7 +181,7 @@ class GuidePane(Gtk.Box):
             self.list.add(row)
         if not entries:
             row = Gtk.ListBoxRow(selectable=False, activatable=False)
-            row.add(Gtk.Label(label="Nothing in the guide matches.", xalign=0))
+            row.add(Gtk.Label(label=_("Nothing in the guide matches."), xalign=0))
             row.entry_id = ""
             self.list.add(row)
         self.list.show_all()

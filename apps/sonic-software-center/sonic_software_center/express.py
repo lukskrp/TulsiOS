@@ -7,28 +7,31 @@ from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from tulsi_i18n import _
 from tulsi_software import express_model as em
 
 from .mainthread import MainThread
 from .models import RowModel
 from .prompts import Prompts
 
-INTRO = (
+INTRO = _(
     "Express installs the newest release right away, for you alone, into the Express "
     "folder in your home, without waiting for TulsiOS to package it. Agents from Express "
     "still start under Starah. Express has its own Undo."
 )
-PAGE_INTRO = INTRO + " Programs from Express come first: they're used instead of the ones TulsiOS installed."
+# The second paragraph of the page's intro, shown after INTRO.
+PAGE_INTRO = _("Programs from Express come first: they're used instead of the ones TulsiOS installed.")
 
 
 def tool_rows(tools: list[em.Tool]) -> list[dict]:
     rows = []
     for t in tools:
-        follow = "follows the newest release" if t.follows_newest else "kept at this version"
-        programs = ", ".join(t.programs) or "no programs"
-        under = " · starts under Starah" if t.agent else ""
+        follow = _("follows the newest release") if t.follows_newest else _("kept at this version")
+        programs = ", ".join(t.programs) or _("no programs")
+        under = _(" · starts under Starah") if t.agent else ""
         rows.append({"tool": t.tool, "name": t.name, "version": t.version,
-                     "detail": f"{t.tool} · {follow} · {programs}{under}"})
+                     "detail": _("{tool} · {follow} · {programs}{under}").format(
+                         tool=t.tool, follow=follow, programs=programs, under=under)})
     return rows
 
 
@@ -37,7 +40,8 @@ def agent_rows(agents: list[em.ExpressAgent], tools: list[em.Tool]) -> list[dict
     for a in agents:
         tool = em.tool_for(a.spec, tools)
         rows.append({"title": a.title, "spec": a.spec, "attr": a.attr,
-                     "standing": f"{tool.version} in Express" if tool else "not in Express",
+                     "standing": _("{version} in Express").format(version=tool.version) if tool
+                     else _("not in Express"),
                      "tool": tool.tool if tool else "", "inExpress": tool is not None})
     return rows
 
@@ -69,7 +73,7 @@ class Express(QObject):
 
     @Property(str, constant=True)
     def pageIntro(self) -> str:  # noqa: N802
-        return PAGE_INTRO
+        return INTRO + " " + PAGE_INTRO
 
     status = Property(str, lambda self: self._status, notify=changed)
     busy = Property(bool, lambda self: self._busy, notify=changed)
@@ -115,7 +119,7 @@ class Express(QObject):
             ok, out = result
             self._busy = False
             last = out.strip().splitlines()[-1] if out.strip() else ""
-            self._status = last if ok else f"Express: {last or 'it did not work'}"
+            self._status = last if ok else _("Express: {error}").format(error=last or _("it did not work"))
             self.changed.emit()
             if not ok:
                 self.message.emit(self._status, True)
@@ -133,36 +137,37 @@ class Express(QObject):
         title = agent.title if agent else spec
         if agent and agent.licence:
             lic = agent.licence
-            self.prompts.ask(f"{agent.title} is unfree software",
-                             f"Its makers' terms apply: {lic.get('name', 'its licence')} ({lic.get('url', '')}). "
-                             "Express installs it for you alone, in your Express folder.",
-                             "Accept and Add",
+            self.prompts.ask(_("{title} is unfree software").format(title=agent.title),
+                             _("Its makers' terms apply: {licence} ({url}). "
+                               "Express installs it for you alone, in your Express folder.").format(
+                                 licence=lic.get("name", _("its licence")), url=lic.get("url", "")),
+                             _("Accept and Add"),
                              lambda yes: yes and self._run(em.command("add", spec, True),
-                                                           f"Adding {title} to Express…"))
+                                                           _("Adding {title} to Express…").format(title=title)))
             return
-        self._run(em.command("add", spec), f"Adding {title} to Express…")
+        self._run(em.command("add", spec), _("Adding {title} to Express…").format(title=title))
 
     @Slot(str)
     def update(self, tool: str) -> None:
-        self._run(em.command("upgrade", tool), f"Looking for a newer {tool}…")
+        self._run(em.command("upgrade", tool), _("Looking for a newer {tool}…").format(tool=tool))
 
     @Slot()
     def updateAll(self) -> None:  # noqa: N802
-        self._run(em.command("upgrade"), "Looking for newer releases…")
+        self._run(em.command("upgrade"), _("Looking for newer releases…"))
 
     @Slot(str)
     def remove(self, tool: str) -> None:
-        self._run(em.command("remove", tool), f"Removing {tool} from Express…")
+        self._run(em.command("remove", tool), _("Removing {tool} from Express…").format(tool=tool))
 
     @Slot()
     def undo(self) -> None:
-        self._run(em.command("undo"), "Undoing…")
+        self._run(em.command("undo"), _("Undoing…"))
 
     @Slot()
     def showHistory(self) -> None:  # noqa: N802
         def show(result: tuple[bool, str]) -> None:
             ok, out = result
-            self.prompts.tell("Express's history", out if ok and out else "No changes yet.")
+            self.prompts.tell(_("Express's history"), out if ok and out else _("No changes yet."))
 
         self.main.background(lambda: em.run([em.program() or "tulsi-express", "history"]), show)
 

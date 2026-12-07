@@ -37,8 +37,8 @@ from .model import (
 )
 from .progress import ProgressPanel
 from .rows import ExtensionRow, HistoryRow, PackageRow, placeholder
+from tulsi_i18n import _, ngettext
 
-WINDOW_TITLE = "Software Center"
 HISTORY_LIMIT = 50
 
 
@@ -66,7 +66,7 @@ def _separator_header(row: Gtk.ListBoxRow, before: Gtk.ListBoxRow | None) -> Non
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application, client: Client):
-        super().__init__(application=app, title=WINDOW_TITLE, default_width=1080, default_height=720)
+        super().__init__(application=app, title=_("Software Center"), default_width=1080, default_height=720)
         self.client = client
         self.jobs = JobTracker()
         self.installed: set[str] = set()
@@ -95,28 +95,28 @@ class Window(Gtk.ApplicationWindow):
         from . import home_model, home_ui
         self.home = home_ui.HomeSystem(self) if home_model.program() else None
         pages: list[tuple[str, str, str, Gtk.Widget] | None] = [
-            ("featured", "Featured", "starred-symbolic", self._build_featured_page()),
+            ("featured", _("Featured"), "starred-symbolic", self._build_featured_page()),
         ]
         for category in all_categories:
             pages.append((category.page, category.title, category.icon,
                           self._build_category_page(category)))
         pages += [
-            ("all", "All Software", "view-list-symbolic", self._build_all_page()),
+            ("all", _("All Software"), "view-list-symbolic", self._build_all_page()),
             None,
-            ("search", "Search", "system-search-symbolic", self._build_search_page()),
-            ("ai", "AI Agents", "org.tulsi.AIAgents", self._build_ai_page()),
+            ("search", _("Search"), "system-search-symbolic", self._build_search_page()),
+            ("ai", _("AI Agents"), "org.tulsi.AIAgents", self._build_ai_page()),
         ]
         if has_express:
-            pages.append(("express", "Express", "media-seek-forward-symbolic", self.express.page()))
+            pages.append(("express", _("Express"), "media-seek-forward-symbolic", self.express.page()))
         if self.home:
-            pages.append(("home-system", "My Home System", "user-home-symbolic", self.home.page()))
+            pages.append(("home-system", _("My Home System"), "user-home-symbolic", self.home.page()))
         pages += [
-            ("installed", "Installed", "emblem-ok-symbolic", self._build_installed_page()),
-            ("extensions", "Extensions", "application-x-addon-symbolic",
+            ("installed", _("Installed"), "emblem-ok-symbolic", self._build_installed_page()),
+            ("extensions", _("Extensions"), "application-x-addon-symbolic",
              self._build_extensions_page()),
-            ("updates", "Updates", "software-update-available-symbolic",
+            ("updates", _("Updates"), "software-update-available-symbolic",
              self._build_updates_page()),
-            ("history", "History", "document-open-recent-symbolic", self._build_history_page()),
+            ("history", _("History"), "document-open-recent-symbolic", self._build_history_page()),
         ]
         for page in pages:
             if page is not None:
@@ -124,7 +124,7 @@ class Window(Gtk.ApplicationWindow):
                 self.stack.add_titled(widget, name, title)
         self.stack.connect("notify::visible-child-name", self._on_page_changed)
 
-        header = Gtk.HeaderBar(show_close_button=True, title=WINDOW_TITLE)
+        header = Gtk.HeaderBar(show_close_button=True, title=_("Software Center"))
         header.pack_end(self._build_settings_menu())
         self.set_titlebar(header)
 
@@ -132,7 +132,7 @@ class Window(Gtk.ApplicationWindow):
         self.infobar.connect("response", self._on_infobar_response)
         self.info_label = Gtk.Label(xalign=0, wrap=True)
         self.infobar.get_content_area().add(self.info_label)
-        self.undo_button = self.infobar.add_button("Undo", 1)
+        self.undo_button = self.infobar.add_button(_("Undo"), 1)
 
         self.progress = ProgressPanel()
 
@@ -162,7 +162,7 @@ class Window(Gtk.ApplicationWindow):
         their home, no administrator, nothing system-wide."""
         from .adopt import AUTOMATIC_EXPLANATION, AUTOMATIC_LABEL, automatic_enabled, run_anyway_program
 
-        button = Gtk.MenuButton(tooltip_text="Settings")
+        button = Gtk.MenuButton(tooltip_text=_("Settings"))
         button.add(Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
         row = Gtk.Box(spacing=12)
@@ -177,7 +177,7 @@ class Window(Gtk.ApplicationWindow):
         explanation = Gtk.Label(label=AUTOMATIC_EXPLANATION, xalign=0, wrap=True, max_width_chars=50)
         explanation.get_style_context().add_class("dim-label")
         box.pack_start(explanation, False, False, 0)
-        more = Gtk.Button(label="Learn more", halign=Gtk.Align.START, relief=Gtk.ReliefStyle.NONE)
+        more = Gtk.Button(label=_("Learn more"), halign=Gtk.Align.START, relief=Gtk.ReliefStyle.NONE)
         more.connect("clicked", lambda _b: self._open_wiki("other-linux-programs"))
         box.pack_start(more, False, False, 0)
         box.show_all()
@@ -256,7 +256,7 @@ class Window(Gtk.ApplicationWindow):
         top.pack_start(icon, False, False, 0)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
         heading = Gtk.Label(xalign=0)
-        heading.set_markup(f"<big><b>{GLib.markup_escape_text(category.title)}</b></big>")
+        heading.set_markup(_("<big><b>{title}</b></big>").format(title=GLib.markup_escape_text(category.title)))
         text.pack_start(heading, False, False, 0)
         if category.intro:
             note = Gtk.Label(label=category.intro, xalign=0, wrap=True)
@@ -268,7 +268,7 @@ class Window(Gtk.ApplicationWindow):
         for app in category.apps:
             # The build for this computer's graphics (ollama-cuda, strata-rocm, …; ADR 0053).
             attr = app.attr_for(self._gpu_kind()) if app.variants else app.attr
-            description = app.blurb + (f" Needs: {app.needs}." if app.needs else "")
+            description = app.blurb + (_(" Needs: {needs}.").format(needs=app.needs) if app.needs else "")
             package = Package(attr=attr, pname=app.name, description=description,
                               unfree=category.unfree)
             package.installed = attr in self.installed
@@ -276,7 +276,7 @@ class Window(Gtk.ApplicationWindow):
         frame = Gtk.Frame()
         frame.add(listbox)
         page.pack_start(frame, False, False, 0)
-        more = Gtk.Button(label="See All Software A–Z", halign=Gtk.Align.START,
+        more = Gtk.Button(label=_("See All Software A–Z"), halign=Gtk.Align.START,
                           relief=Gtk.ReliefStyle.NONE)
         more.connect("clicked", lambda _b: self.stack.set_visible_child_name("all"))
         page.pack_start(more, False, False, 0)
@@ -305,7 +305,7 @@ class Window(Gtk.ApplicationWindow):
                               min_children_per_line=13, max_children_per_line=26)
         for letter in LETTERS:
             button = Gtk.Button(label=letter, relief=Gtk.ReliefStyle.NONE,
-                                tooltip_text=f"Jump to {letter}")
+                                tooltip_text=_("Jump to {letter}").format(letter=letter))
             button.connect("clicked", lambda _b, l=letter: self._browse_load(start=l.lower()))
             letters.add(button)
         page.pack_start(letters, False, False, 0)
@@ -314,7 +314,7 @@ class Window(Gtk.ApplicationWindow):
         self.browse_status = Gtk.Label(xalign=0)
         self.browse_status.get_style_context().add_class("dim-label")
         options.pack_start(self.browse_status, True, True, 0)
-        options.pack_start(Gtk.Label(label="Show libraries and language packages"), False, False, 0)
+        options.pack_start(Gtk.Label(label=_("Show libraries and language packages")), False, False, 0)
         self.browse_nested = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.browse_nested.connect("notify::active", lambda *_: self._browse_load(offset=0))
         options.pack_start(self.browse_nested, False, False, 0)
@@ -324,7 +324,7 @@ class Window(Gtk.ApplicationWindow):
         spinner = Gtk.Spinner(active=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         spinner.set_size_request(32, 32)
         self.browse_stack.add_named(spinner, "loading")
-        self.browse_empty = placeholder("dialog-information", "Nothing here")
+        self.browse_empty = placeholder("dialog-information", _("Nothing here"))
         self.browse_stack.add_named(self.browse_empty, "empty")
         self.browse_list = _listbox()
         self.browse_scroller = _scrolled(self.browse_list)
@@ -332,10 +332,10 @@ class Window(Gtk.ApplicationWindow):
         page.pack_start(self.browse_stack, True, True, 0)
 
         pager = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
-        self.browse_previous = Gtk.Button.new_with_mnemonic("_Previous")
+        self.browse_previous = Gtk.Button.new_with_mnemonic(_("_Previous"))
         self.browse_previous.connect("clicked", lambda _b: self._browse_turn(-1))
         self.browse_page = Gtk.Label()
-        self.browse_next = Gtk.Button.new_with_mnemonic("_Next")
+        self.browse_next = Gtk.Button.new_with_mnemonic(_("_Next"))
         self.browse_next.connect("clicked", lambda _b: self._browse_turn(1))
         pager.pack_start(self.browse_previous, False, False, 0)
         pager.pack_start(self.browse_page, False, False, 0)
@@ -375,14 +375,15 @@ class Window(Gtk.ApplicationWindow):
                 self.browse_list.add(self._package_row(package))
             self.browse_list.show_all()
             self.browse_page.set_text(page_label(first, total))
-            self.browse_status.set_text(f"{total:,} packages")
+            self.browse_status.set_text(ngettext("{count} package", "{count} packages", total).format(
+                count=f"{total:,}"))
             self.browse_previous.set_sensitive(first > 0)
             self.browse_next.set_sensitive(next_offset(first, total) is not None)
             if packages:
                 self.browse_stack.set_visible_child_name("list")
                 self.browse_scroller.get_vadjustment().set_value(0)
             else:
-                self.browse_empty.body.set_text("There are no more packages.")
+                self.browse_empty.body.set_text(_("There are no more packages."))
                 self.browse_stack.set_visible_child_name("empty")
 
         def failed(error: TulsiError) -> None:
@@ -396,13 +397,13 @@ class Window(Gtk.ApplicationWindow):
 
     def _build_search_page(self) -> Gtk.Widget:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
-        self.search_entry = Gtk.SearchEntry(placeholder_text="Search for software to install")
+        self.search_entry = Gtk.SearchEntry(placeholder_text=_("Search for software to install"))
         self.search_entry.connect("search-changed", self._on_search_changed)
         clamp = Gtk.Box(halign=Gtk.Align.CENTER, spacing=8)
         self.search_entry.set_size_request(520, -1)
         clamp.pack_start(self.search_entry, False, False, 0)
         # Downloads and links: the step-by-step "Install the TulsiOS Way" window (ADR 0018).
-        from_file = Gtk.Button.new_with_mnemonic("Install from a _File or Link…")
+        from_file = Gtk.Button.new_with_mnemonic(_("Install from a _File or Link…"))
         from_file.connect("clicked", lambda _b: self.install_from_file_or_link())
         clamp.pack_start(from_file, False, False, 0)
         page.pack_start(clamp, False, False, 0)
@@ -410,14 +411,14 @@ class Window(Gtk.ApplicationWindow):
         self.search_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.search_hint = placeholder(
             "system-software-install",
-            "Find software",
-            "Type a name or what it does, e.g. “video player” or “gimp”.",
+            _("Find software"),
+            _("Type a name or what it does, e.g. “video player” or “gimp”."),
         )
         self.search_stack.add_named(self.search_hint, "hint")
         spinner = Gtk.Spinner(active=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         spinner.set_size_request(32, 32)
         self.search_stack.add_named(spinner, "loading")
-        self.search_empty = placeholder("edit-find", "No results")
+        self.search_empty = placeholder("edit-find", _("No results"))
         self.search_stack.add_named(self.search_empty, "empty")
         self.search_list = _listbox()
         self.search_stack.add_named(_scrolled(self.search_list), "results")
@@ -431,7 +432,7 @@ class Window(Gtk.ApplicationWindow):
         sections = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=12)
         for section in featured.load():
             heading = Gtk.Label(xalign=0, margin_top=6)
-            heading.set_markup(f"<b>{GLib.markup_escape_text(section.title)}</b>")
+            heading.set_markup(_("<b>{title}</b>").format(title=GLib.markup_escape_text(section.title)))
             sections.pack_start(heading, False, False, 0)
             if section.intro:
                 note = Gtk.Label(label=section.intro, xalign=0, wrap=True)
@@ -456,11 +457,11 @@ class Window(Gtk.ApplicationWindow):
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         heading = Gtk.Label(xalign=0, margin_top=6)
-        heading.set_markup("<b>Web apps</b>")
+        heading.set_markup(_("<b>Web apps</b>"))
         box.pack_start(heading, False, False, 0)
         note = Gtk.Label(
-            label="Websites as apps in the menu, each in its own window with its own "
-            "logins. Web App Manager (in the menu) adds any other site.",
+            label=_("Websites as apps in the menu, each in its own window with its own "
+            "logins. Web App Manager (in the menu) adds any other site."),
             xalign=0, wrap=True)
         note.get_style_context().add_class("dim-label")
         box.pack_start(note, False, False, 0)
@@ -481,7 +482,7 @@ class Window(Gtk.ApplicationWindow):
         hbox.pack_start(icon, False, False, 0)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         title = Gtk.Label(xalign=0)
-        title.set_markup(f"<b>{GLib.markup_escape_text(suggestion.name)}</b>")
+        title.set_markup(_("<b>{name}</b>").format(name=GLib.markup_escape_text(suggestion.name)))
         text.pack_start(title, False, False, 0)
         blurb = Gtk.Label(label=suggestion.blurb, xalign=0, wrap=True)
         blurb.get_style_context().add_class("dim-label")
@@ -491,13 +492,13 @@ class Window(Gtk.ApplicationWindow):
 
         def refresh() -> None:
             added = webapps.find(suggestion.url) is not None
-            button.set_label("Remove" if added else "Add to Menu")
+            button.set_label(_("Remove") if added else _("Add to Menu"))
             button.set_sensitive(True)
 
         def done(error: str | None) -> bool:
             refresh()
             if error:
-                dialogs.show_error(self, f"Could not change the {suggestion.name} web app", error)
+                dialogs.show_error(self, _("Could not change the {name} web app").format(name=suggestion.name), error)
             return GLib.SOURCE_REMOVE
 
         def clicked(_button) -> None:
@@ -534,8 +535,8 @@ class Window(Gtk.ApplicationWindow):
         top.pack_start(icon, False, False, 0)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
         intro = Gtk.Label(
-            label="Cloud agents run on their company's servers: you need an account, not a "
-            "fast computer. Local models run here, privately, if your hardware allows.",
+            label=_("Cloud agents run on their company's servers: you need an account, not a "
+            "fast computer. Local models run here, privately, if your hardware allows."),
             xalign=0,
             wrap=True,
         )
@@ -544,7 +545,7 @@ class Window(Gtk.ApplicationWindow):
         self.ai_verdict.get_style_context().add_class("dim-label")
         text.pack_start(self.ai_verdict, False, False, 0)
         top.pack_start(text, True, True, 0)
-        check = Gtk.Button.new_with_mnemonic("_Check What My Computer Can Run…")
+        check = Gtk.Button.new_with_mnemonic(_("_Check What My Computer Can Run…"))
         check.set_valign(Gtk.Align.CENTER)
         check.connect("clicked", lambda _b: self.run_ai_check())
         top.pack_end(check, False, False, 0)
@@ -555,7 +556,7 @@ class Window(Gtk.ApplicationWindow):
         runner = ai_check.last_runner()
         for section in ai_agents.load():
             heading = Gtk.Label(xalign=0, margin_top=6)
-            heading.set_markup(f"<b>{GLib.markup_escape_text(section.title)}</b>")
+            heading.set_markup(_("<b>{title}</b>").format(title=GLib.markup_escape_text(section.title)))
             sections.pack_start(heading, False, False, 0)
             note = Gtk.Label(label=section.intro, xalign=0, wrap=True)
             note.get_style_context().add_class("dim-label")
@@ -567,7 +568,8 @@ class Window(Gtk.ApplicationWindow):
                 package = Package(
                     attr=attr,
                     pname=agent.name,
-                    description=f"{agent.vendor} · {agent.blurb} Needs: {agent.needs}.",
+                    description=_("{vendor} · {blurb} Needs: {needs}.").format(
+                        vendor=agent.vendor, blurb=agent.blurb, needs=agent.needs),
                 )
                 package.installed = attr in self.installed
                 listbox.add(self._package_row(package))
@@ -581,7 +583,7 @@ class Window(Gtk.ApplicationWindow):
                     sections.pack_start(newest, False, False, 0)
             if section.kind == "local-runner" and "cat-local-ai" in self._category_pages:
                 # Every other engine (Strata, Basalt, vLLM, …) is in the Local AI category.
-                more = Gtk.Button.new_with_mnemonic("_More Engines in Local AI…")
+                more = Gtk.Button.new_with_mnemonic(_("_More Engines in Local AI…"))
                 more.set_halign(Gtk.Align.START)
                 more.set_relief(Gtk.ReliefStyle.NONE)
                 more.connect("clicked", lambda _b: self.stack.set_visible_child_name("cat-local-ai"))
@@ -600,8 +602,8 @@ class Window(Gtk.ApplicationWindow):
 
         verdict = ai_check.last_verdict()
         self.ai_verdict.set_text(
-            f"Last hardware check: {verdict}" if verdict
-            else "Not sure what your computer can run? Check it first.")
+            _("Last hardware check: {verdict}").format(verdict=verdict) if verdict
+            else _("Not sure what your computer can run? Check it first."))
 
     def run_ai_check(self) -> None:
         """tulsi-ai-check in the desktop's terminal, kept open to read."""
@@ -610,7 +612,7 @@ class Window(Gtk.ApplicationWindow):
 
         terminal = shutil.which("tulsi-terminal")
         if not terminal:
-            self.show_message("tulsi-terminal is not installed.", error=True)
+            self.show_message(_("tulsi-terminal is not installed."), error=True)
             return
         subprocess.Popen([terminal, "--hold", "--", "tulsi-ai-check"], start_new_session=True,
                          stdin=subprocess.DEVNULL)
@@ -620,8 +622,8 @@ class Window(Gtk.ApplicationWindow):
         self.installed_stack.add_named(
             placeholder(
                 "package-x-generic",
-                "Nothing installed yet",
-                "Software you install here is listed on this page.",
+                _("Nothing installed yet"),
+                _("Software you install here is listed on this page."),
             ),
             "empty",
         )
@@ -632,9 +634,9 @@ class Window(Gtk.ApplicationWindow):
     def _build_extensions_page(self) -> Gtk.Widget:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
         intro = Gtk.Label(
-            label="Extensions you install from the Firefox Add-ons site or the Chrome Web Store "
+            label=_("Extensions you install from the Firefox Add-ons site or the Chrome Web Store "
             "are made declarative automatically and listed here. Removing one uninstalls it "
-            "from the browser.",
+            "from the browser."),
             xalign=0,
             wrap=True,
         )
@@ -643,10 +645,10 @@ class Window(Gtk.ApplicationWindow):
         # Or add one by its store page's link.
         link_row = Gtk.Box(spacing=6)
         self.extension_link = Gtk.Entry(
-            placeholder_text="Link to an extension on addons.mozilla.org or the Chrome Web Store"
+            placeholder_text=_("Link to an extension on addons.mozilla.org or the Chrome Web Store")
         )
         self.extension_link.set_hexpand(True)
-        add_button = Gtk.Button.new_with_mnemonic("_Add by Link")
+        add_button = Gtk.Button.new_with_mnemonic(_("_Add by Link"))
 
         def add_link(_widget) -> None:
             url = self.extension_link.get_text().strip()
@@ -663,8 +665,8 @@ class Window(Gtk.ApplicationWindow):
         self.extensions_stack.add_named(
             placeholder(
                 "application-x-addon",
-                "No declarative extensions yet",
-                "Install an extension in your browser as usual; it appears here moments later.",
+                _("No declarative extensions yet"),
+                _("Install an extension in your browser as usual; it appears here moments later."),
             ),
             "empty",
         )
@@ -689,20 +691,20 @@ class Window(Gtk.ApplicationWindow):
 
     def _on_extension_remove(self, _row, browser: str, ext_id: str) -> None:
         self.request_change(
-            ops_remove_extension(browser, ext_id), f"Removing {ext_id}", "Remove"
+            ops_remove_extension(browser, ext_id), f"Removing {ext_id}", _("Remove")
         )
 
     def _build_history_page(self) -> Gtk.Widget:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=12)
         top = Gtk.Box(spacing=8)
         intro = Gtk.Label(
-            label="Every change is recorded, by you or by an agent. Undo any of them; "
-            "later changes stay.",
+            label=_("Every change is recorded, by you or by an agent. Undo any of them; "
+            "later changes stay."),
             xalign=0,
         )
         intro.get_style_context().add_class("dim-label")
         top.pack_start(intro, True, True, 0)
-        self.history_undo = Gtk.Button(label="Undo Latest Change")
+        self.history_undo = Gtk.Button(label=_("Undo Latest Change"))
         self.history_undo.connect("clicked", lambda _b: self.request_undo())
         top.pack_end(self.history_undo, False, False, 0)
         page.pack_start(top, False, False, 0)
@@ -733,9 +735,9 @@ class Window(Gtk.ApplicationWindow):
         self.updates_spinner = Gtk.Spinner()
         page.pack_start(self.updates_spinner, False, False, 0)
         buttons = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
-        self.updates_check = Gtk.Button(label="Check Again")
+        self.updates_check = Gtk.Button(label=_("Check Again"))
         self.updates_check.connect("clicked", lambda _b: self.refresh_updates())
-        self.updates_upgrade = Gtk.Button(label="Upgrade")
+        self.updates_upgrade = Gtk.Button(label=_("Upgrade"))
         self.updates_upgrade.get_style_context().add_class("suggested-action")
         self.updates_upgrade.connect("clicked", lambda _b: self.request_upgrade())
         buttons.pack_start(self.updates_check, False, False, 0)
@@ -745,7 +747,7 @@ class Window(Gtk.ApplicationWindow):
         return page
 
     def refresh_updates(self) -> None:
-        self.updates_title.set_markup("<big><b>Checking for a newer TulsiOS…</b></big>")
+        self.updates_title.set_markup(_("<big><b>Checking for a newer TulsiOS…</b></big>"))
         self.updates_detail.set_text("")
         self.updates_upgrade.set_visible(False)
         self.updates_check.set_sensitive(False)
@@ -754,7 +756,7 @@ class Window(Gtk.ApplicationWindow):
         def show(info: dict) -> None:
             self._upgrade_info = info
             title, detail, can_upgrade = upgrade_status(info)
-            self.updates_title.set_markup(f"<big><b>{GLib.markup_escape_text(title)}</b></big>")
+            self.updates_title.set_markup(_("<big><b>{title}</b></big>").format(title=GLib.markup_escape_text(title)))
             self.updates_detail.set_text(detail)
             self.updates_upgrade.set_visible(can_upgrade)
             self.updates_upgrade.set_sensitive(can_upgrade and not self.jobs.busy)
@@ -776,16 +778,17 @@ class Window(Gtk.ApplicationWindow):
 
     def request_upgrade(self) -> None:
         if self.jobs.busy:
-            self.show_message("Another change is still being applied.", error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
         info = self._upgrade_info
-        new = info.get("availableVersion") or "the newest release"
+        new = info.get("availableVersion") or _("the newest release")
         lines = [
-            f"From TulsiOS {info.get('currentVersion') or 'unknown'} to {new}",
-            "Your apps, files and settings stay as they are",
-            "Undo it any time in History; restart afterwards to finish",
+            _("From TulsiOS {current} to {new}").format(
+                current=info.get("currentVersion") or _("unknown"), new=new),
+            _("Your apps, files and settings stay as they are"),
+            _("Undo it any time in History; restart afterwards to finish"),
         ]
-        if dialogs.confirm(self, f"Upgrade to TulsiOS {new}?", lines, "Upgrade"):
+        if dialogs.confirm(self, _("Upgrade to TulsiOS {version}?").format(version=new), lines, _("Upgrade")):
             self._start(self.client.upgrade, f"Upgrading TulsiOS to {new}")
 
     def _on_page_changed(self, stack: Gtk.Stack, _pspec) -> None:
@@ -841,18 +844,18 @@ class Window(Gtk.ApplicationWindow):
         # A Windows program's name: its free equivalents first (ADR 0058).
         windows = equivalents.match(query)
         if not packages and windows is None:
-            self.search_empty.body.set_text(f"Nothing matches “{query}”.")
+            self.search_empty.body.set_text(_("Nothing matches “{query}”.").format(query=query))
             self.search_stack.set_visible_child_name("empty")
             if self.home:
                 # Arch Linux or the AUR may have it, for the person alone (ADR 0064).
-                none = Gtk.Label(label=f"TulsiOS has nothing that matches “{query}”.",
+                none = Gtk.Label(label=_("TulsiOS has nothing that matches “{query}”.").format(query=query),
                                  xalign=0, wrap=True, margin=10)
                 self._add_home_results(query, before=[none])
             return
         if windows is not None:
             note = Gtk.Label(xalign=0, wrap=True, margin=10)
-            note.set_markup(f"<b>Instead of {GLib.markup_escape_text(windows.title)}</b>, "
-                            "these free programs do the same job:")
+            note.set_markup(_("<b>Instead of {title}</b>, these free programs do the same job:").format(
+                title=GLib.markup_escape_text(windows.title)))
             header = Gtk.ListBoxRow(activatable=False, selectable=False)
             header.add(note)
             header.show_all()
@@ -907,17 +910,18 @@ class Window(Gtk.ApplicationWindow):
         try:
             subprocess.Popen(["tulsi-try", attr, program], start_new_session=True)
         except OSError as e:
-            self.show_message(f"Cannot try {attr}: {e}", error=True)
+            self.show_message(_("Cannot try {attr}: {error}").format(attr=attr, error=e), error=True)
 
     def _on_row_requested(self, _row: PackageRow, attr: str, install: bool) -> None:
         if install:
             self.install(attr)
         else:
-            self.request_change(ops_remove(attr), f"Removing {attr}", "Remove")
+            self.request_change(ops_remove(attr), f"Removing {attr}", _("Remove"))
 
     def _on_keep_requested(self, _row, attr: str, keep: bool) -> None:
-        verb = "Keeping" if keep else "Releasing"
-        self.request_change(ops_keep_source(attr, keep), f"{verb} the download of {attr}", "Apply")
+        verb = _("Keeping") if keep else _("Releasing")
+        self.request_change(ops_keep_source(attr, keep), _("{verb} the download of {name}").format(
+            verb=verb, name=attr), _("Apply"))
 
     # ------------------------------------------------------- state & lists
 
@@ -997,7 +1001,7 @@ class Window(Gtk.ApplicationWindow):
                     return
                 accept = True
             self.request_change(
-                ops_install(attr, accept_license=accept), f"Installing {attr}", "Install"
+                ops_install(attr, accept_license=accept), f"Installing {attr}", _("Install")
             )
 
         self.client.package_info(attr, with_info, lambda _e: with_info(None))
@@ -1017,7 +1021,7 @@ class Window(Gtk.ApplicationWindow):
 
         tulsi_adopt = shutil.which("tulsi-adopt")
         if not tulsi_adopt:
-            self.show_message("tulsi-adopt is not installed.", error=True)
+            self.show_message(_("tulsi-adopt is not installed."), error=True)
             return
         flag = "--file" if kind == "file" else "--url"
         subprocess.Popen([tulsi_adopt, flag, value], start_new_session=True,
@@ -1025,7 +1029,7 @@ class Window(Gtk.ApplicationWindow):
 
     def enable_service(self, name: str) -> None:
         """Turns on the NixOS service `name` (services.<name>.enable)."""
-        self.request_change(ops_enable_service(name), f"Enabling {name}", "Turn On")
+        self.request_change(ops_enable_service(name), f"Enabling {name}", _("Turn On"))
 
     def add_extension_link(self, url: str) -> None:
         """Adds the extension a store link points at (looked up for Firefox)."""
@@ -1037,7 +1041,7 @@ class Window(Gtk.ApplicationWindow):
 
         def add(ext_id: str) -> bool:
             self.request_change(
-                ops_add_extension(browser, ext_id), f"Adding {ext_id}", "Add"
+                ops_add_extension(browser, ext_id), f"Adding {ext_id}", _("Add")
             )
             return GLib.SOURCE_REMOVE
 
@@ -1061,15 +1065,16 @@ class Window(Gtk.ApplicationWindow):
 
     def request_change(self, ops: list[dict], label: str, apply_label: str) -> None:
         if self.jobs.busy:
-            self.show_message("Another change is still being applied.", error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
 
         def planned(plan: dict) -> None:
             changes = [describe_change(c) for c in plan.get("changes", [])]
             if not changes:
-                self.show_message("Nothing to change.")
+                self.show_message(_("Nothing to change."))
                 return
-            heading = "Apply these changes?" if len(changes) > 1 else f"{changes[0]}?"
+            heading = (_("Apply these changes?") if len(changes) > 1
+                       else _("{change}?").format(change=changes[0]))
             if dialogs.confirm(self, heading, changes, apply_label):
                 self._start(lambda ok, err: self.client.apply(ops, ok, err), label)
             else:
@@ -1080,15 +1085,15 @@ class Window(Gtk.ApplicationWindow):
 
     def request_undo(self) -> None:
         if self.jobs.busy:
-            self.show_message("Another change is still being applied.", error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
 
         def got_history(entries: list[dict]) -> None:
             if len(entries) < 2:
-                self.show_message("There is nothing to undo.")
+                self.show_message(_("There is nothing to undo."))
                 return
             latest = history_title(entries[0]["summary"])
-            if dialogs.confirm(self, "Undo the latest change?", [latest], "Undo"):
+            if dialogs.confirm(self, _("Undo the latest change?"), [latest], _("Undo")):
                 self._start(self.client.undo, f"Undoing “{latest}”", is_undo=True)
 
         self.client.history(2, got_history, self._on_request_error)
@@ -1096,14 +1101,14 @@ class Window(Gtk.ApplicationWindow):
     def request_undo_change(self, entry: dict) -> None:
         """Undo one earlier change from the History page; later changes stay."""
         if self.jobs.busy:
-            self.show_message("Another change is still being applied.", error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
         commit = entry["commit"]
         title = history_title(entry["summary"])
 
         def planned(plan: dict) -> None:
             changes = [describe_change(c) for c in plan.get("changes", [])] or [title]
-            if dialogs.confirm(self, f"Undo “{title}”?", changes, "Undo"):
+            if dialogs.confirm(self, _("Undo “{title}”?").format(title=title), changes, _("Undo")):
                 self._start(
                     lambda ok, err: self.client.undo_change(commit, ok, err),
                     f"Undoing “{title}”",
@@ -1117,13 +1122,13 @@ class Window(Gtk.ApplicationWindow):
         self._last_change_was_undo = is_undo
         self.jobs.begin(label)
         self._set_busy()
-        self.progress.start(f"{label}…")
+        self.progress.start(_("{label}…").format(label=label))
 
         def started(job: int) -> None:
             if job == 0:
                 self.jobs.cancel()
                 self._set_busy()
-                self.progress.finish(True, "Nothing to change.")
+                self.progress.finish(True, _("Nothing to change."))
                 return
             lines, result = self.jobs.started(job)
             for line in lines:
@@ -1154,12 +1159,12 @@ class Window(Gtk.ApplicationWindow):
         self._set_busy()
         label = self.jobs.label
         if success:
-            self.progress.finish(True, "Done.")
+            self.progress.finish(True, _("Done."))
             self.show_message(done_text(label), undo=not self._last_change_was_undo)
         else:
-            self.progress.finish(False, "The change failed; nothing was changed.")
-            self.show_message("The change failed; your system was left as it was.", error=True)
-            dialogs.show_error(self, "The change could not be applied", message)
+            self.progress.finish(False, _("The change failed; nothing was changed."))
+            self.show_message(_("The change failed; your system was left as it was."), error=True)
+            dialogs.show_error(self, _("The change could not be applied"), message)
         self.refresh_state()
         if self.stack.get_visible_child_name() == "history":
             self.refresh_history()
@@ -1180,9 +1185,9 @@ class Window(Gtk.ApplicationWindow):
 
     def _on_request_error(self, error: TulsiError) -> None:
         if error.kind == "NotAuthorized":
-            self.show_message("You are not allowed to change the system.", error=True)
+            self.show_message(_("You are not allowed to change the system."), error=True)
         else:
-            dialogs.show_error(self, "The change could not be made", error.message)
+            dialogs.show_error(self, _("The change could not be made"), error.message)
 
     # --------------------------------------------------------------- infobar
 

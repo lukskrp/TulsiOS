@@ -16,6 +16,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from tulsi_i18n import _
+
 DEFAULT_FOLDERS = ("Documents", "Downloads", "Pictures", "Desktop")
 INBOX_NAME = "WindowsBox"
 APPS_NAME = "TulsiBox"
@@ -43,9 +45,9 @@ def usable(path: str) -> str | None:
     """Why PATH can't be shared, or None. FreeRDP separates its settings with
     commas, so a folder with one in its path can't be a drive."""
     if "," in path:
-        return "Its path has a comma, which Windows Box can't pass to Windows. Rename it first."
+        return _("Its path has a comma, which Windows Box can't pass to Windows. Rename it first.")
     if not os.path.isdir(path):
-        return "It isn't a folder."
+        return _("It isn't a folder.")
     return None
 
 
@@ -94,7 +96,7 @@ def windows_path(path: str, found: list[Share]) -> str:
             best = (depth, s, rel)
     if best is None:
         raise PathError(f"{path} isn't in a folder Windows can see")
-    _, share, rel = best
+    _unused, share, rel = best
     if "," in str(rel):
         raise PathError(f"{path}: rename it without commas first")
     return "\\\\tsclient\\" + "\\".join((share.name, *rel.parts))

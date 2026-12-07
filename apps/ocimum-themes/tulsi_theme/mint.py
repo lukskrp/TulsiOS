@@ -23,6 +23,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from tulsi_i18n import _
+
 from .palette import Palette, mix, readable_on
 
 MINT_ACCENT = "#35a854"  # Mint-Y's green, as mint-themes' constants.py names it
@@ -35,14 +37,14 @@ class MintError(RuntimeError):
 def mint_src() -> Path:
     p = Path(os.environ.get("TULSI_THEME_MINT_SRC", "")) / "src" / "Mint-Y"
     if not p.is_dir():
-        raise MintError("Mint-Y's sources are missing (TULSI_THEME_MINT_SRC)")
+        raise MintError(_("Mint-Y's sources are missing (TULSI_THEME_MINT_SRC)"))
     return p
 
 
 def mint_built(dark: bool) -> Path:
     p = Path(os.environ.get("TULSI_THEME_MINT_THEMES", "")) / ("Mint-Y-Dark" if dark else "Mint-Y")
     if not p.is_dir():
-        raise MintError("Mint-Y is missing (TULSI_THEME_MINT_THEMES)")
+        raise MintError(_("Mint-Y is missing (TULSI_THEME_MINT_THEMES)"))
     return p
 
 
@@ -114,19 +116,19 @@ def _matching_brace(text: str, open_at: int) -> int:
             depth -= 1
             if depth == 0:
                 return i
-    raise MintError("unbalanced braces in _colors.scss")
+    raise MintError(_("unbalanced braces in _colors.scss"))
 
 
 def keep_variant(text: str, dark: bool) -> str:
     """Replace the first `@if $variant == 'light' {…} @else {…}` with one branch."""
     m = re.search(r"@if \$variant == 'light' \{", text)
     if not m:
-        raise MintError("_colors.scss has no light/dark block")
+        raise MintError(_("_colors.scss has no light/dark block"))
     light_open = m.end() - 1
     light_close = _matching_brace(text, light_open)
     e = re.compile(r"\s*@else\s*\{").match(text, light_close + 1)
     if not e:
-        raise MintError("_colors.scss's light block has no @else")
+        raise MintError(_("_colors.scss's light block has no @else"))
     dark_open = e.end() - 1
     dark_close = _matching_brace(text, dark_open)
     body = text[dark_open + 1 : dark_close] if dark else text[light_open + 1 : light_close]
@@ -139,7 +141,7 @@ def set_vars(text: str, values: dict[str, str]) -> str:
         pattern = re.compile(r"^(\s*)\$" + re.escape(name) + r":[^;\n]*;", re.MULTILINE)
         text, n = pattern.subn(lambda m: f"{m.group(1)}${name}: {value};", text)
         if n == 0:
-            raise MintError(f"_colors.scss has no ${name}")
+            raise MintError(_("_colors.scss has no ${name}").format(name=name))
     return text
 
 

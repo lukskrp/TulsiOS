@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from . import history
+from tulsi_i18n import _, ngettext
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -46,14 +47,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "free":
             numbers, freed = history.free_space(args.keep)
             if not numbers:
-                print("Nothing to delete.")
+                print(_("Nothing to delete."))
             else:
-                print(f"Deleted {len(numbers)} snapshots, freeing about {history.human(freed)}.")
+                print(ngettext("Deleted {count} snapshot, freeing about {size}.",
+                           "Deleted {count} snapshots, freeing about {size}.",
+                           len(numbers)).format(count=len(numbers), size=history.human(freed)))
             return 0
         found = history.versions(args.path)
         if args.command == "list":
             if not found:
-                print(f"No earlier versions of {args.path}.")
+                print(_("No earlier versions of {path}.").format(path=args.path))
             for v in found:
                 size = "folder" if v.is_dir else history.human(v.size)
                 print(f"{v.snapshot.number}\t{v.snapshot.label}\t{size}")
@@ -63,10 +66,10 @@ def main(argv: list[str] | None = None) -> int:
             at = history.version_at(args.path, args.number)
             found = [at] if at else []
         if not found:
-            print(f"No version of {args.path} to restore.", file=sys.stderr)
+            print(_("No version of {path} to restore.").format(path=args.path), file=sys.stderr)
             return 1
         where = history.restore(args.path, found[0], as_copy=args.copy)
-        print(f"Restored {where} from {found[0].snapshot.label}.")
+        print(_("Restored {where} from {label}.").format(where=where, label=found[0].snapshot.label))
         return 0
     except (ValueError, OSError, RuntimeError) as e:
         print(f"tulsi-file-history: {e}", file=sys.stderr)

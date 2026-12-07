@@ -12,6 +12,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tulsi_i18n import _
+
 from . import palette
 
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
@@ -117,7 +119,7 @@ def get(slug: str) -> Theme:
     try:
         return themes()[slug]
     except KeyError:
-        raise LookupError(f"no theme called {slug!r} (see `tulsi-theme list`)") from None
+        raise LookupError(_("no theme called {slug!r} (see `tulsi-theme list`)").format(slug=slug)) from None
 
 
 # --- state: the theme that is on, and the ones before it (for undo) ---------

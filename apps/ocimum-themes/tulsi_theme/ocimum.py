@@ -28,12 +28,12 @@ ICON_ACCENTS = {
 
 def icon_theme(accent: str) -> str:
     """The Mint-Y icon colour nearest the accent; Grey for a colourless one."""
-    h, s, _ = hue(accent)
+    h, s, _unused = hue(accent)
     if s < 0.18:
         return "Mint-Y-Grey"
 
     def distance(item: tuple[str, str]) -> float:
-        ih, is_, _ = hue(item[1])
+        ih, is_, _unused = hue(item[1])
         d = abs(ih - h)
         return min(d, 360 - d) + abs(is_ - s) * 40
 

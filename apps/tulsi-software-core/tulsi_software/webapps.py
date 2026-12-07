@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from tulsi_i18n import _
+
 # Chromium-based browsers, best first; the name is what Web App Manager calls it
 # (X-WebApp-Browser), so it can edit the app later.
 BROWSERS = [
@@ -93,7 +95,7 @@ def codename_for(name: str, taken: set[str], rng: random.Random | None = None) -
     rng = rng or random.Random()
     letters = "".join(filter(str.isalpha, name)) or "WebApp"
     while True:
-        code = letters + "".join(rng.choice(string.digits) for _ in range(4))
+        code = letters + "".join(rng.choice(string.digits) for _unused in range(4))
         if code not in taken:
             return code
 
@@ -170,7 +172,7 @@ def icon_candidates(html: str, base: str) -> list[str]:
         elif "icon" in rel:
             ranked.append((1 if href.endswith((".svg", ".png")) else 2, href))
     ranked.sort(key=lambda r: r[0])
-    urls = [urllib.parse.urljoin(base, h) for _, h in ranked]
+    urls = [urllib.parse.urljoin(base, h) for _unused, h in ranked]
     root = "{0.scheme}://{0.netloc}/favicon.ico".format(urllib.parse.urlsplit(base))
     return urls + [root]
 
@@ -224,7 +226,7 @@ def add(name: str, url: str, category: str = "WebApps", icon: str | None = None,
         return existing
     browser = find_browser(which)
     if browser is None:
-        raise RuntimeError("No Chromium-based browser is installed (Brave Origin, Chromium or Chrome).")
+        raise RuntimeError(_("No Chromium-based browser is installed (Brave Origin, Chromium or Chrome)."))
     directory = apps_dir()
     directory.mkdir(parents=True, exist_ok=True)
     taken = {p.stem.split("-", 1)[-1] for p in directory.glob("*.desktop")}
@@ -250,17 +252,17 @@ def remove(app: WebApp) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="tulsi-webapp",
-        description="Websites as menu apps, each in its own browser window and profile.")
+        description=_("Websites as menu apps, each in its own browser window and profile."))
     sub = parser.add_subparsers(dest="command", required=True)
-    p_add = sub.add_parser("add", help="add a web app to the menu")
+    p_add = sub.add_parser("add", help=_("add a web app to the menu"))
     p_add.add_argument("name")
     p_add.add_argument("url")
     p_add.add_argument("--category", default="WebApps", choices=CATEGORIES)
-    p_add.add_argument("--icon", help="an icon name or file (default: the site's own icon)")
-    sub.add_parser("list", help="list the web apps")
-    p_rm = sub.add_parser("remove", help="remove a web app, with its cookies and logins")
+    p_add.add_argument("--icon", help=_("an icon name or file (default: the site's own icon)"))
+    sub.add_parser("list", help=_("list the web apps"))
+    p_rm = sub.add_parser("remove", help=_("remove a web app, with its cookies and logins"))
     p_rm.add_argument("url_or_name")
-    sub.add_parser("suggestions", help="the Software Center's suggested web apps")
+    sub.add_parser("suggestions", help=_("the Software Center's suggested web apps"))
     args = parser.parse_args(argv)
 
     try:
@@ -274,14 +276,14 @@ def main(argv: list[str] | None = None) -> int:
             key = args.url_or_name
             app = next((a for a in installed() if a.name == key), None) or find(key)
             if app is None:
-                print(f"tulsi-webapp: no web app {key!r}", file=sys.stderr)
+                print(_("tulsi-webapp: no web app {key!r}").format(key=key), file=sys.stderr)
                 return 1
             remove(app)
         elif args.command == "suggestions":
             for s in suggestions():
                 print(f"{s.name}\t{s.url}\t{s.blurb}")
     except (RuntimeError, ValueError) as e:
-        print(f"tulsi-webapp: {e}", file=sys.stderr)
+        print(_("tulsi-webapp: {error}").format(error=e), file=sys.stderr)
         return 1
     return 0
 

@@ -15,6 +15,8 @@ import json
 import os
 from dataclasses import dataclass, field
 
+from tulsi_i18n import _
+
 CONFIG = "/etc/tulsi/toolkit.json"
 NAMES = {"gtk": "GTK", "qt": "Qt"}
 
@@ -32,15 +34,15 @@ class Toolkits:
         if kind not in (other, "both"):
             return None
         ours, theirs = NAMES[self.family], NAMES[other]
-        made = f"Made with {theirs}" if kind == other else "Made with both GTK and Qt"
+        made = _("Made with {name}").format(name=theirs) if kind == other else _("Made with both GTK and Qt")
         if self.only:
-            why = (f"This computer keeps to {ours} software (chosen when TulsiOS was "
-                   f"installed): installing it brings in {theirs} as well, which takes "
-                   "more disk space and memory.")
+            why = _("This computer keeps to {ours} software (chosen when TulsiOS was "
+                    "installed): installing it brings in {theirs} as well, which takes "
+                    "more disk space and memory.").format(ours=ours, theirs=theirs)
         else:
-            why = (f"Your desktop uses {ours}: {theirs} apps bring their own libraries "
-                   "along, which take more disk space and memory unless another app "
-                   "already has them.")
+            why = _("Your desktop uses {ours}: {theirs} apps bring their own libraries "
+                    "along, which take more disk space and memory unless another app "
+                    "already has them.").format(ours=ours, theirs=theirs)
         return theirs, f"{made}. {why}"
 
 

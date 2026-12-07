@@ -24,6 +24,8 @@ import shutil
 import subprocess
 import sys
 
+from tulsi_i18n import _
+
 from . import core, folder
 
 
@@ -51,10 +53,10 @@ def cmd_list(p: core.Paths, as_json: bool) -> int:
     if as_json:
         print(json.dumps({"tools": rows, "folder": str(p.root)}, indent=2))
     elif not rows:
-        print("Express is empty. Add a tool: tulsi-express add npm:@openai/codex")
+        print(_("Express is empty. Add a tool: tulsi-express add npm:@openai/codex"))
     else:
         for r in rows:
-            follow = "  (follows the newest)" if r["follows_newest"] else ""
+            follow = _("  (follows the newest)") if r["follows_newest"] else ""
             print(f"{r['name']:<24} {r['version']:<14} {r['tool']}{follow}")
     return 0
 
@@ -68,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         if rest[:1] == ["--express"] and len(rest) >= 2:
             root, rest = rest[1], rest[2:]
         if not rest:
-            print("usage: tulsi-express run [--express DIR] PROGRAM [ARGS…]", file=sys.stderr)
+            print(_("usage: tulsi-express run [--express DIR] PROGRAM [ARGS…]"), file=sys.stderr)
             return 2
         p = core.Paths.of(root=root)
         try:
@@ -97,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         env = core.mise_env(p)
         return subprocess.run(core.inside(["mise", "registry"], env), env=env).returncode
 
-    ap = argparse.ArgumentParser(prog="tulsi-express", description="Express (ADR 0061)")
+    ap = argparse.ArgumentParser(prog="tulsi-express", description=_("Express (ADR 0061)"))
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add")
     a.add_argument("spec")
@@ -133,9 +135,10 @@ def main(argv: list[str] | None = None) -> int:
             for d in done:
                 print(f"{core.short_name(d.tool)}: {d.old} → {d.new}")
             if not done and not args.notify:
-                print("Everything in Express is at its newest.")
+                print(_("Everything in Express is at its newest."))
             if done and args.notify:
-                notify("\n".join(f"{core.short_name(d.tool)} {d.new} is ready in Express." for d in done))
+                notify("\n".join(_("{name} {version} is ready in Express.").format(
+                    name=core.short_name(d.tool), version=d.new) for d in done))
         elif args.cmd == "list":
             return cmd_list(p, args.json)
         elif args.cmd == "history":

@@ -15,12 +15,13 @@ import re
 import sys
 
 from . import config, known, system
+from tulsi_i18n import _
 
 
 def parse_port(text: str) -> tuple[int, str]:
     m = re.fullmatch(r"(\d{1,5})(?:/(tcp|udp))?", text.strip().lower())
     if not m or not 1 <= int(m.group(1)) <= 65535:
-        raise argparse.ArgumentTypeError(f"not a port: {text!r} (for example 8080 or 8080/udp)")
+        raise argparse.ArgumentTypeError(_("not a port: {text!r} (for example 8080 or 8080/udp)").format(text=text))
     return int(m.group(1)), m.group(2) or "tcp"
 
 
@@ -33,23 +34,23 @@ def _profiles(args) -> tuple[str, ...]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="tulsi-firewall", description="TulsiOS's firewall (ADR 0048).")
+    p = argparse.ArgumentParser(prog="tulsi-firewall", description=_("TulsiOS's firewall (ADR 0048)."))
     sub = p.add_subparsers(dest="command", required=True)
-    sub.add_parser("status", help="Is it on, what is open, which profile each network has.")
-    for name, help_ in (("allow", "Open a port."), ("allow-app", "Allow an app by firewalld service name.")):
+    sub.add_parser("status", help=_("Is it on, what is open, which profile each network has."))
+    for name, help_ in (("allow", _("Open a port.")), ("allow-app", _("Allow an app by firewalld service name."))):
         a = sub.add_parser(name, help=help_)
         a.add_argument("what", type=parse_port if name == "allow" else str)
-        a.add_argument("--name", help="What it is for (shown in the app).")
+        a.add_argument("--name", help=_("What it is for (shown in the app)."))
         where = a.add_mutually_exclusive_group()
-        where.add_argument("--public", action="store_true", help="On public networks only.")
-        where.add_argument("--everywhere", action="store_true", help="On home and public networks.")
-    r = sub.add_parser("remove", help="Remove a rule by its name, port or service.")
+        where.add_argument("--public", action="store_true", help=_("On public networks only."))
+        where.add_argument("--everywhere", action="store_true", help=_("On home and public networks."))
+    r = sub.add_parser("remove", help=_("Remove a rule by its name, port or service."))
     r.add_argument("what")
-    pr = sub.add_parser("profile", help="Mark a network home or public.")
+    pr = sub.add_parser("profile", help=_("Mark a network home or public."))
     pr.add_argument("connection")
     pr.add_argument("profile", choices=config.PROFILES)
-    sub.add_parser("on", help="Turn the firewall on.")
-    sub.add_parser("off", help="Turn the firewall off (not recommended).")
+    sub.add_parser("on", help=_("Turn the firewall on."))
+    sub.add_parser("off", help=_("Turn the firewall off (not recommended)."))
     return p
 
 
@@ -109,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     current = system.current_settings()
     new = new_settings(args, current)
     if new == current:
-        print("Nothing to change.")
+        print(_("Nothing to change."))
         return 0
     ok, out = system.apply(new)
     if out:

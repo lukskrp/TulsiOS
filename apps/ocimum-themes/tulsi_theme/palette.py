@@ -14,6 +14,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from tulsi_i18n import _
+
 # Every key a colors.toml must have (Omarchy's omarchy-make-theme skill).
 KEYS = (
     "accent",
@@ -113,11 +115,11 @@ class Palette:
         out = []
         body = contrast(self["foreground"], self["background"])
         if body < 7:
-            out.append(f"foreground on background is {body:.1f}:1; body text needs 7:1")
+            out.append(_("foreground on background is {body:.1f}:1; body text needs 7:1").format(body=body))
         for key in ("accent", "red", "yellow", "green", "blue"):
             c = contrast(self[key], self["background"])
             if c < 3:
-                out.append(f"{key} on background is {c:.1f}:1; it needs 3:1")
+                out.append(_("{key} on background is {c:.1f}:1; it needs 3:1").format(key=key, c=c))
         return out
 
 
@@ -125,19 +127,20 @@ def parse(text: str, source: str = "colors.toml") -> Palette:
     try:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
-        raise PaletteError(f"{source}: {e}") from None
+        raise PaletteError(_("{source}: {error}").format(source=source, error=e)) from None
     mode = data.get("mode", "dark")
     if mode not in ("dark", "light"):
-        raise PaletteError(f"{source}: mode must be \"dark\" or \"light\", not {mode!r}")
+        raise PaletteError(_("{source}: mode must be \"dark\" or \"light\", not {mode!r}").format(source=source, mode=mode))
     missing = [k for k in KEYS if k not in data]
     if missing:
-        raise PaletteError(f"{source}: missing {', '.join(missing)}")
+        raise PaletteError(_("{source}: missing {keys}").format(source=source, keys=", ".join(missing)))
     colours = {}
     for key, value in data.items():
         if key == "mode" or not isinstance(value, str) or not value.startswith("#"):
             continue
         if not _HEX.match(value):
-            raise PaletteError(f"{source}: {key} = {value!r} is not a #rrggbb colour")
+            raise PaletteError(_("{source}: {key} = {value!r} is not a #rrggbb colour").format(
+                source=source, key=key, value=value))
         colours[key] = value.lower()
     return Palette(mode=mode, colours=colours)
 

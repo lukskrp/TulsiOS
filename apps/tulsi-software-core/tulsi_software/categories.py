@@ -6,6 +6,8 @@ import json
 from dataclasses import dataclass, field
 from importlib import resources
 
+from tulsi_i18n import _
+
 # The All Software list (ADR 0051): rows per page, and the jump buttons.
 PAGE_SIZE = 50
 LETTERS = [chr(c) for c in range(ord("A"), ord("Z") + 1)]
@@ -81,7 +83,7 @@ def page_count(total: int, size: int = PAGE_SIZE) -> int:
 
 def page_label(offset: int, total: int, size: int = PAGE_SIZE) -> str:
     """"Page 3 of 412" for the page starting at `offset`."""
-    return f"Page {offset // size + 1} of {page_count(total, size)}"
+    return _("Page {number} of {total}").format(number=offset // size + 1, total=page_count(total, size))
 
 
 def previous_offset(offset: int, size: int = PAGE_SIZE) -> int:

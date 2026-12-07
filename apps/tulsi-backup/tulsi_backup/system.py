@@ -23,6 +23,8 @@ import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from tulsi_i18n import _
+
 MANIFEST = "manifest.json"
 HOME_DIR = "home"
 
@@ -100,21 +102,21 @@ def backup(home: str | Path, target: str | Path, excludes: tuple[str, ...] = DEF
     """Mirrors home into a new timestamped backup. Returns (ok, message)."""
     home_path = Path(home).expanduser()
     if not home_path.is_dir():
-        return False, f"{home_path} is not a folder."
+        return False, _("{path} is not a folder.").format(path=home_path)
     if not rsync_available():
-        return False, "rsync is not installed."
+        return False, _("rsync is not installed.")
     dest = backup_dir(target)
     try:
         dest_home = dest / HOME_DIR
         dest_home.mkdir(parents=True)
     except OSError as e:
-        return False, f"Cannot write to {dest}: {e.strerror}"
+        return False, _("Cannot write to {folder}: {error}").format(folder=dest, error=e.strerror)
     cmd = ["rsync", "-a", "--delete"]
     cmd += [f"--exclude={e}" for e in excludes]
     cmd += [f"{home_path}/", f"{dest_home}/"]
     done = _run(*cmd)
     if done.returncode != 0:
-        return False, (done.stderr.strip() or done.stdout.strip()) or "rsync failed."
+        return False, (done.stderr.strip() or done.stdout.strip()) or _("rsync failed.")
     manifest = Manifest(
         version=1,
         date=stamp(),
@@ -125,7 +127,7 @@ def backup(home: str | Path, target: str | Path, excludes: tuple[str, ...] = DEF
     try:
         (dest / MANIFEST).write_text(manifest.to_json())
     except OSError as e:
-        return False, f"Backup copied, but the manifest failed: {e.strerror}"
+        return False, _("Backup copied, but the manifest failed: {error}").format(error=e.strerror)
     return True, str(dest)
 
 
@@ -154,16 +156,16 @@ def restore(backup_path: str | Path, home: str | Path) -> tuple[bool, str]:
     """Merges a backup's files back into home. Never deletes. Returns (ok, message)."""
     src = Path(backup_path) / HOME_DIR
     if not src.is_dir():
-        return False, f"{backup_path} is not a backup (no {HOME_DIR}/)."
+        return False, _("{path} is not a backup (no {folder}/).").format(path=backup_path, folder=HOME_DIR)
     home_path = Path(home).expanduser()
     if not home_path.is_dir():
-        return False, f"{home_path} is not a folder."
+        return False, _("{path} is not a folder.").format(path=home_path)
     if not rsync_available():
-        return False, "rsync is not installed."
+        return False, _("rsync is not installed.")
     done = _run("rsync", "-a", f"{src}/", f"{home_path}/")
     if done.returncode != 0:
-        return False, (done.stderr.strip() or done.stdout.strip()) or "rsync failed."
-    return True, f"Restored into {home_path}."
+        return False, (done.stderr.strip() or done.stdout.strip()) or _("rsync failed.")
+    return True, _("Restored into {path}.").format(path=home_path)
 
 
 def removable_targets() -> list[Path]:

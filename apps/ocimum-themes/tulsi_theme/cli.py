@@ -8,10 +8,11 @@ import sys
 from pathlib import Path
 
 from . import apply, install, look, palette, store
+from tulsi_i18n import _
 
 
 def cmd_list(args) -> int:
-    current, _ = store.current()
+    current, _unused = store.current()
     themes = store.themes()
     if args.json:
         print(json.dumps([
@@ -36,26 +37,28 @@ def cmd_current(args) -> int:
 def cmd_set(args) -> int:
     theme = store.get(args.theme)
     dest = apply.switch(theme, args.background)
-    print(f"{theme.name} is on ({dest})")
+    print(_("{name} is on ({dest})").format(name=theme.name, dest=dest))
     return 0
 
 
 def cmd_undo(args) -> int:
     slug = apply.undo()
     if slug is None:
-        print("nothing to undo", file=sys.stderr)
+        print(_("nothing to undo"), file=sys.stderr)
         return 1
-    print("back to the desktop's own look" if slug == "default" else f"back to {store.title(slug)}")
+    print(_("back to the desktop's own look") if slug == "default"
+          else _("back to {name}").format(name=store.title(slug)))
     return 0
 
 
 def cmd_install(args) -> int:
     theme, dropped = install.install(args.url, args.name)
-    print(f"installed {theme.name} from {args.url}")
+    print(_("installed {name} from {url}").format(name=theme.name, url=args.url))
     if dropped:
-        print("left out (only colours, images and text are kept): " + ", ".join(dropped))
+        print(_("left out (only colours, images and text are kept): ") + ", ".join(dropped))
     licence = install.licence_text(theme)
-    print("licence:" if licence else "this repository has no licence file; check its README before sharing it.")
+    print(_("licence:") if licence
+          else _("this repository has no licence file; check its README before sharing it."))
     if licence:
         print("  " + "\n  ".join(licence.strip().splitlines()[:12]))
     return 0
@@ -63,7 +66,7 @@ def cmd_install(args) -> int:
 
 def cmd_remove(args) -> int:
     install.remove(args.theme)
-    print(f"removed {args.theme}")
+    print(_("removed {name}").format(name=args.theme))
     return 0
 
 
@@ -85,26 +88,26 @@ def cmd_look(args) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tulsi-theme", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("list", help="themes you can switch to")
+    s = sub.add_parser("list", help=_("themes you can switch to"))
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_list)
-    s = sub.add_parser("current", help="the theme that is on")
+    s = sub.add_parser("current", help=_("the theme that is on"))
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_current)
-    s = sub.add_parser("set", help="switch to a theme")
+    s = sub.add_parser("set", help=_("switch to a theme"))
     s.add_argument("theme")
-    s.add_argument("--background", type=int, default=0, help="which of its backgrounds (0 = first)")
+    s.add_argument("--background", type=int, default=0, help=_("which of its backgrounds (0 = first)"))
     s.set_defaults(func=cmd_set)
-    s = sub.add_parser("undo", help="go back to the theme before")
+    s = sub.add_parser("undo", help=_("go back to the theme before"))
     s.set_defaults(func=cmd_undo)
-    s = sub.add_parser("install", help="install a theme from a git repository (Omarchy themes work)")
+    s = sub.add_parser("install", help=_("install a theme from a git repository (Omarchy themes work)"))
     s.add_argument("url")
-    s.add_argument("--name", help="slug to install it as")
+    s.add_argument("--name", help=_("slug to install it as"))
     s.set_defaults(func=cmd_install)
-    s = sub.add_parser("remove", help="remove a theme you installed")
+    s = sub.add_parser("remove", help=_("remove a theme you installed"))
     s.add_argument("theme")
     s.set_defaults(func=cmd_remove)
-    s = sub.add_parser("look", help="draw a theme (slug or directory) to a PNG and list problems")
+    s = sub.add_parser("look", help=_("draw a theme (slug or directory) to a PNG and list problems"))
     s.add_argument("theme")
     s.add_argument("-o", "--output")
     s.set_defaults(func=cmd_look)

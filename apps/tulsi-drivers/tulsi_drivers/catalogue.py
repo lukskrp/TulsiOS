@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .config import Nvidia, Settings
 from .detect import CPU, Device, Firmware, Hardware
+from tulsi_i18n import _
 
 SYSTEM_FILE = Path(os.environ.get("TULSI_DRIVERS_SYSTEM", "/etc/tulsi/drivers.json"))
 
@@ -29,13 +30,14 @@ BROADCOM_WL = {
     "432d", "0576", "4353", "4357", "4358", "4359", "4365", "4331", "43a0", "43b1",
 }
 
-BRANCH_LABELS = {
-    "production": "NVIDIA's driver",
-    "new_feature": "NVIDIA's driver, new feature series",
-    "beta": "NVIDIA's driver, beta",
-    "legacy_580": "NVIDIA's driver, 580 series (the last for this card)",
-    "legacy_470": "NVIDIA's driver, 470 series (the last for this card)",
-}
+def _branch_label(branch: str) -> str:
+    return {
+        "production": _("NVIDIA's driver"),
+        "new_feature": _("NVIDIA's driver, new feature series"),
+        "beta": _("NVIDIA's driver, beta"),
+        "legacy_580": _("NVIDIA's driver, 580 series (the last for this card)"),
+        "legacy_470": _("NVIDIA's driver, 470 series (the last for this card)"),
+    }[branch]
 
 
 @dataclass
@@ -113,12 +115,12 @@ def _branch_info(system: dict, branch: str) -> tuple[bool, str, str]:
     info = system.get("nvidia", {}).get(branch)
     if info is None:
         return True, "", ""
-    reason = info.get("reason") or f"It doesn't build with Linux {_kernel(system)}."
+    reason = info.get("reason") or _("It doesn't build with Linux {kernel}.").format(kernel=_kernel(system))
     return bool(info.get("available", True)), info.get("version", ""), reason
 
 
 def _kernel(system: dict) -> str:
-    return system.get("kernel", "this kernel")
+    return system.get("kernel", _("this kernel"))
 
 
 def intel_va_driver(device_id: str) -> str:
@@ -131,17 +133,17 @@ def intel_va_driver(device_id: str) -> str:
 
 def _status(device: Device) -> str:
     names = {
-        "nvidia": "NVIDIA's driver",
-        "nouveau": "Nouveau (open source)",
-        "amdgpu": "amdgpu (open source)",
-        "radeon": "radeon (open source)",
-        "i915": "i915 (open source)",
-        "xe": "xe (open source)",
+        "nvidia": _("NVIDIA's driver"),
+        "nouveau": _("Nouveau (open source)"),
+        "amdgpu": _("amdgpu (open source)"),
+        "radeon": _("radeon (open source)"),
+        "i915": _("i915 (open source)"),
+        "xe": _("xe (open source)"),
         "wl": "Broadcom STA",
     }
     if device.driver is None:
-        return "No driver"
-    return "In use: " + names.get(device.driver, device.driver)
+        return _("No driver")
+    return _("In use: {driver}").format(driver=names.get(device.driver, device.driver))
 
 
 def _nvidia_row(gpu: Device, hw: Hardware, current: Settings, system: dict) -> Row:
@@ -168,8 +170,8 @@ def _nvidia_row(gpu: Device, hw: Hardware, current: Settings, system: dict) -> R
     choices = [
         Choice(
             id="nouveau",
-            label="Nouveau (open source)",
-            detail="Works without NVIDIA's software. Slower in games, no CUDA, and some cards can't change clock speeds.",
+            label=_("Nouveau (open source)"),
+            detail=_("Works without NVIDIA's software. Slower in games, no CUDA, and some cards can't change clock speeds."),
             settings=replace(current, nvidia=None),
             recommended=entry["branch"] == "nouveau",
         )
@@ -179,29 +181,31 @@ def _nvidia_row(gpu: Device, hw: Hardware, current: Settings, system: dict) -> R
         choices.append(
             Choice(
                 id="nvidia",
-                label="NVIDIA's driver",
+                label=_("NVIDIA's driver"),
                 detail="",
                 settings=current,
                 available=False,
-                reason=f"NVIDIA's last driver for this card doesn't work with Linux {_kernel(system)}.",
+                reason=_("NVIDIA's last driver for this card doesn't work with Linux {kernel}.").format(
+                    kernel=_kernel(system)
+                ),
                 unfree=True,
             )
         )
     else:
         available, version, why = _branch_info(system, branch)
-        modules = "open kernel modules" if entry["open"] else "proprietary kernel modules"
-        label = BRANCH_LABELS[branch] + (f" {version}" if version else "")
+        modules = _("open kernel modules") if entry["open"] else _("proprietary kernel modules")
+        label = _branch_label(branch) + (" " + version if version else "")
         reason = "" if available else why
         if hybrid:
             choices += [
                 Choice(
                     id="nvidia-offload",
-                    label=label + ", power saving",
-                    detail=(
-                        f"The {igpu.vendor} graphics draw the desktop; the NVIDIA card runs the apps you "
+                    label=label + _(", power saving"),
+                    detail=_(
+                        "The {vendor} graphics draw the desktop; the NVIDIA card runs the apps you "
                         "start with “Run with dedicated GPU” (or nvidia-offload). Best for battery. "
-                        f"Uses {modules}."
-                    ),
+                        "Uses {modules}."
+                    ).format(vendor=igpu.vendor, modules=modules),
                     settings=replace(current, nvidia=nv(branch, entry["open"], "offload")),
                     available=available,
                     reason=reason,
@@ -210,8 +214,8 @@ def _nvidia_row(gpu: Device, hw: Hardware, current: Settings, system: dict) -> R
                 ),
                 Choice(
                     id="nvidia-sync",
-                    label=label + ", for everything",
-                    detail="The NVIDIA card draws everything. Faster, uses more battery.",
+                    label=label + _(", for everything"),
+                    detail=_("The NVIDIA card draws everything. Faster, uses more battery."),
                     settings=replace(current, nvidia=nv(branch, entry["open"], "sync")),
                     available=available,
                     reason=reason,
@@ -223,7 +227,7 @@ def _nvidia_row(gpu: Device, hw: Hardware, current: Settings, system: dict) -> R
                 Choice(
                     id="nvidia",
                     label=label,
-                    detail=f"Full speed, CUDA and NVENC. Uses {modules}.",
+                    detail=_("Full speed, CUDA and NVENC. Uses {modules}.").format(modules=modules),
                     settings=replace(current, nvidia=nv(branch, entry["open"], "none")),
                     available=available,
                     reason=reason,
@@ -236,8 +240,8 @@ def _nvidia_row(gpu: Device, hw: Hardware, current: Settings, system: dict) -> R
             choices.append(
                 Choice(
                     id="nvidia-new-feature",
-                    label=BRANCH_LABELS["new_feature"] + (f" {nf_version}" if nf_version else ""),
-                    detail="NVIDIA's newer series, with features before they reach the main one.",
+                    label=_branch_label("new_feature") + (" " + nf_version if nf_version else ""),
+                    detail=_("NVIDIA's newer series, with features before they reach the main one."),
                     settings=replace(
                         current, nvidia=nv("new_feature", True, "offload" if hybrid else "none")
                     ),
@@ -255,7 +259,7 @@ def _nvidia_row(gpu: Device, hw: Hardware, current: Settings, system: dict) -> R
         id=gpu.slot,
         kind="gpu",
         title=gpu.name,
-        subtitle=f"{gpu.vendor} graphics · {gpu.slot}",
+        subtitle=_("{vendor} graphics · {slot}").format(vendor=gpu.vendor, slot=gpu.slot),
         status=_status(gpu),
         choices=choices,
     )
@@ -284,14 +288,14 @@ def _extra(id_: str, label: str, detail: str, current: Settings, field_: str, va
 
 def _amd_row(gpu: Device, current: Settings) -> Row:
     extras = [
-        _extra("amd-compute", "Compute (ROCm OpenCL)", "For apps that compute on the GPU, like Blender and Darktable.", current, "amd_compute", True)
+        _extra("amd-compute", _("Compute (ROCm OpenCL)"), _("For apps that compute on the GPU, like Blender and Darktable."), current, "amd_compute", True)
     ]
     if gpu.driver == "radeon":
         extras.append(
             _extra(
                 "amd-legacy",
-                "Use amdgpu instead of radeon",
-                "For Radeon HD 7000 to R9 290 cards (GCN 1 and 2): Vulkan and better speed. Older cards keep radeon.",
+                _("Use amdgpu instead of radeon"),
+                _("For Radeon HD 7000 to R9 290 cards (GCN 1 and 2): Vulkan and better speed. Older cards keep radeon."),
                 current,
                 "amd_legacy",
                 True,
@@ -301,8 +305,8 @@ def _amd_row(gpu: Device, current: Settings) -> Row:
         id=gpu.slot,
         kind="gpu",
         title=gpu.name,
-        subtitle=f"AMD graphics · {gpu.slot}",
-        status=_status(gpu) + " — works without changes",
+        subtitle=_("AMD graphics · {slot}").format(slot=gpu.slot),
+        status=_status(gpu) + _(" — works without changes"),
         extras=extras,
     )
 
@@ -314,13 +318,13 @@ def _intel_row(gpu: Device, current: Settings) -> Row:
         id=gpu.slot,
         kind="gpu",
         title=gpu.name,
-        subtitle=f"Intel graphics · {gpu.slot}",
-        status=_status(gpu) + " — works without changes",
+        subtitle=_("Intel graphics · {slot}").format(slot=gpu.slot),
+        status=_status(gpu) + _(" — works without changes"),
         extras=[
             _extra(
                 "intel-va",
-                "Hardware video decoding",
-                f"Smoother video that uses less battery ({va_name}).",
+                _("Hardware video decoding"),
+                _("Smoother video that uses less battery ({package}).").format(package=va_name),
                 current,
                 "intel_va",
                 va,
@@ -328,8 +332,8 @@ def _intel_row(gpu: Device, current: Settings) -> Row:
             ),
             _extra(
                 "intel-compute",
-                "Compute (OpenCL, Level Zero)",
-                "For apps that compute on the GPU. Intel graphics from 2020 (Gen12) and newer.",
+                _("Compute (OpenCL, Level Zero)"),
+                _("For apps that compute on the GPU. Intel graphics from 2020 (Gen12) and newer."),
                 current,
                 "intel_compute",
                 True,
@@ -343,11 +347,11 @@ def _wifi_row(card: Device, current: Settings, system: dict) -> Row:
         id=card.slot,
         kind="wifi",
         title=card.name,
-        subtitle=f"{card.vendor} Wi-Fi · {card.slot}",
+        subtitle=_("{vendor} Wi-Fi · {slot}").format(vendor=card.vendor, slot=card.slot),
         status=_status(card),
     )
     if card.vendor_id != "14e4" or card.device_id not in BROADCOM_WL:
-        row.status += "" if card.driver is None else " — works without changes"
+        row.status += "" if card.driver is None else _(" — works without changes")
         return row
     broadcom = system.get("broadcom", {})
     available = bool(broadcom.get("available", True))
@@ -355,8 +359,8 @@ def _wifi_row(card: Device, current: Settings, system: dict) -> Row:
     row.choices = [
         Choice(
             id="broadcom-open",
-            label="Open-source driver",
-            detail="b43, brcmsmac or brcmfmac, from Linux itself.",
+            label=_("Open-source driver"),
+            detail=_("b43, brcmsmac or brcmfmac, from Linux itself."),
             settings=replace(current, broadcom=False),
             recommended=not needs_wl,
             selected=not current.broadcom,
@@ -364,13 +368,15 @@ def _wifi_row(card: Device, current: Settings, system: dict) -> Row:
         Choice(
             id="broadcom-wl",
             label="Broadcom STA (wl)",
-            detail=(
+            detail=_(
                 "Broadcom's own driver. It is unfree, unmaintained and has known security problems "
                 "(CVE-2019-9501, CVE-2019-9502); use it only if the open driver doesn't work."
             ),
             settings=replace(current, broadcom=True),
             available=available,
-            reason="" if available else broadcom.get("reason", f"It doesn't build with Linux {_kernel(system)}."),
+            reason="" if available else broadcom.get(
+                "reason", _("It doesn't build with Linux {kernel}.").format(kernel=_kernel(system))
+            ),
             recommended=needs_wl and available,
             unfree=True,
             selected=current.broadcom,
@@ -382,20 +388,21 @@ def _wifi_row(card: Device, current: Settings, system: dict) -> Row:
 def _cpu_row(cpu: CPU, system: dict) -> Row:
     updates = system.get("microcode")
     if updates is None:
-        status = f"Microcode revision {cpu.microcode}" if cpu.microcode else "Microcode: unknown"
+        status = (
+            _("Microcode revision {revision}").format(revision=cpu.microcode)
+            if cpu.microcode
+            else _("Microcode: unknown")
+        )
     elif updates:
-        status = "Microcode updates load at every start" + (f" (revision {cpu.microcode})" if cpu.microcode else "")
+        status = _("Microcode updates load at every start") + (
+            _(" (revision {revision})").format(revision=cpu.microcode) if cpu.microcode else ""
+        )
     else:
-        status = "Microcode updates are off (hardware.cpu.*.updateMicrocode)"
-    return Row(id="cpu", kind="cpu", title=cpu.model, subtitle=f"{cpu.vendor} processor", status=status)
-
-
-SECURE_BOOT_DETAIL = (
-    "The computer then starts only boot loaders and kernels signed with keys made on it, "
-    "plus what Microsoft signed (Windows, the firmware of graphics cards). It takes a "
-    "restart, then one change in the firmware's settings. If Windows uses BitLocker, have "
-    "its recovery key at hand: Windows asks for it once after the keys change."
-)
+        status = _("Microcode updates are off (hardware.cpu.*.updateMicrocode)")
+    return Row(
+        id="cpu", kind="cpu", title=cpu.model,
+        subtitle=_("{vendor} processor").format(vendor=cpu.vendor), status=status,
+    )
 
 
 def _secure_boot_row(fw: Firmware | None, current: Settings, system: dict) -> Row:
@@ -403,45 +410,57 @@ def _secure_boot_row(fw: Firmware | None, current: Settings, system: dict) -> Ro
     row = Row(
         id="secure-boot",
         kind="secureboot",
-        title="Secure Boot",
-        subtitle="Only signed boot loaders and kernels start",
+        title=_("Secure Boot"),
+        subtitle=_("Only signed boot loaders and kernels start"),
         status="",
     )
     if fw is None or not fw.uefi:
-        row.status = "This computer starts in BIOS (legacy) mode; Secure Boot needs UEFI mode."
+        row.status = _("This computer starts in BIOS (legacy) mode; Secure Boot needs UEFI mode.")
         return row
     if system.get("bootLoader") == "grub":
-        row.status = "TulsiOS starts here with GRUB; Secure Boot needs its UEFI boot loader (systemd-boot)."
+        row.status = _("TulsiOS starts here with GRUB; Secure Boot needs its UEFI boot loader (systemd-boot).")
         return row
     # The running system already has signed entries (not only the next start).
     running = bool(system.get("secureBoot"))
     if fw.secure_boot:
-        row.status = "On, with this computer's own keys." if current.secure_boot else "On."
+        row.status = _("On, with this computer's own keys.") if current.secure_boot else _("On.")
     elif not current.secure_boot:
-        row.status = "Off."
+        row.status = _("Off.")
     elif not running:
-        row.status = "Turned on for the next start."
+        row.status = _("Turned on for the next start.")
     elif fw.setup_mode and fw.enroll_ready:
-        row.status = (
+        row.status = _(
             "The firmware is ready for this computer's keys: restart, and the boot menu adds "
             "them by itself (after a short countdown, then it restarts once)."
         )
     elif fw.enroll_ready:
-        row.status = (
+        row.status = _(
             "Next: restart into the firmware settings. There, clear the Secure Boot keys (often "
             "called “Reset to Setup Mode”, “Clear Secure Boot keys” or “Delete all keys”) and "
             "set Secure Boot to Enabled. At the next start TulsiOS adds its keys by itself."
         )
-        row.action, row.action_label = "firmware-setup", "Restart into Firmware Settings"
+        row.action, row.action_label = "firmware-setup", _("Restart into Firmware Settings")
     elif fw.keys:
-        row.status = "Keep the change (Drivers asks after restarting): then the keys are made ready for the firmware."
+        row.status = _("Keep the change (Drivers asks after restarting): then the keys are made ready for the firmware.")
     else:
-        row.status = "Making this computer's keys… (open Drivers again in a minute)"
-    extra = _extra("secure-boot", "Secure Boot with this computer's own keys", SECURE_BOOT_DETAIL, current, "secure_boot", True)
+        row.status = _("Making this computer's keys… (open Drivers again in a minute)")
+    extra = _extra(
+        "secure-boot",
+        _("Secure Boot with this computer's own keys"),
+        _(
+            "The computer then starts only boot loaders and kernels signed with keys made on it, "
+            "plus what Microsoft signed (Windows, the firmware of graphics cards). It takes a "
+            "restart, then one change in the firmware's settings. If Windows uses BitLocker, have "
+            "its recovery key at hand: Windows asks for it once after the keys change."
+        ),
+        current,
+        "secure_boot",
+        True,
+    )
     if fw.secure_boot and current.secure_boot:
         # TulsiOS's usual boot loader isn't signed: the firmware would refuse it.
         extra.available = False
-        extra.reason = "To turn it off, first turn Secure Boot off in the firmware settings, then here."
+        extra.reason = _("To turn it off, first turn Secure Boot off in the firmware settings, then here.")
     row.extras = [extra]
     return row
 
@@ -457,20 +476,24 @@ def rows(hw: Hardware, current: Settings, system: dict | None = None) -> list[Ro
         elif gpu.vendor_id == "8086":
             out.append(_intel_row(gpu, current))
         else:
-            out.append(Row(id=gpu.slot, kind="gpu", title=gpu.name, subtitle=f"{gpu.vendor} graphics · {gpu.slot}", status=_status(gpu)))
+            out.append(Row(
+                id=gpu.slot, kind="gpu", title=gpu.name,
+                subtitle=_("{vendor} graphics · {slot}").format(vendor=gpu.vendor, slot=gpu.slot),
+                status=_status(gpu),
+            ))
     if hw.gpus:
         out.append(
             Row(
                 id="graphics",
                 kind="graphics",
-                title="Games",
-                subtitle="All graphics cards",
+                title=_("Games"),
+                subtitle=_("All graphics cards"),
                 status="",
                 extras=[
                     _extra(
                         "games32",
-                        "32-bit graphics libraries",
-                        "Steam and older games need them.",
+                        _("32-bit graphics libraries"),
+                        _("Steam and older games need them."),
                         current,
                         "games32",
                         True,
@@ -486,17 +509,19 @@ def rows(hw: Hardware, current: Settings, system: dict | None = None) -> list[Ro
         Row(
             id="printers",
             kind="printers",
-            title="Printers",
-            subtitle="Canon, Samsung and HP printers the free drivers don't run",
-            status="Free drivers (most printers need nothing else)"
+            title=_("Printers"),
+            subtitle=_("Canon, Samsung and HP printers the free drivers don't run"),
+            status=_("Free drivers (most printers need nothing else)")
             if not current.printers
-            else "The manufacturers' drivers are installed",
+            else _("The manufacturers' drivers are installed"),
             extras=[
                 _extra(
                     "printers",
-                    "Printer drivers from Canon, Samsung and HP (not free software)",
-                    "Only if your printer doesn't print with the free drivers: many Canon "
-                    "PIXMA/MAXIFY, older Samsung lasers, some HP models.",
+                    _("Printer drivers from Canon, Samsung and HP (not free software)"),
+                    _(
+                        "Only if your printer doesn't print with the free drivers: many Canon "
+                        "PIXMA/MAXIFY, older Samsung lasers, some HP models."
+                    ),
                     current,
                     "printers",
                     True,

@@ -17,6 +17,7 @@
   xwallpaper,
   mint-themes,
   cinnamon,
+  tulsi-i18n,
 }:
 
 let
@@ -47,10 +48,11 @@ python3Packages.buildPythonApplication {
     gdk-pixbuf
     librsvg # the SVG pixbuf loader, for previews
   ];
-  dependencies = with python3Packages; [
-    pygobject3
-    pycairo
-    libsass
+  dependencies = [
+    python3Packages.pygobject3
+    python3Packages.pycairo
+    python3Packages.libsass
+    tulsi-i18n
   ];
 
   nativeCheckInputs = [

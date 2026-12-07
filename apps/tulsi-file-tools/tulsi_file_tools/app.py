@@ -14,16 +14,17 @@ import threading
 from pathlib import Path
 
 from . import tools
+from tulsi_i18n import _, ngettext
 
 ACTIONS = ("resize", "to-jpg", "to-png", "to-webp", "images-to-pdf", "to-mp3", "doc-to-pdf")
 TITLES = {
-    "resize": "Resizing images",
-    "to-jpg": "Converting to JPG",
-    "to-png": "Converting to PNG",
-    "to-webp": "Converting to WebP",
-    "images-to-pdf": "Making a PDF",
-    "to-mp3": "Converting to MP3",
-    "doc-to-pdf": "Converting to PDF",
+    "resize": _("Resizing images"),
+    "to-jpg": _("Converting to JPG"),
+    "to-png": _("Converting to PNG"),
+    "to-webp": _("Converting to WebP"),
+    "images-to-pdf": _("Making a PDF"),
+    "to-mp3": _("Converting to MP3"),
+    "doc-to-pdf": _("Converting to PDF"),
 }
 
 
@@ -64,19 +65,19 @@ def run_jobs(jobs: list[tools.Job], progress=lambda i, job: None) -> tuple[list[
 def _ask_size(parent=None) -> tuple[int | None, int | None] | None:
     from gi.repository import Gtk
 
-    dialog = Gtk.Dialog(title="Resize Images", transient_for=parent, modal=True)
-    dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Resize", Gtk.ResponseType.OK)
+    dialog = Gtk.Dialog(title=_("Resize Images"), transient_for=parent, modal=True)
+    dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL, _("Resize"), Gtk.ResponseType.OK)
     dialog.set_default_response(Gtk.ResponseType.OK)
     box = dialog.get_content_area()
     box.set_spacing(6)
     box.set_border_width(12)
-    label = Gtk.Label(label="New copies are made next to the originals; they stay as they are.",
+    label = Gtk.Label(label=_("New copies are made next to the originals; they stay as they are."),
                       xalign=0, wrap=True)
     box.pack_start(label, False, False, 0)
-    half = Gtk.RadioButton.new_with_label(None, "Half the size")
-    full_hd = Gtk.RadioButton.new_with_label_from_widget(half, "1920 pixels wide (Full HD)")
-    small = Gtk.RadioButton.new_with_label_from_widget(half, "1024 pixels wide (for email)")
-    custom = Gtk.RadioButton.new_with_label_from_widget(half, "Width in pixels:")
+    half = Gtk.RadioButton.new_with_label(None, _("Half the size"))
+    full_hd = Gtk.RadioButton.new_with_label_from_widget(half, _("1920 pixels wide (Full HD)"))
+    small = Gtk.RadioButton.new_with_label_from_widget(half, _("1024 pixels wide (for email)"))
+    custom = Gtk.RadioButton.new_with_label_from_widget(half, _("Width in pixels:"))
     spin = Gtk.SpinButton.new_with_range(16, 20000, 16)
     spin.set_value(800)
     row = Gtk.Box(spacing=6)
@@ -111,7 +112,7 @@ def _window(action: str, jobs: list[tools.Job]) -> int:
     bar = Gtk.ProgressBar()
     box.pack_start(status, False, False, 0)
     box.pack_start(bar, False, False, 0)
-    close = Gtk.Button(label="Close", halign=Gtk.Align.END, sensitive=False)
+    close = Gtk.Button(label=_("Close"), halign=Gtk.Align.END, sensitive=False)
     close.connect("clicked", lambda _b: win.destroy())
     box.pack_end(close, False, False, 0)
     win.add(box)
@@ -121,7 +122,7 @@ def _window(action: str, jobs: list[tools.Job]) -> int:
 
     def progress(i: int, job: tools.Job) -> None:
         def show() -> bool:
-            status.set_text(f"{job.source[0].name} → {job.output.name}")
+            status.set_text(_("{source} → {output}").format(source=job.source[0].name, output=job.output.name))
             bar.set_fraction(i / len(jobs))
             return False
         GLib.idle_add(show)
@@ -131,10 +132,11 @@ def _window(action: str, jobs: list[tools.Job]) -> int:
         lines = []
         if done:
             names = ", ".join(p.name for p in done[:5]) + ("…" if len(done) > 5 else "")
-            lines.append(f"Made {len(done)} new file{'s' if len(done) != 1 else ''}: {names}")
+            lines.append(ngettext("Made {count} new file: {names}", "Made {count} new files: {names}",
+                                  len(done)).format(count=len(done), names=names))
         if errors:
             result["code"] = 1
-            lines.append("Could not convert:\n" + "\n".join(errors))
+            lines.append(_("Could not convert:\n{errors}").format(errors="\n".join(errors)))
         status.set_text("\n\n".join(lines))
         close.set_sensitive(True)
         close.grab_focus()
@@ -153,7 +155,7 @@ def _show_error(message: str) -> None:
     from gi.repository import Gtk
 
     dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE,
-                               text="Can't do that")
+                               text=_("Can't do that"))
     dialog.format_secondary_text(message)
     dialog.run()
 
@@ -165,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
     size = parser.add_mutually_exclusive_group()
     size.add_argument("--width", type=int)
     size.add_argument("--percent", type=int)
-    parser.add_argument("--no-window", action="store_true", help="print instead of showing a window")
+    parser.add_argument("--no-window", action="store_true", help=_("print instead of showing a window"))
     args = parser.parse_args(argv)
 
     window = not args.no_window

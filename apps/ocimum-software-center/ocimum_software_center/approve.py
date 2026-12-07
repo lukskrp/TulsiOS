@@ -13,6 +13,7 @@ import sys
 
 # The request and the exit codes, shared with SonicDE's Qt window (ADR 0066).
 from tulsi_software.approval import APPROVED, INVALID, REJECTED, parse_request  # noqa: F401
+from tulsi_i18n import _
 
 
 def run_dialog(request: dict) -> int:
@@ -21,14 +22,14 @@ def run_dialog(request: dict) -> int:
     gi.require_version("Gtk", "3.0")
     from gi.repository import GLib, Gtk, Pango
 
-    dialog = Gtk.Dialog(title="Approve System Change", modal=True)
+    dialog = Gtk.Dialog(title=_("Approve System Change"), modal=True)
     dialog.set_default_size(560, -1)
     dialog.set_keep_above(True)
     dialog.set_urgency_hint(True)
     dialog.set_position(Gtk.WindowPosition.CENTER)
 
-    reject = dialog.add_button("Reject", Gtk.ResponseType.REJECT)
-    approve = dialog.add_button("Approve and Apply", Gtk.ResponseType.ACCEPT)
+    reject = dialog.add_button(_("Reject"), Gtk.ResponseType.REJECT)
+    approve = dialog.add_button(_("Approve and Apply"), Gtk.ResponseType.ACCEPT)
     approve.get_style_context().add_class("suggested-action")
     dialog.set_default_response(Gtk.ResponseType.REJECT)
 
@@ -51,23 +52,25 @@ def run_dialog(request: dict) -> int:
         return lbl
 
     esc = GLib.markup_escape_text
-    text.pack_start(label(f"<span size='large' weight='bold'>{esc(request['title'])}</span>"), False, False, 0)
-    text.pack_start(label(f"Requested by {esc(request['requester'])}.", dim=True), False, False, 0)
-    text.pack_start(label(f"<b>Reason given:</b> {esc(request['reason'])}"), False, False, 0)
+    text.pack_start(label(_("<span size='large' weight='bold'>{title}</span>").format(
+        title=esc(request["title"]))), False, False, 0)
+    text.pack_start(label(_("Requested by {requester}.").format(requester=esc(request["requester"])), dim=True),
+                    False, False, 0)
+    text.pack_start(label(_("<b>Reason given:</b> {reason}").format(reason=esc(request["reason"]))), False, False, 0)
     from .model import describe_change
 
     changes = "\n".join(f"• {esc(describe_change(c))}" for c in request["changes"])
-    text.pack_start(label(f"<b>Changes:</b>\n{changes}"), False, False, 0)
+    text.pack_start(label(_("<b>Changes:</b>\n{changes}").format(changes=changes)), False, False, 0)
     text.pack_start(
-        label("The system configuration will be rebuilt. You can undo this later in the "
-              "Software Center's History tab.", dim=True),
+        label(_("The system configuration will be rebuilt. You can undo this later in the "
+              "Software Center's History tab."), dim=True),
         False, False, 0,
     )
     top.pack_start(text, True, True, 0)
     area.pack_start(top, False, False, 0)
 
     if request["diff"]:
-        expander = Gtk.Expander(label="Show the exact change", expanded=True)
+        expander = Gtk.Expander(label=_("Show the exact change"), expanded=True)
         scroller = Gtk.ScrolledWindow(min_content_height=220, max_content_height=360)
         scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True)

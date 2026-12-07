@@ -8,6 +8,8 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from tulsi_i18n import _, ngettext
+
 MIN_QUERY_LENGTH = 2
 MAX_RESULTS = 200
 MAX_LOG_LINES = 2000
@@ -103,9 +105,9 @@ class Package:
         if self.attr != self.title:
             parts.append(self.attr)
         if self.unfree:
-            parts.append("unfree")
+            parts.append(_("unfree"))
         if self.local:
-            parts.append("made on this computer")
+            parts.append(_("made on this computer"))
         return " · ".join(parts)
 
 
@@ -152,30 +154,30 @@ def extensions_of(state: dict) -> list[tuple[str, str]]:
 
 
 _CHANGE_WORDS = {
-    ("+", "licence accepted:"): "Accept the licence of",
-    ("+", "local package"): "Add the package made on this computer:",
-    ("-", "local package"): "Remove the package made on this computer:",
-    ("+", "kept download:"): "Keep the downloaded file of",
-    ("-", "kept download:"): "Stop keeping the downloaded file of",
-    ("+", "package"): "Install",
-    ("-", "package"): "Remove",
-    ("+", "firefox extension"): "Add Firefox extension",
-    ("-", "firefox extension"): "Remove Firefox extension",
-    ("+", "chromium extension"): "Add Chromium extension",
-    ("-", "chromium extension"): "Remove Chromium extension",
+    ("+", "licence accepted:"): _("Accept the licence of"),
+    ("+", "local package"): _("Add the package made on this computer:"),
+    ("-", "local package"): _("Remove the package made on this computer:"),
+    ("+", "kept download:"): _("Keep the downloaded file of"),
+    ("-", "kept download:"): _("Stop keeping the downloaded file of"),
+    ("+", "package"): _("Install"),
+    ("-", "package"): _("Remove"),
+    ("+", "firefox extension"): _("Add Firefox extension"),
+    ("-", "firefox extension"): _("Remove Firefox extension"),
+    ("+", "chromium extension"): _("Add Chromium extension"),
+    ("-", "chromium extension"): _("Remove Chromium extension"),
 }
 
 
 def describe_change(line: str) -> str:
     """Turns a tulsid plan line ("+ package vlc") into a sentence ("Install vlc")."""
-    sign, _, rest = line.partition(" ")
+    sign, _unused, rest = line.partition(" ")
     for (want_sign, kind), verb in _CHANGE_WORDS.items():
         if sign == want_sign and rest.startswith(kind + " "):
             return f"{verb} {rest[len(kind) + 1:]}"
     if sign in "+-" and rest.startswith("service "):
-        name, _, what = rest[len("service "):].partition(" ")
-        verb = {"enabled": "Enable", "disabled": "Disable"}.get(what, "Stop managing")
-        return f"{verb} service {name}"
+        name, _unused, what = rest[len("service "):].partition(" ")
+        verb = {"enabled": _("Enable"), "disabled": _("Disable")}.get(what, _("Stop managing"))
+        return _("{verb} service {name}").format(verb=verb, name=name)
     return line
 
 
@@ -183,7 +185,7 @@ def history_title(summary: str) -> str:
     """'tulsi: undo install cowsay' -> 'Undo: install cowsay'."""
     text = summary.removeprefix("tulsi: ")
     if text.startswith("undo "):
-        return "Undo: " + text[len("undo "):]
+        return _("Undo: ") + text[len("undo "):]
     return text[:1].upper() + text[1:]
 
 
@@ -192,76 +194,76 @@ def history_by(by: str) -> str:
     if not by:
         return ""
     if by == "starah-assistant":
-        return "by the Assistant"
+        return _("by the Assistant")
     if by.startswith("starah-"):
-        return f"by agent {by.removeprefix('starah-')}"
+        return _("by agent {name}").format(name=by.removeprefix("starah-"))
     if by == "root":
-        return "by the system"
-    return f"by {by}"
+        return _("by the system")
+    return _("by {who}").format(who=by)
 
 
 def done_text(label: str) -> str:
     """'Installing vlc' -> 'vlc was installed.'"""
-    verb, _, rest = label.partition(" ")
-    past = {"Installing": "installed", "Removing": "removed", "Adding": "added",
-            "Enabling": "turned on"}.get(verb)
+    verb, _unused, rest = label.partition(" ")
+    past = {"Installing": _("installed"), "Removing": _("removed"), "Adding": _("added"),
+            "Enabling": _("turned on")}.get(verb)
     if past and rest:
-        return f"{rest} was {past}."
+        return _("{name} was {state}.").format(name=rest, state=past)
     if verb == "Undoing":
-        return "The change was undone."
+        return _("The change was undone.")
     if verb == "Upgrading":
-        return "TulsiOS was upgraded. Restart the computer to finish."
-    return "Done."
+        return _("TulsiOS was upgraded. Restart the computer to finish.")
+    return _("Done.")
 
 
 def upgrade_status(info: dict) -> tuple[str, str, bool]:
     """The Updates page for a CheckUpgrade reply: (title, detail, can upgrade)."""
-    current = info.get("currentVersion") or "unknown"
+    current = info.get("currentVersion") or _("unknown")
     if not info.get("following"):
         return (
-            f"TulsiOS {current}",
-            "This system uses a local copy of TulsiOS, so there are no releases to "
-            "upgrade to.",
+            _("TulsiOS {version}").format(version=current),
+            _("This system uses a local copy of TulsiOS, so there are no releases to "
+            "upgrade to."),
             False,
         )
     if info.get("error"):
         return (
-            f"TulsiOS {current}",
-            "Could not check for a newer release. Check the network connection and try "
-            f"again.\n({info['error']})",
+            _("TulsiOS {version}").format(version=current),
+            _("Could not check for a newer release. Check the network connection and try "
+            "again.\n({error})").format(error=info["error"]),
             False,
         )
     if info.get("available"):
-        new = info.get("availableVersion") or "a newer version"
+        new = info.get("availableVersion") or _("a newer version")
         if new == current:
-            detail = f"A newer build of TulsiOS {current} is available, with fixes."
+            detail = _("A newer build of TulsiOS {version} is available, with fixes.").format(version=current)
         else:
-            detail = f"TulsiOS {new} is available. You have {current}."
+            detail = _("TulsiOS {new} is available. You have {current}.").format(new=new, current=current)
         return (
-            f"TulsiOS {new} is available",
-            detail + " Your apps, files and settings stay as they are, and you can "
-            "undo the upgrade in History.",
+            _("TulsiOS {version} is available").format(version=new),
+            detail + _(" Your apps, files and settings stay as they are, and you can "
+            "undo the upgrade in History."),
             True,
         )
-    return (f"TulsiOS {current}", "This is the newest release.", False)
+    return (_("TulsiOS {version}").format(version=current), _("This is the newest release."), False)
 
 
 def relative_time(timestamp: int, now: float | None = None) -> str:
     now = time.time() if now is None else now
     seconds = max(0, int(now - timestamp))
     if seconds < 60:
-        return "just now"
+        return _("just now")
     minutes = seconds // 60
     if minutes < 60:
-        return f"{minutes} minute{'s' if minutes != 1 else ''} ago"
+        return ngettext("{count} minute ago", "{count} minutes ago", minutes).format(count=minutes)
     hours = minutes // 60
     if hours < 24:
-        return f"{hours} hour{'s' if hours != 1 else ''} ago"
+        return ngettext("{count} hour ago", "{count} hours ago", hours).format(count=hours)
     days = hours // 24
     if days == 1:
-        return "yesterday"
+        return _("yesterday")
     if days < 7:
-        return f"{days} days ago"
+        return ngettext("{count} day ago", "{count} days ago", days).format(count=days)
     return time.strftime("%Y-%m-%d", time.localtime(timestamp))
 
 

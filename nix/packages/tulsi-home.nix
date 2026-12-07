@@ -11,6 +11,7 @@
   git,
   coreutils,
   desktop-file-utils,
+  tulsi-i18n,
 }:
 
 let
@@ -39,6 +40,8 @@ python3Packages.buildPythonApplication {
   };
 
   build-system = [ python3Packages.setuptools ];
+
+  dependencies = [ tulsi-i18n ];
 
   nativeCheckInputs = [
     python3Packages.pytestCheckHook

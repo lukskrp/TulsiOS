@@ -10,6 +10,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from tulsi_i18n import _
+
 MAX_CHARS = 40_000
 MAX_BYTES = 50_000_000
 PDF = {".pdf"}
@@ -35,10 +37,10 @@ def _run(argv: list[str], timeout: int = 60) -> str:
     try:
         done = subprocess.run(argv, capture_output=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as e:
-        raise CannotExplain(f"Could not read the file's text: {e}") from e
+        raise CannotExplain(_("Could not read the file's text: {error}").format(error=e)) from e
     if done.returncode != 0:
-        raise CannotExplain("Could not read the file's text: "
-                            + done.stderr.decode(errors="replace").strip()[-300:])
+        raise CannotExplain(_("Could not read the file's text: {error}").format(
+            error=done.stderr.decode(errors="replace").strip()[-300:]))
     return done.stdout.decode("utf-8", errors="replace")
 
 
@@ -47,30 +49,32 @@ def extract(path: Path, which=None) -> str:
     with LibreOffice when it is installed."""
     which = which or shutil.which
     if not path.is_file():
-        raise CannotExplain(f"“{path.name}” is not a file.")
+        raise CannotExplain(_("“{name}” is not a file.").format(name=path.name))
     if path.stat().st_size > MAX_BYTES:
-        raise CannotExplain(f"“{path.name}” is too large to explain (over 50 MB).")
+        raise CannotExplain(_("“{name}” is too large to explain (over 50 MB).").format(name=path.name))
     suffix = path.suffix.lower()
     if suffix in PDF:
         if not which("pdftotext"):
-            raise CannotExplain("Reading PDFs needs pdftotext (poppler-utils).")
+            raise CannotExplain(_("Reading PDFs needs pdftotext (poppler-utils)."))
         text = _run(["pdftotext", "-l", "40", "-layout", str(path), "-"])
     elif suffix in OFFICE:
         office = which("soffice") or which("libreoffice")
         if not office:
             raise CannotExplain(
-                f"Reading “{path.name}” needs LibreOffice: install it from the Software Center.")
+                _("Reading “{name}” needs LibreOffice: install it from the Software Center.").format(
+                    name=path.name))
         text = _run([office, "--headless", "--cat", str(path)], timeout=120)
     else:
         with path.open("rb") as f:
             data = f.read(MAX_CHARS * 4)
         if not _is_text(data):
             raise CannotExplain(
-                f"“{path.name}” isn't text, a PDF or an office document, so the Assistant "
-                "can't read it.")
+                _("“{name}” isn't text, a PDF or an office document, so the Assistant "
+                  "can't read it.").format(name=path.name))
         text = data.decode("utf-8", errors="replace")
     if not text.strip():
-        raise CannotExplain(f"“{path.name}” has no text to explain (a scanned PDF needs OCR first).")
+        raise CannotExplain(
+            _("“{name}” has no text to explain (a scanned PDF needs OCR first).").format(name=path.name))
     return text
 
 

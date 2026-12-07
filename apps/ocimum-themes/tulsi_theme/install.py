@@ -15,6 +15,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from tulsi_i18n import _
+
 from . import palette, store
 
 TEXT_NAMES = re.compile(r"^(LICEN[CS]E|COPYING|CREDITS|AUTHORS|README)(\.(md|txt|rst))?$", re.IGNORECASE)
@@ -33,14 +35,14 @@ def slug_from_url(url: str) -> str:
     name = re.sub(r"-theme$", "", name)
     name = re.sub(r"[^a-z0-9-]+", "-", name).strip("-")
     if not name:
-        raise InstallError(f"can't name a theme after {url!r}")
+        raise InstallError(_("can't name a theme after {url!r}").format(url=url))
     return name
 
 
 def check_url(url: str) -> None:
     # Refuse git options and transport helpers ("ext::", "-u…"), as Omarchy does.
     if url.startswith("-") or "::" in url or not re.match(r"^(https://|git@[\w.-]+:)", url):
-        raise InstallError("only https:// or git@host: repository URLs can be installed")
+        raise InstallError(_("only https:// or git@host: repository URLs can be installed"))
 
 
 def keep(rel: Path) -> bool:
@@ -73,7 +75,7 @@ def install(url: str, slug: str | None = None) -> tuple[store.Theme, list[str]]:
     slug = slug or slug_from_url(url)
     dest = store.user_themes_dir() / slug
     if dest.exists():
-        raise InstallError(f"a theme called {slug!r} is already installed (tulsi-theme remove {slug})")
+        raise InstallError(_("a theme called {slug!r} is already installed (tulsi-theme remove {slug})").format(slug=slug))
     with tempfile.TemporaryDirectory() as tmp:
         clone = Path(tmp) / "repo"
         r = subprocess.run(
@@ -83,9 +85,9 @@ def install(url: str, slug: str | None = None) -> tuple[store.Theme, list[str]]:
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
         )
         if r.returncode != 0:
-            raise InstallError(f"git clone failed: {r.stderr.strip()}")
+            raise InstallError(_("git clone failed: {error}").format(error=r.stderr.strip()))
         if not (clone / "colors.toml").is_file():
-            raise InstallError("that repository has no colors.toml, so it isn't a theme")
+            raise InstallError(_("that repository has no colors.toml, so it isn't a theme"))
         palette.load(clone / "colors.toml")  # refuse a broken palette before keeping anything
         staged = Path(tmp) / slug
         staged.mkdir()
@@ -99,7 +101,7 @@ def install(url: str, slug: str | None = None) -> tuple[store.Theme, list[str]]:
 def remove(slug: str) -> None:
     dest = store.user_themes_dir() / slug
     if not dest.is_dir():
-        raise InstallError(f"{slug!r} is not a theme you installed (stock themes can't be removed)")
+        raise InstallError(_("{slug!r} is not a theme you installed (stock themes can't be removed)").format(slug=slug))
     shutil.rmtree(dest)
 
 

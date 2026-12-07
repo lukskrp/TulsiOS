@@ -15,9 +15,10 @@ import sys
 from importlib import resources
 
 from . import APP_ID, __version__
+from tulsi_i18n import _
 from .actions import Actions, forward
 
-WINDOW_TITLE = "Software Center"
+WINDOW_TITLE = _("Software Center")
 
 
 def requested(argv: list[str]) -> tuple[str, str | None] | None:
@@ -72,9 +73,9 @@ def main() -> int:
         elif action == "apply-ops":
             try:
                 data = json.loads(value)
-                ops, label = data["ops"], data.get("label") or "Applying changes"
+                ops, label = data["ops"], data.get("label") or _("Applying changes")
             except (ValueError, KeyError, TypeError) as e:
-                store.show_message(f"Invalid change request: {e}", error=True)
+                store.show_message(_("Invalid change request: {error}").format(error=e), error=True)
                 return
             store.apply_ops(ops, label)
         elif action == "install-file":
@@ -87,7 +88,7 @@ def main() -> int:
         elif action == "undo":
             store.requestUndo()
         elif action == "undo-change":
-            commit, _, summary = value.partition(" ")
+            commit, _unused, summary = value.partition(" ")
             store.undoChange(commit, summary)
         elif action == "history":
             store.showHistory()
@@ -114,7 +115,7 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 - shown, then quit
         from PySide6.QtWidgets import QMessageBox
 
-        QMessageBox.critical(None, "Cannot connect to the system bus", str(e))
+        QMessageBox.critical(None, _("Cannot connect to the system bus"), str(e))
         return 1
     store = Store(client, main_thread)
     store_ref["store"] = store

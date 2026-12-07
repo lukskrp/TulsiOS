@@ -20,6 +20,7 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 
 from tulsi_theme import apply, install, store  # noqa: E402
 from tulsi_theme.palette import rgb  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 CARD_W, CARD_H = 216, 122
 SWATCHES = ("background", "lighter_background", "foreground", "accent", "red", "yellow", "green", "blue", "magenta")
@@ -113,7 +114,7 @@ class Card(Gtk.FlowBoxChild):
         escaped = GLib.markup_escape_text(theme.name)
         name.set_markup(f"<b>{escaped}</b>" if current else escaped)
         row.pack_start(name, True, True, 0)
-        badge = Gtk.Label(label=("● " if current else "") + ("Dark" if theme.palette.dark else "Light"))
+        badge = Gtk.Label(label=("● " if current else "") + (_("Dark") if theme.palette.dark else _("Light")))
         badge.get_style_context().add_class("dim-label")
         row.pack_end(badge, False, False, 0)
         box.pack_start(row, False, False, 0)
@@ -122,30 +123,30 @@ class Card(Gtk.FlowBoxChild):
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application):
-        super().__init__(application=app, title="Themes")
+        super().__init__(application=app, title=_("Themes"))
         self.set_default_size(1100, 680)
         self.set_icon_name("org.tulsi.Themes")
         self.filter = "all"
         self.selected: store.Theme | None = None
         self.background_index = 0
 
-        header = Gtk.HeaderBar(show_close_button=True, title="Themes")
+        header = Gtk.HeaderBar(show_close_button=True, title=_("Themes"))
         self.set_titlebar(header)
         filters = Gtk.Box(spacing=0)
         filters.get_style_context().add_class("linked")
         group = None
-        for key, label in (("all", "All"), ("dark", "Dark"), ("light", "Light")):
+        for key, label in (("all", _("All")), ("dark", _("Dark")), ("light", _("Light"))):
             b = Gtk.RadioButton.new_with_label_from_widget(group, label)
             b.set_mode(False)
             group = group or b
             b.connect("toggled", self._on_filter, key)
             filters.pack_start(b, False, False, 0)
         header.set_custom_title(filters)
-        install_button = Gtk.Button(label="Install from Git…")
+        install_button = Gtk.Button(label=_("Install from Git…"))
         install_button.connect("clicked", self._on_install)
         header.pack_end(install_button)
         folder = Gtk.Button.new_from_icon_name("folder-open-symbolic", Gtk.IconSize.BUTTON)
-        folder.set_tooltip_text("Open your themes folder")
+        folder.set_tooltip_text(_("Open your themes folder"))
         folder.connect("clicked", self._on_folder)
         header.pack_end(folder)
 
@@ -155,7 +156,7 @@ class Window(Gtk.ApplicationWindow):
         self.infobar.set_no_show_all(True)
         self.info_label = Gtk.Label(xalign=0)
         self.infobar.get_content_area().add(self.info_label)
-        self.undo_button = self.infobar.add_button("Undo", 1)
+        self.undo_button = self.infobar.add_button(_("Undo"), 1)
         self.infobar.connect("response", self._on_info_response)
         outer.pack_start(self.infobar, False, False, 0)
 
@@ -192,19 +193,20 @@ class Window(Gtk.ApplicationWindow):
         self.backgrounds.connect("child-activated", self._on_background)
         box.pack_start(self.backgrounds, False, False, 0)
         actions = Gtk.Box(spacing=6)
-        self.use_button = Gtk.Button(label="Use This Theme")
+        self.use_button = Gtk.Button(label=_("Use This Theme"))
         self.use_button.get_style_context().add_class("suggested-action")
         self.use_button.connect("clicked", self._on_use)
         self.spinner = Gtk.Spinner()
         actions.pack_start(self.use_button, False, False, 0)
         actions.pack_start(self.spinner, False, False, 0)
-        self.remove_button = Gtk.Button(label="Remove")
+        self.remove_button = Gtk.Button(label=_("Remove"))
         self.remove_button.set_no_show_all(True)  # only for themes the person installed
         self.remove_button.connect("clicked", self._on_remove)
         actions.pack_end(self.remove_button, False, False, 0)
         box.pack_start(actions, False, False, 0)
         credits_title = Gtk.Label(xalign=0)
-        credits_title.set_markup("<b>Credits</b>")
+        # Translators: keep the <b> tags
+        credits_title.set_markup(_("<b>Credits</b>"))
         box.pack_start(credits_title, False, False, 0)
         scroller = Gtk.ScrolledWindow()
         self.credits = Gtk.Label(xalign=0, yalign=0, wrap=True, selectable=True)
@@ -221,12 +223,14 @@ class Window(Gtk.ApplicationWindow):
     def show_theme(self, theme: store.Theme) -> None:
         self.selected = theme
         self.background_index = 0
-        current, _ = store.current()
-        state = "  (on now)" if theme.slug == current else ""
+        current, _unused = store.current()
+        state = _("  (on now)") if theme.slug == current else ""
+        kind = _("Dark") if theme.palette.dark else _("Light")
+        origin = _("stock theme") if theme.stock else _("your theme")
+        # Translators: keep the <big>, <b> and <span> tags
         self.title_label.set_markup(
-            f"<big><b>{GLib.markup_escape_text(theme.name)}</b></big>{state}\n"
-            f"<span alpha='70%'>{'Dark' if theme.palette.dark else 'Light'} · "
-            f"{'stock theme' if theme.stock else 'your theme'}</span>"
+            _("<big><b>{name}</b></big>{state}\n<span alpha='70%'>{kind} · {origin}</span>").format(
+                name=GLib.markup_escape_text(theme.name), state=state, kind=kind, origin=origin)
         )
         for child in self.backgrounds.get_children():
             self.backgrounds.remove(child)
@@ -235,7 +239,7 @@ class Window(Gtk.ApplicationWindow):
             img.set_tooltip_text(path.name)
             self.backgrounds.add(img)
         self.backgrounds.show_all()
-        self.credits.set_text(plain(theme.credits) if theme.credits else "This theme has no credits or licence file.")
+        self.credits.set_text(plain(theme.credits) if theme.credits else _("This theme has no credits or licence file."))
         self.remove_button.set_visible(not theme.stock)
         self.preview.queue_draw()
 
@@ -244,7 +248,7 @@ class Window(Gtk.ApplicationWindow):
     def reload(self, select: str | None = None) -> None:
         for child in self.grid.get_children():
             self.grid.remove(child)
-        current, _ = store.current()
+        current, _unused = store.current()
         themes = store.themes()
         for theme in themes.values():
             card = Card(theme, theme.slug == current)
@@ -305,9 +309,9 @@ class Window(Gtk.ApplicationWindow):
 
         def done(_result, error):
             if error:
-                self._say(f"Couldn't switch to {theme.name}: {error}", error=True)
+                self._say(_("Couldn't switch to {name}: {error}").format(name=theme.name, error=error), error=True)
             else:
-                self._say(f"{theme.name} is on.", undo=True)
+                self._say(_("{name} is on.").format(name=theme.name), undo=True)
                 self.reload(select=theme.slug)
 
         self._in_thread(lambda: apply.switch(theme, index), done)
@@ -318,23 +322,24 @@ class Window(Gtk.ApplicationWindow):
 
             def done(slug, error):
                 if error:
-                    self._say(f"Couldn't go back: {error}", error=True)
+                    self._say(_("Couldn't go back: {error}").format(error=error), error=True)
                 elif slug:
-                    self._say("Back to the desktop's own look." if slug == "default" else f"Back to {store.title(slug)}.")
+                    self._say(_("Back to the desktop's own look.") if slug == "default"
+                              else _("Back to {name}.").format(name=store.title(slug)))
                     self.reload(select=slug)
 
             self._in_thread(apply.undo, done)
 
     def _on_install(self, _button) -> None:
-        dialog = Gtk.Dialog(title="Install a Theme from Git", transient_for=self, modal=True)
-        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Install", Gtk.ResponseType.OK)
+        dialog = Gtk.Dialog(title=_("Install a Theme from Git"), transient_for=self, modal=True)
+        dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL, _("Install"), Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
         area = dialog.get_content_area()
         area.set_spacing(8)
         area.set_border_width(12)
         area.add(Gtk.Label(
-            label="The repository's colours, images and text are kept; nothing in it is run.\n"
-            "Omarchy theme repositories work too.",
+            label=_("The repository's colours, images and text are kept; nothing in it is run.\n"
+                    "Omarchy theme repositories work too."),
             xalign=0,
         ))
         entry = Gtk.Entry(placeholder_text="https://github.com/…/…-theme", activates_default=True)
@@ -348,7 +353,7 @@ class Window(Gtk.ApplicationWindow):
 
         def done(result, error):
             if error:
-                self._say(f"Couldn't install that theme: {error}", error=True)
+                self._say(_("Couldn't install that theme: {error}").format(error=error), error=True)
                 return
             theme, _dropped = result
             self.reload(select=theme.slug)
@@ -360,11 +365,11 @@ class Window(Gtk.ApplicationWindow):
         licence = install.licence_text(theme)
         dialog = Gtk.MessageDialog(
             transient_for=self, modal=True, message_type=Gtk.MessageType.INFO,
-            buttons=Gtk.ButtonsType.OK, text=f"{theme.name} is installed",
+            buttons=Gtk.ButtonsType.OK, text=_("{name} is installed").format(name=theme.name),
         )
         dialog.format_secondary_text(
             (licence.strip()[:1500] if licence else
-             "The repository has no licence file. You can use it yourself; check its README before sharing it.")
+             _("The repository has no licence file. You can use it yourself; check its README before sharing it."))
         )
         dialog.run()
         dialog.destroy()

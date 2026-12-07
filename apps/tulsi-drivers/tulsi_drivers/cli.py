@@ -19,20 +19,7 @@ import sys
 from dataclasses import replace
 
 from . import catalogue, config, detect, system
-
-UNFREE_NOTE = (
-    "This driver is unfree. Choosing it turns on unfree software for the whole system\n"
-    "(nixpkgs.config.allowUnfree = true): the Software Center can then install unfree\n"
-    "apps too. NVIDIA's licence: https://www.nvidia.com/en-us/drivers/nvidia-license/"
-)
-
-SECURE_BOOT_NOTE = (
-    "Secure Boot with this computer's own keys (ADR 0063) changes the keys in the\n"
-    "firmware, which no TulsiOS undo reaches. It takes a restart, then clearing the\n"
-    "firmware's Secure Boot keys (Setup Mode) and turning Secure Boot on there; the next\n"
-    "start enrolls this computer's keys and Microsoft's. If Windows uses BitLocker, have\n"
-    "its recovery key at hand. Only the person at the computer decides this, never an agent."
-)
+from tulsi_i18n import _
 
 
 def _current_or_default() -> config.Settings:
@@ -40,7 +27,7 @@ def _current_or_default() -> config.Settings:
     try:
         return system.current_settings()
     except RuntimeError as e:
-        print(f"tulsi-drivers: can't read configuration.nix ({e}); showing the defaults", file=sys.stderr)
+        print(_("tulsi-drivers: can't read configuration.nix ({error}); showing the defaults").format(error=e), file=sys.stderr)
         return config.Settings()
 
 
@@ -68,16 +55,16 @@ def cmd_list(args) -> int:
             tag = f" [{', '.join(tags)}]" if tags else ""
             line = f"  {mark} {c.id}: {c.label}{tag}"
             if not c.available:
-                line += f" — not available: {c.reason}"
+                line += _(" — not available: {reason}").format(reason=c.reason)
             print(line)
         for e in row.extras:
             mark = "[x]" if e.on else "[ ]"
-            line = f"  {mark} {e.id}: {e.label}{' [recommended]' if e.recommended else ''}"
+            line = f"  {mark} {e.id}: {e.label}{_(' [recommended]') if e.recommended else ''}"
             if not e.available:
                 line += f" — {e.reason}"
             print(line)
         if row.action == "firmware-setup":
-            print("  Next step: tulsi-drivers firmware-setup")
+            print(_("  Next step: tulsi-drivers firmware-setup"))
         print()
     return 0
 
@@ -93,10 +80,10 @@ def cmd_recommend(args) -> int:
         print(json.dumps({"settings": rec.to_json(), "change": config.changed(current, rec), "attention": attention}))
         return 0
     if not config.changed(current, rec):
-        print("This computer has the recommended drivers.")
+        print(_("This computer has the recommended drivers."))
         return 0
     print(system.summary(current, rec).replace("Drivers: ", "Recommended: "))
-    print("Apply with: tulsi-drivers set recommended")
+    print(_("Apply with: tulsi-drivers set recommended"))
     return 0
 
 
@@ -123,14 +110,20 @@ def cmd_set(args) -> int:
             ident = ident.lstrip("-")
             row, item = _find(catalogue.rows(hw, new), ident)
             if item is None:
-                print(f"tulsi-drivers: no choice or extra called {ident!r} (see tulsi-drivers list)", file=sys.stderr)
+                print(
+                    _("tulsi-drivers: no choice or extra called {ident!r} (see tulsi-drivers list)").format(ident=ident),
+                    file=sys.stderr,
+                )
                 return 2
             if isinstance(item, catalogue.Choice):
                 if off:
-                    print(f"tulsi-drivers: {ident} is a choice; pick another one instead", file=sys.stderr)
+                    print(_("tulsi-drivers: {ident} is a choice; pick another one instead").format(ident=ident), file=sys.stderr)
                     return 2
                 if not item.available:
-                    print(f"tulsi-drivers: {item.label} isn't available: {item.reason}", file=sys.stderr)
+                    print(
+                        _("tulsi-drivers: {label} isn't available: {reason}").format(label=item.label, reason=item.reason),
+                        file=sys.stderr,
+                    )
                     return 1
                 if row.kind == "gpu":
                     new = replace(new, nvidia=item.settings.nvidia)
@@ -138,7 +131,7 @@ def cmd_set(args) -> int:
                     new = replace(new, broadcom=item.settings.broadcom)
             else:
                 if not item.available:
-                    print(f"tulsi-drivers: {item.label}: {item.reason}", file=sys.stderr)
+                    print(_("tulsi-drivers: {label}: {reason}").format(label=item.label, reason=item.reason), file=sys.stderr)
                     return 1
                 # An extra is one setting, on or off.
                 target = item.settings_off if off else item.settings_on
@@ -149,15 +142,31 @@ def cmd_set(args) -> int:
                 ]
                 new = replace(new, **{k: getattr(target, k) for k in fields})
     if not config.changed(current, new):
-        print("Nothing to change.")
+        print(_("Nothing to change."))
         return 0
     if new.needs_unfree and not (current.unfree or args.accept_unfree):
-        print(UNFREE_NOTE, file=sys.stderr)
-        print("Run again with --accept-unfree to accept.", file=sys.stderr)
+        print(
+            _(
+                "This driver is unfree. Choosing it turns on unfree software for the whole system\n"
+                "(nixpkgs.config.allowUnfree = true): the Software Center can then install unfree\n"
+                "apps too. NVIDIA's licence: https://www.nvidia.com/en-us/drivers/nvidia-license/"
+            ),
+            file=sys.stderr,
+        )
+        print(_("Run again with --accept-unfree to accept."), file=sys.stderr)
         return 3
     if new.secure_boot and not current.secure_boot and not args.accept_firmware_keys:
-        print(SECURE_BOOT_NOTE, file=sys.stderr)
-        print("Run again with --accept-firmware-keys to go ahead.", file=sys.stderr)
+        print(
+            _(
+                "Secure Boot with this computer's own keys (ADR 0063) changes the keys in the\n"
+                "firmware, which no TulsiOS undo reaches. It takes a restart, then clearing the\n"
+                "firmware's Secure Boot keys (Setup Mode) and turning Secure Boot on there; the next\n"
+                "start enrolls this computer's keys and Microsoft's. If Windows uses BitLocker, have\n"
+                "its recovery key at hand. Only the person at the computer decides this, never an agent."
+            ),
+            file=sys.stderr,
+        )
+        print(_("Run again with --accept-firmware-keys to go ahead."), file=sys.stderr)
         return 3
     print(system.summary(current, new))
     if args.dry_run:
@@ -167,8 +176,8 @@ def cmd_set(args) -> int:
     if out:
         print(out)
     if ok and not args.now:
-        print("The new drivers take effect when you restart. If the screen stays black,")
-        print("restart again: the drivers before come back by themselves.")
+        print(_("The new drivers take effect when you restart. If the screen stays black,"))
+        print(_("restart again: the drivers before come back by themselves."))
     return 0 if ok else 1
 
 
@@ -181,11 +190,11 @@ def cmd_status(args) -> int:
     print(system.summary(config.Settings(unfree=current.unfree), current).replace("Drivers: ", "Chosen: "))
     state = trial.get("state", "none")
     if state == "pending":
-        print("A driver change waits for a restart.")
+        print(_("A driver change waits for a restart."))
     elif state == "testing":
-        print("You restarted with a new driver: keep it with `tulsi-drivers keep`, or `tulsi-drivers undo`.")
+        print(_("You restarted with a new driver: keep it with `tulsi-drivers keep`, or `tulsi-drivers undo`."))
     elif state == "reverted":
-        print("The last driver change was undone because it wasn't kept after restarting.")
+        print(_("The last driver change was undone because it wasn't kept after restarting."))
     return 0
 
 
@@ -207,31 +216,32 @@ def cmd_trial(action: str):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tulsi-drivers", description="Drivers for this computer's hardware.")
+    parser = argparse.ArgumentParser(prog="tulsi-drivers", description=_("Drivers for this computer's hardware."))
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("list", help="devices, their drivers and the choices")
+    p = sub.add_parser("list", help=_("devices, their drivers and the choices"))
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_list)
-    p = sub.add_parser("recommend", help="what TulsiOS recommends")
+    p = sub.add_parser("recommend", help=_("what TulsiOS recommends"))
     p.add_argument("--json", action="store_true")
-    p.add_argument("--check", action="store_true", help="exit 10 if a device needs a driver")
+    p.add_argument("--check", action="store_true", help=_("exit 10 if a device needs a driver"))
     p.set_defaults(func=cmd_recommend)
-    p = sub.add_parser("set", help="choose drivers (CHOICE ids from list, or 'recommended')")
+    p = sub.add_parser("set", help=_("choose drivers (CHOICE ids from list, or 'recommended')"))
     p.add_argument("choices", nargs="*")
-    p.add_argument("--off", action="append", default=[], metavar="EXTRA", help="turn an extra off")
-    p.add_argument("--accept-unfree", action="store_true", help="accept the driver's licence and unfree software")
+    p.add_argument("--off", action="append", default=[], metavar="EXTRA", help=_("turn an extra off"))
+    p.add_argument("--accept-unfree", action="store_true", help=_("accept the driver's licence and unfree software"))
     p.add_argument(
-        "--accept-firmware-keys", action="store_true", help="go ahead with Secure Boot's own keys (the person's choice)"
+        "--accept-firmware-keys", action="store_true",
+        help=_("go ahead with Secure Boot's own keys (the person's choice)"),
     )
-    p.add_argument("--dry-run", action="store_true", help="show the new configuration.nix, change nothing")
+    p.add_argument("--dry-run", action="store_true", help=_("show the new configuration.nix, change nothing"))
     p.add_argument("--now", action="store_true", help=argparse.SUPPRESS)  # no restart (tests, extras)
     p.set_defaults(func=cmd_set)
-    p = sub.add_parser("status", help="the drivers chosen, and a change on trial")
+    p = sub.add_parser("status", help=_("the drivers chosen, and a change on trial"))
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
-    sub.add_parser("keep", help="keep the driver change you restarted with").set_defaults(func=cmd_trial("keep"))
-    sub.add_parser("undo", help="undo the driver change on trial").set_defaults(func=cmd_trial("undo"))
-    sub.add_parser("firmware-setup", help="restart into the firmware's settings (Secure Boot's Setup Mode)").set_defaults(
+    sub.add_parser("keep", help=_("keep the driver change you restarted with")).set_defaults(func=cmd_trial("keep"))
+    sub.add_parser("undo", help=_("undo the driver change on trial")).set_defaults(func=cmd_trial("undo"))
+    sub.add_parser("firmware-setup", help=_("restart into the firmware's settings (Secure Boot's Setup Mode)")).set_defaults(
         func=cmd_firmware_setup
     )
     args = parser.parse_args(argv)

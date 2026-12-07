@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 from . import config, container, launchers, rdp, shares
+from tulsi_i18n import _
 
 START_TIMEOUT = 300          # a cold boot of an installed Windows
 
@@ -64,7 +65,7 @@ def ensure_running() -> bool:
     if container.rdp_ready(port):
         return True
     if not container.running():
-        notify("Starting Windows… the first program takes a minute.")
+        notify(_("Starting Windows… the first program takes a minute."))
         container.start()
     return container.wait_ready(port, START_TIMEOUT)
 
@@ -76,7 +77,7 @@ def connect(target: rdp.Target | None, wait: bool = True, timeout: float | None 
         return 3
     touch_used()
     if not ensure_running():
-        notify("Windows didn't start. Open Windows Box to see why.")
+        notify(_("Windows didn't start. Open Windows Box to see why."))
         return 4
     found = session_shares(s)
     shares.ensure(found)
@@ -197,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.run and ready:
         app = launchers.find(apps_dir(), a.run)
         if app is None:
-            print(f"No Windows program {a.run!r}: open Windows Box and refresh its programs.",
+            print(_("No Windows program {id!r}: open Windows Box and refresh its programs.").format(id=a.run),
                   file=sys.stderr)
             return 2
         return connect(rdp.Target(program=app.program, name=app.name, cmd=app.args))

@@ -19,6 +19,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 from . import system  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 APP_ID = "org.tulsi.Drivers"
 
@@ -56,7 +57,7 @@ def _upgrade_result(trial: dict) -> int:
     dialog = Gtk.MessageDialog(
         message_type=Gtk.MessageType.INFO if kept else Gtk.MessageType.WARNING,
         buttons=Gtk.ButtonsType.OK,
-        text="TulsiOS was upgraded" if kept else "The upgrade was undone",
+        text=_("TulsiOS was upgraded") if kept else _("The upgrade was undone"),
     )
     dialog.format_secondary_text(trial.get("notice", ""))
     dialog.set_title("Update Manager")
@@ -75,10 +76,10 @@ def trial_prompt() -> int:
         dialog = Gtk.MessageDialog(
             message_type=Gtk.MessageType.WARNING,
             buttons=Gtk.ButtonsType.OK,
-            text="Your new drivers were undone",
+            text=_("Your new drivers were undone"),
         )
-        dialog.format_secondary_text(f"{_summary(trial)}\n\n{trial.get('notice', '')}")
-        dialog.set_title("Drivers")
+        dialog.format_secondary_text(_("{summary}\n\n{notice}").format(summary=_summary(trial), notice=trial.get("notice", "")))
+        dialog.set_title(_("Drivers"))
         dialog.run()
         dialog.destroy()
         system.trial("dismiss")
@@ -89,21 +90,21 @@ def trial_prompt() -> int:
     dialog = Gtk.MessageDialog(
         message_type=Gtk.MessageType.QUESTION,
         buttons=Gtk.ButtonsType.NONE,
-        text="Do your new drivers work?",
+        text=_("Do your new drivers work?"),
     )
-    dialog.set_title("Drivers")
+    dialog.set_title(_("Drivers"))
     dialog.set_keep_above(True)
-    text = (
-        f"You started with: {_summary(trial)}.\n\nIf the screen, the Wi-Fi and everything else "
+    text = _(
+        "You started with: {summary}.\n\nIf the screen, the Wi-Fi and everything else "
         "work, keep them. Otherwise go back to the drivers before."
-    )
+    ).format(summary=_summary(trial))
     if grub:
-        text += " If you don't answer within 10 minutes, they are undone."
+        text += _(" If you don't answer within 10 minutes, they are undone.")
     else:
-        text += " (Restarting without keeping them also goes back.)"
+        text += _(" (Restarting without keeping them also goes back.)")
     dialog.format_secondary_text(text)
-    dialog.add_button("Go Back", Gtk.ResponseType.REJECT)
-    keep = dialog.add_button("Keep", Gtk.ResponseType.ACCEPT)
+    dialog.add_button(_("Go Back"), Gtk.ResponseType.REJECT)
+    keep = dialog.add_button(_("Keep"), Gtk.ResponseType.ACCEPT)
     keep.get_style_context().add_class("suggested-action")
     response = dialog.run()
     dialog.destroy()
@@ -117,18 +118,18 @@ def trial_prompt() -> int:
 
 def _go_back() -> int:
     """Undo (a rebuild, minutes) with a window saying so, then offer to restart."""
-    win = Gtk.Window(title="Drivers", default_width=420)
+    win = Gtk.Window(title=_("Drivers"), default_width=420)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=18)
-    label = Gtk.Label(label="Going back to the drivers before… (this takes a few minutes)", wrap=True, xalign=0)
+    label = Gtk.Label(label=_("Going back to the drivers before… (this takes a few minutes)"), wrap=True, xalign=0)
     spinner = Gtk.Spinner()
     spinner.start()
     box.pack_start(label, False, False, 0)
     box.pack_start(spinner, False, False, 0)
     buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END)
-    restart = Gtk.Button(label="Restart Now", sensitive=False)
+    restart = Gtk.Button(label=_("Restart Now"), sensitive=False)
     restart.get_style_context().add_class("suggested-action")
     restart.connect("clicked", lambda _b: system.restart())
-    close = Gtk.Button(label="Close")
+    close = Gtk.Button(label=_("Close"))
     close.connect("clicked", lambda _b: Gtk.main_quit())
     buttons.pack_start(close, False, False, 0)
     buttons.pack_start(restart, False, False, 0)
@@ -142,11 +143,11 @@ def _go_back() -> int:
         spinner.stop()
         result["ok"] = ok
         if ok:
-            label.set_text("Done. Restart to use the drivers before.")
+            label.set_text(_("Done. Restart to use the drivers before."))
             restart.set_sensitive(True)
         else:
-            last = out.strip().splitlines()[-1] if out.strip() else "unknown error"
-            label.set_text(f"Could not go back: {last}\nRestarting without keeping the new drivers also goes back.")
+            last = out.strip().splitlines()[-1] if out.strip() else _("unknown error")
+            label.set_text(_("Could not go back: {last}\nRestarting without keeping the new drivers also goes back.").format(last=last))
         return GLib.SOURCE_REMOVE
 
     def work() -> None:

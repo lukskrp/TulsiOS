@@ -8,12 +8,13 @@ import os
 from typing import Callable
 
 from .agent import ToolCall, Turn
+from tulsi_i18n import _
 
 DEFAULT_MODEL = "claude-opus-5-5"
 MODELS = {
-    "claude-opus-5-5": "Claude Opus 5.5 (most capable)",
-    "claude-sonnet-5-5": "Claude Sonnet 5.5 (faster)",
-    "claude-haiku-5-5": "Claude Haiku 5.5 (fastest, cheapest)",
+    "claude-opus-5-5": _("Claude Opus 5.5 (most capable)"),
+    "claude-sonnet-5-5": _("Claude Sonnet 5.5 (faster)"),
+    "claude-haiku-5-5": _("Claude Haiku 5.5 (fastest, cheapest)"),
 }
 EFFORTS = ("low", "medium", "high")
 DEFAULT_EFFORT = "medium"
@@ -40,7 +41,8 @@ class ClaudeProvider:
         try:
             self.client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
         except anthropic.AnthropicError as e:
-            raise ProviderError(f"No Anthropic API key is configured ({e}).", needs_key=True) from e
+            raise ProviderError(_("No Anthropic API key is configured ({error}).").format(error=e),
+                                needs_key=True) from e
         self.model = model
         self.effort = effort
 
@@ -52,7 +54,7 @@ class ClaudeProvider:
                 # A streamed tool input the SDK could not parse at all: the
                 # tool_use never completed, so re-issue the turn (bounded).
                 if attempt == JSON_RETRIES:
-                    raise ProviderError("The model produced an unreadable tool call. Please try again.")
+                    raise ProviderError(_("The model produced an unreadable tool call. Please try again."))
         raise AssertionError("unreachable")
 
     def _stream(self, system: str, tools: list[dict], messages: list[dict],
@@ -81,28 +83,33 @@ class ClaudeProvider:
                             on_thinking(event.delta.thinking)
                 message = stream.get_final_message()
         except anthropic.AuthenticationError as e:
-            raise ProviderError("The Anthropic API key was rejected. Check it in Settings.", needs_key=True) from e
+            raise ProviderError(_("The Anthropic API key was rejected. Check it in Settings."), needs_key=True) from e
         except anthropic.PermissionDeniedError as e:
-            raise ProviderError(f"This API key may not use {self.model}: {e.message}") from e
+            raise ProviderError(_("This API key may not use {model}: {detail}").format(
+                model=self.model, detail=e.message)) from e
         except anthropic.NotFoundError as e:
-            raise ProviderError(f"Model {self.model} is not available: {e.message}") from e
+            raise ProviderError(_("Model {model} is not available: {detail}").format(
+                model=self.model, detail=e.message)) from e
         except anthropic.RateLimitError as e:
-            raise ProviderError("Rate limited by the Anthropic API. Wait a moment and try again.") from e
+            raise ProviderError(_("Rate limited by the Anthropic API. Wait a moment and try again.")) from e
         except anthropic.BadRequestError as e:
-            raise ProviderError(f"The request was rejected: {e.message}") from e
+            raise ProviderError(_("The request was rejected: {detail}").format(detail=e.message)) from e
         except anthropic.APIStatusError as e:
-            raise ProviderError(f"Anthropic API error ({e.status_code}). Try again later.") from e
+            raise ProviderError(_("Anthropic API error ({status}). Try again later.").format(
+                status=e.status_code)) from e
         except anthropic.APIConnectionError as e:
-            raise ProviderError("Cannot reach the Anthropic API. Check your internet connection.") from e
+            raise ProviderError(_("Cannot reach the Anthropic API. Check your internet connection.")) from e
 
         text = "".join(b.text for b in message.content if b.type == "text")
         calls = [ToolCall(b.id, b.name, b.input) for b in message.content if b.type == "tool_use"]
         refusal = ""
         if message.stop_reason == "refusal":
             details = getattr(message, "stop_details", None)
-            refusal = "The model declined this request" + (
-                f": {details.explanation}" if details is not None and getattr(details, "explanation", None) else "."
-            )
+            if details is not None and getattr(details, "explanation", None):
+                refusal = _("The model declined this request: {explanation}").format(
+                    explanation=details.explanation)
+            else:
+                refusal = _("The model declined this request.")
         return Turn(message.content, text, calls, message.stop_reason or "end_turn", refusal)
 
 

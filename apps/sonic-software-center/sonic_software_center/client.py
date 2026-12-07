@@ -18,6 +18,7 @@ from jeepney.bus_messages import message_bus
 from jeepney.low_level import HeaderFields, MessageFlag
 from jeepney.io.threading import DBusRouter, open_dbus_connection
 from PySide6.QtCore import QObject, Signal
+from tulsi_i18n import _
 
 from .mainthread import MainThread
 
@@ -45,7 +46,7 @@ class TulsiError(Exception):
     @classmethod
     def from_dbus(cls, name: str, message: str) -> "TulsiError":
         if name in UNAVAILABLE:
-            return cls("Unavailable", "The TulsiOS system service (tulsid) is not running.")
+            return cls("Unavailable", _("The TulsiOS system service (tulsid) is not running."))
         kind = name.rsplit(".", 1)[-1] if name.startswith("org.tulsi.Error.") else "Error"
         return cls(kind, message)
 
@@ -103,7 +104,8 @@ class Client(QObject):
             try:
                 reply = self._router.send_and_get_reply(msg, timeout=timeout)
             except Exception as e:  # noqa: BLE001 - the connection or a timeout
-                self._main.post(lambda: on_error(TulsiError("Error", f"No reply from tulsid: {e}")))
+                text = _("No reply from tulsid: {error}").format(error=e)
+                self._main.post(lambda: on_error(TulsiError("Error", text)))
                 return
             if reply.header.message_type == MessageType.error:
                 name = reply.header.fields.get(HeaderFields.error_name, "")
@@ -115,7 +117,8 @@ class Client(QObject):
                 try:
                     value = json.loads(value)
                 except (TypeError, ValueError) as e:
-                    self._main.post(lambda: on_error(TulsiError("Error", f"Unexpected reply from tulsid: {e}")))
+                    text = _("Unexpected reply from tulsid: {error}").format(error=e)
+                    self._main.post(lambda: on_error(TulsiError("Error", text)))
                     return
             self._main.post(lambda: on_ok(value))
 

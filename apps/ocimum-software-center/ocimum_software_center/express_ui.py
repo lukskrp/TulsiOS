@@ -12,8 +12,12 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import express_model as em  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
-INTRO = (
+
+def express_intro() -> str:
+    """What Express is, for the AI Agents and Express pages."""
+    return _(
     "Express installs the newest release right away, for you alone, into the Express "
     "folder in your home, without waiting for TulsiOS to package it. Agents from Express "
     "still start under Starah. Express has its own Undo."
@@ -47,7 +51,7 @@ class Express:
     def _done(self, ok: bool, out: str) -> bool:
         self.busy = False
         last = out.strip().splitlines()[-1] if out.strip() else ""
-        self._say(last if ok else f"Express: {last or 'it did not work'}", error=not ok)
+        self._say(last if ok else _("Express: {last}").format(last=last or _("it did not work")), error=not ok)
         self.refresh()
         return False
 
@@ -64,20 +68,21 @@ class Express:
             if not self._licence(agent):
                 return
             accept = True
-        self._run(em.command("add", spec, accept), f"Adding {agent.title if agent else spec} to Express…")
+        name = agent.title if agent else spec
+        self._run(em.command("add", spec, accept), _("Adding {name} to Express…").format(name=name))
 
     def _licence(self, agent: em.ExpressAgent) -> bool:
         lic = agent.licence or {}
         dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
                                    message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
-                                   text=f"{agent.title} is unfree software")
+                                   text=_("{title} is unfree software").format(title=agent.title))
         url = GLib.markup_escape_text(lic.get("url", ""))
         name = GLib.markup_escape_text(lic.get("name", "its licence"))
         dialog.format_secondary_markup(
-            f"Its makers' terms apply: <a href=\"{url}\">{name}</a>. Express installs it for "
-            "you alone, in your Express folder.")
-        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-        dialog.add_button("_Accept and Add", Gtk.ResponseType.OK)
+            _("Its makers' terms apply: <a href=\"{url}\">{name}</a>. Express installs it for "
+            "you alone, in your Express folder.").format(url=url, name=name))
+        dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("_Accept and Add"), Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
         answer = dialog.run()
         dialog.destroy()
@@ -94,9 +99,9 @@ class Express:
             return None
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         heading = Gtk.Label(xalign=0, margin_top=6)
-        heading.set_markup("<b>Newest now, with Express</b>")
+        heading.set_markup(_("<b>Newest now, with Express</b>"))
         box.pack_start(heading, False, False, 0)
-        note = Gtk.Label(label=INTRO, xalign=0, wrap=True)
+        note = Gtk.Label(label=express_intro(), xalign=0, wrap=True)
         note.get_style_context().add_class("dim-label")
         box.pack_start(note, False, False, 0)
         self.agent_list = Gtk.ListBox()
@@ -120,22 +125,23 @@ class Express:
             tool = em.tool_for(agent.spec, tools)
             row = Gtk.Box(spacing=8, margin=6)
             label = Gtk.Label(xalign=0)
-            state = (f"{tool.version} in Express" if tool else "not in Express")
-            label.set_markup(f"{GLib.markup_escape_text(agent.title)}  "
-                             f"<span alpha='60%'>{GLib.markup_escape_text(state)}</span>")
+            state = (_("{version} in Express").format(version=tool.version) if tool
+                     else _("not in Express"))
+            label.set_markup(_("{title}  <span alpha='60%'>{state}</span>").format(
+                title=GLib.markup_escape_text(agent.title), state=GLib.markup_escape_text(state)))
             row.pack_start(label, True, True, 0)
             if tool:
-                up = Gtk.Button.new_with_label("Update")
+                up = Gtk.Button.new_with_label(_("Update"))
                 up.connect("clicked", lambda _b, t=tool: self._run(
-                    em.command("upgrade", t.tool), f"Looking for a newer {t.name}…"))
+                    em.command("upgrade", t.tool), _("Looking for a newer {name}…").format(name=t.name)))
                 row.pack_end(up, False, False, 0)
-                rm = Gtk.Button.new_with_label("Remove")
+                rm = Gtk.Button.new_with_label(_("Remove"))
                 rm.connect("clicked", lambda _b, t=tool: self._run(
-                    em.command("remove", t.tool), f"Removing {t.name} from Express…"))
+                    em.command("remove", t.tool), _("Removing {name} from Express…").format(name=t.name)))
                 row.pack_end(rm, False, False, 0)
             else:
-                add = Gtk.Button.new_with_label("Newest Now (Express)")
-                add.get_accessible().set_name(f"Add the newest {agent.title} with Express")
+                add = Gtk.Button.new_with_label(_("Newest Now (Express)"))
+                add.get_accessible().set_name(_("Add the newest {name} with Express").format(name=agent.title))
                 add.connect("clicked", lambda _b, a=agent: self.add(a.spec, a))
                 row.pack_end(add, False, False, 0)
             self.agent_list.add(row)
@@ -145,20 +151,20 @@ class Express:
 
     def page(self) -> Gtk.Widget:
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=12)
-        intro = Gtk.Label(label=INTRO + " Programs from Express come first: they're used "
-                          "instead of the ones TulsiOS installed.", xalign=0, wrap=True)
+        intro = Gtk.Label(label=express_intro() + " " + _("Programs from Express come first: they're used "
+                          "instead of the ones TulsiOS installed."), xalign=0, wrap=True)
         page.pack_start(intro, False, False, 0)
         buttons = Gtk.Box(spacing=8)
-        add = Gtk.Button.new_with_mnemonic("_Add a Tool…")
+        add = Gtk.Button.new_with_mnemonic(_("_Add a Tool…"))
         add.connect("clicked", lambda _b: self._add_dialog())
         buttons.pack_start(add, False, False, 0)
-        update = Gtk.Button.new_with_mnemonic("_Update All")
-        update.connect("clicked", lambda _b: self._run(em.command("upgrade"), "Looking for newer releases…"))
+        update = Gtk.Button.new_with_mnemonic(_("_Update All"))
+        update.connect("clicked", lambda _b: self._run(em.command("upgrade"), _("Looking for newer releases…")))
         buttons.pack_start(update, False, False, 0)
-        undo = Gtk.Button.new_with_mnemonic("_Undo Last Change")
-        undo.connect("clicked", lambda _b: self._run(em.command("undo"), "Undoing…"))
+        undo = Gtk.Button.new_with_mnemonic(_("_Undo Last Change"))
+        undo.connect("clicked", lambda _b: self._run(em.command("undo"), _("Undoing…")))
         buttons.pack_start(undo, False, False, 0)
-        history = Gtk.Button.new_with_mnemonic("_History")
+        history = Gtk.Button.new_with_mnemonic(_("_History"))
         history.connect("clicked", lambda _b: self._history())
         buttons.pack_start(history, False, False, 0)
         page.pack_start(buttons, False, False, 0)
@@ -179,25 +185,27 @@ class Express:
         for child in self.page_list.get_children():
             self.page_list.remove(child)
         if not tools:
-            empty = Gtk.Label(label="Nothing in Express yet. Add a Tool…, or an agent from the AI Agents page.",
+            empty = Gtk.Label(label=_("Nothing in Express yet. Add a Tool…, or an agent from the AI Agents page."),
                               xalign=0, wrap=True, margin=12)
             empty.get_style_context().add_class("dim-label")
             self.page_list.add(empty)
         for t in tools:
             row = Gtk.Box(spacing=8, margin=6)
             text = Gtk.Label(xalign=0)
-            follow = "follows the newest release" if t.follows_newest else "kept at this version"
-            programs = ", ".join(t.programs) or "no programs"
-            under = " · starts under Starah" if t.agent else ""
-            text.set_markup(f"<b>{GLib.markup_escape_text(t.name)}</b> {GLib.markup_escape_text(t.version)}\n"
-                            f"<span alpha='60%'>{GLib.markup_escape_text(t.tool)} · {follow} · "
-                            f"{GLib.markup_escape_text(programs)}{under}</span>")
+            follow = _("follows the newest release") if t.follows_newest else _("kept at this version")
+            programs = ", ".join(t.programs) or _("no programs")
+            under = _(" · starts under Starah") if t.agent else ""
+            text.set_markup(_("<b>{name}</b> {version}\n"
+                              "<span alpha='60%'>{tool} · {follow} · {programs}{under}</span>").format(
+                name=GLib.markup_escape_text(t.name), version=GLib.markup_escape_text(t.version),
+                tool=GLib.markup_escape_text(t.tool), follow=follow,
+                programs=GLib.markup_escape_text(programs), under=under))
             row.pack_start(text, True, True, 0)
-            rm = Gtk.Button.new_with_label("Remove")
-            rm.connect("clicked", lambda _b, x=t: self._run(em.command("remove", x.tool), f"Removing {x.name}…"))
+            rm = Gtk.Button.new_with_label(_("Remove"))
+            rm.connect("clicked", lambda _b, x=t: self._run(em.command("remove", x.tool), _("Removing {name}…").format(name=x.name)))
             row.pack_end(rm, False, False, 0)
-            up = Gtk.Button.new_with_label("Update")
-            up.connect("clicked", lambda _b, x=t: self._run(em.command("upgrade", x.tool), f"Updating {x.name}…"))
+            up = Gtk.Button.new_with_label(_("Update"))
+            up.connect("clicked", lambda _b, x=t: self._run(em.command("upgrade", x.tool), _("Updating {name}…").format(name=x.name)))
             row.pack_end(up, False, False, 0)
             self.page_list.add(row)
         self.page_list.show_all()
@@ -210,24 +218,24 @@ class Express:
     def _history(self) -> None:
         ok, out = em.run([em.program() or "tulsi-express", "history"])
         dialog = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.INFO,
-                                   buttons=Gtk.ButtonsType.CLOSE, text="Express's history")
-        dialog.format_secondary_text(out if ok and out else "No changes yet.")
+                                   buttons=Gtk.ButtonsType.CLOSE, text=_("Express's history"))
+        dialog.format_secondary_text(out if ok and out else _("No changes yet."))
         dialog.run()
         dialog.destroy()
 
     def _add_dialog(self) -> None:
         """A tool by name: mise's registry, searched as you type, or any mise spec."""
-        dialog = Gtk.Dialog(title="Add a Tool to Express", transient_for=self.window, modal=True)
+        dialog = Gtk.Dialog(title=_("Add a Tool to Express"), transient_for=self.window, modal=True)
         dialog.set_default_size(520, 460)
-        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-        add = dialog.add_button("_Add", Gtk.ResponseType.OK)
+        dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        add = dialog.add_button(_("_Add"), Gtk.ResponseType.OK)
         add.get_style_context().add_class("suggested-action")
         dialog.set_default_response(Gtk.ResponseType.OK)
         area = dialog.get_content_area()
         area.set_spacing(8)
         area.set_border_width(12)
-        area.pack_start(Gtk.Label(label="A tool's name (node, go, ripgrep, …) or a mise spec "
-                                  "(npm:@scope/package, pipx:package, name@version).",
+        area.pack_start(Gtk.Label(label=_("A tool's name (node, go, ripgrep, …) or a mise spec "
+                                  "(npm:@scope/package, pipx:package, name@version)."),
                                   xalign=0, wrap=True), False, False, 0)
         entry = Gtk.SearchEntry()
         entry.set_activates_default(True)
@@ -240,7 +248,7 @@ class Express:
         filtered.set_visible_func(
             lambda model, it, _d: entry.get_text().lower() in model[it][0].lower())
         view = Gtk.TreeView(model=filtered, headers_visible=True)
-        for i, title in enumerate(("Tool", "From")):
+        for i, title in enumerate((_("Tool"), _("From"))):
             view.append_column(Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=i))
         view.connect("row-activated", lambda v, path, _c: (
             entry.set_text(filtered[path][0]), dialog.response(Gtk.ResponseType.OK)))

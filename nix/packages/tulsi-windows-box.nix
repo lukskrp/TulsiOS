@@ -7,6 +7,7 @@
   wrapGAppsHook3,
   gobject-introspection,
   gtk3,
+  tulsi-i18n,
 }:
 
 let
@@ -28,7 +29,10 @@ python3Packages.buildPythonApplication {
     gobject-introspection
   ];
   buildInputs = [ gtk3 ];
-  dependencies = [ python3Packages.pygobject3 ];
+  dependencies = [
+    python3Packages.pygobject3
+    tulsi-i18n
+  ];
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook ];
   pythonImportsCheck = [

@@ -7,6 +7,7 @@
   gobject-introspection,
   otk,
   librsvg,
+  tulsi-i18n,
 }:
 
 let
@@ -32,7 +33,10 @@ python3Packages.buildPythonApplication {
     otk # Otk-3.0 / Odk-3.0 typelibs (otk propagates graphene for Osk-3.0)
     librsvg # the SVG wallpaper, through gdk-pixbuf
   ];
-  dependencies = with python3Packages; [ pygobject3 ];
+  dependencies = [
+    python3Packages.pygobject3
+    tulsi-i18n
+  ];
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook ];
   pythonImportsCheck = [

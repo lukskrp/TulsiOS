@@ -23,6 +23,7 @@ from .config import Config  # noqa: E402
 from .greetd import Greetd, GreetdError  # noqa: E402
 from .login import Failed, Login, Notice, Prompt, Started  # noqa: E402
 from .sessions import find_sessions  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 CSS = """
 window.ocimum-greeter {
@@ -69,9 +70,9 @@ class GreeterWindow:
         card.pack_start(title, False, False, 0)
         card.pack_start(self.clock, False, False, 6)
 
-        self.user_entry = Gtk.Entry(placeholder_text="User name")
+        self.user_entry = Gtk.Entry(placeholder_text=_("User name"))
         self.user_entry.set_text(config.last_user() or "")
-        self.password_entry = Gtk.Entry(placeholder_text="Password", visibility=False)
+        self.password_entry = Gtk.Entry(placeholder_text=_("Password"), visibility=False)
         self.password_entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
         card.pack_start(self.user_entry, False, False, 0)
         card.pack_start(self.password_entry, False, False, 0)
@@ -87,13 +88,13 @@ class GreeterWindow:
         self.message.get_style_context().add_class("message")
         card.pack_start(self.message, False, False, 0)
 
-        self.login_button = Gtk.Button(label="Log in")
+        self.login_button = Gtk.Button(label=_("Log in"))
         self.login_button.get_style_context().add_class("suggested-action")
         card.pack_start(self.login_button, False, False, 0)
 
         power = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         power.set_halign(Gtk.Align.CENTER)
-        for label, action in (("Restart", "reboot"), ("Shut down", "poweroff")):
+        for label, action in ((_("Restart"), "reboot"), (_("Shut down"), "poweroff")):
             button = Gtk.Button(label=label)
             button.get_style_context().add_class("flat")
             button.connect("clicked", self._on_power, action)
@@ -112,7 +113,7 @@ class GreeterWindow:
         GLib.timeout_add_seconds(10, self._update_clock)
 
         if not self.sessions:
-            self._show_message("No desktop sessions are installed.", error=True)
+            self._show_message(_("No desktop sessions are installed."), error=True)
             self.login_button.set_sensitive(False)
         self.session_combo.set_visible(len(self.sessions) > 1)
         self.session_combo.set_no_show_all(len(self.sessions) <= 1)
@@ -227,7 +228,7 @@ class GreeterWindow:
         self.awaiting_answer = False
         self.password_entry.set_text("")
         self.password_entry.set_visibility(False)
-        self.password_entry.set_placeholder_text("Password")
+        self.password_entry.set_placeholder_text(_("Password"))
 
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
@@ -252,8 +253,8 @@ class GreeterWindow:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ocimum-greeter", description="Ocimum's login screen for greetd")
-    parser.add_argument("--config", required=True, help="JSON configuration (written by the NixOS module)")
+    parser = argparse.ArgumentParser(prog="ocimum-greeter", description=_("Ocimum's login screen for greetd"))
+    parser.add_argument("--config", required=True, help=_("JSON configuration (written by the NixOS module)"))
     args = parser.parse_args(argv)
 
     config = Config.load(args.config)

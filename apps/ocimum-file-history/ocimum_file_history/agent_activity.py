@@ -22,6 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import history
+from tulsi_i18n import _
 
 AGENT_PREFIX = "starah-"
 
@@ -73,15 +74,15 @@ def change_title(summary: str) -> str:
     """"tulsi: install cowsay" → "Installed cowsay"-style wording stays tulsid's own,
     without its prefix."""
     text = summary.removeprefix("tulsi: ").strip()
-    return text[:1].upper() + text[1:] if text else "A system change"
+    return text[:1].upper() + text[1:] if text else _("A system change")
 
 
 def approval_text(by: str) -> str:
     if not by or by == "unknown":
         return ""
     if by in ("the agent's level", "your rules"):
-        return f"allowed by {by}"
-    return f"approved by {by}"
+        return _("allowed by {by}").format(by=by)
+    return _("approved by {by}").format(by=by)
 
 
 def build(audit: list[dict], changes: list[dict], me: str) -> list[Item]:
@@ -139,8 +140,8 @@ def build(audit: list[dict], changes: list[dict], me: str) -> list[Item]:
                 kind="session",
                 time=int(e.get("time", 0)),
                 agent=e.get("agent", ""),
-                title=f"Worked in {where}" if e.get("interactive") and where
-                else "Ran a task in its own workspace",
+                title=_("Worked in {where}").format(where=where) if e.get("interactive") and where
+                else _("Ran a task in its own workspace"),
                 on_my_files=on_my_files,
                 shared=s.get("shared", e.get("cwd", "")),
                 pre=int(pre) if pre not in (None, "") else None,
@@ -161,7 +162,7 @@ def build(audit: list[dict], changes: list[dict], me: str) -> list[Item]:
                     kind="refused",
                     time=int(e.get("time", 0)),
                     agent=e.get("agent", ""),
-                    title=f"Not allowed: {what}",
+                    title=_("Not allowed: {what}").format(what=what),
                     detail=result.get("why", ""),
                 )
             )
@@ -171,8 +172,8 @@ def build(audit: list[dict], changes: list[dict], me: str) -> list[Item]:
                     kind="refused",
                     time=int(e.get("time", 0)),
                     agent=e.get("agent", ""),
-                    title=f"You turned down: {e.get('action', '')}",
-                    detail=f"request {e.get('id')}",
+                    title=_("You turned down: {action}").format(action=e.get("action", "")),
+                    detail=_("request {id}").format(id=e.get("id")),
                 )
             )
 
@@ -193,7 +194,7 @@ def parse_status(text: str, home: Path) -> list[FileChange]:
     out = []
     home = Path(home)
     for line in text.splitlines():
-        flags, _, path = line.partition(" ")
+        flags, _unused, path = line.partition(" ")
         if not flags or not path:
             continue
         kind = kinds.get(flags[0])
@@ -228,9 +229,9 @@ def put_back(change: FileChange, pre: int) -> str:
     if change.kind == "added":
         if change.path.exists() or change.path.is_symlink():
             history.trash(change.path)
-        return f"moved {change.path.name} to the trash"
+        return _("moved {name} to the trash").format(name=change.path.name)
     version = history.version_at(change.path, pre)
     if version is None:
-        raise RuntimeError(f"{change.path} is not in snapshot {pre}")
+        raise RuntimeError(_("{path} is not in snapshot {number}").format(path=change.path, number=pre))
     history.restore(change.path, version)
-    return f"put back {change.path.name}"
+    return _("put back {name}").format(name=change.path.name)

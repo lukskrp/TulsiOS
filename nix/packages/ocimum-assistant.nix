@@ -7,6 +7,7 @@
   gtk3,
   libsecret,
   poppler-utils,
+  tulsi-i18n,
 }:
 
 let
@@ -35,6 +36,7 @@ python3Packages.buildPythonApplication {
   dependencies = with python3Packages; [
     pygobject3
     anthropic
+    tulsi-i18n
   ];
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook ];

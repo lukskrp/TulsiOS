@@ -17,18 +17,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import config
+from tulsi_i18n import _
 
 # Ports TulsiOS's own features open (nix/modules/*), shown with their reason.
 REASONS = {
-    "53317/tcp": "LocalSend",
-    "53317/udp": "LocalSend",
-    "631/tcp": "Printers (CUPS)",
-    "631/udp": "Printers (CUPS)",
-    "5353/udp": "Finding printers and devices (mDNS)",
-    "6566/tcp": "Scanners (SANE)",
-    "8612/udp": "Scanners (SANE)",
-    "7236/tcp": "Network Displays (Miracast)",
-    "7237/tcp": "Network Displays (Chromecast)",
+    "53317/tcp": _("LocalSend"),
+    "53317/udp": _("LocalSend"),
+    "631/tcp": _("Printers (CUPS)"),
+    "631/udp": _("Printers (CUPS)"),
+    "5353/udp": _("Finding printers and devices (mDNS)"),
+    "6566/tcp": _("Scanners (SANE)"),
+    "8612/udp": _("Scanners (SANE)"),
+    "7236/tcp": _("Network Displays (Miracast)"),
+    "7237/tcp": _("Network Displays (Chromecast)"),
 }
 
 
@@ -67,7 +68,7 @@ def apply(new: config.Settings) -> tuple[bool, str]:
     old = config.parse(text)
     updated = config.with_settings(text, new)
     if updated == text:
-        return True, "Nothing to change."
+        return True, _("Nothing to change.")
     path = state_dir() / "firewall-configuration.nix"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(updated)
@@ -93,7 +94,7 @@ def open_in(zone: str) -> tuple[list[str], list[str]]:
 
 def opened_by_tulsios(settings: config.Settings) -> list[tuple[str, str]]:
     """[(port, reason)] open on home networks that the person's rules don't explain."""
-    ports, _ = open_in("home")
+    ports, _unused = open_in("home")
     own = {r.what for r in settings.rules}
     return [(p, REASONS.get(p, "TulsiOS")) for p in ports if p not in own]
 
@@ -145,7 +146,7 @@ def networks() -> list[Network]:
 def set_profile(network: str, profile: str) -> tuple[bool, str]:
     """Put a connection (name or UUID) in the home or public profile, now and from now on."""
     if profile not in config.PROFILES:
-        return False, f"Unknown profile {profile!r}: home or public."
+        return False, _("Unknown profile {profile!r}: home or public.").format(profile=profile)
     changed = _nmcli("connection", "modify", network, "connection.zone", profile)
     if changed.returncode != 0:
         return False, (changed.stderr or changed.stdout).strip()

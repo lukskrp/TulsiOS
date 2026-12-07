@@ -35,6 +35,8 @@ import sys
 import time
 from pathlib import Path
 
+from tulsi_i18n import _, ngettext
+
 from . import aur, core, ops
 
 
@@ -46,7 +48,7 @@ def ask(question: str) -> bool:
     if not sys.stdin.isatty():
         return False
     try:
-        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+        return input(_("{question} [y/N] ").format(question=question)).strip().lower() in ("y", "yes")
     except EOFError:
         return False
 
@@ -60,13 +62,13 @@ def make_review(noconfirm: bool):
         print(f"\n━━━ {build.base} from the AUR: its PKGBUILD ━━━", file=sys.stderr)
         print((folder / "PKGBUILD").read_text(errors="replace"), file=sys.stderr)
         if others:
-            print(f"(Also in it: {', '.join(others)}; see {folder})", file=sys.stderr)
-        print("AUR packages are written by anyone. The PKGBUILD runs as you while it is built,\n"
-              "and TulsiOS hasn't checked it.", file=sys.stderr)
+            print(_("(Also in it: {files}; see {folder})").format(files=", ".join(others), folder=folder), file=sys.stderr)
+        print(_("AUR packages are written by anyone. The PKGBUILD runs as you while it is built,\n"
+                "and TulsiOS hasn't checked it."), file=sys.stderr)
         if not sys.stdin.isatty():
-            say("Not built: confirm in a terminal, or pass --noconfirm.")
+            say(_("Not built: confirm in a terminal, or pass --noconfirm."))
             return False
-        return ask(f"Build and install {build.base}?")
+        return ask(_("Build and install {name}?").format(name=build.base))
     return review
 
 
@@ -76,18 +78,18 @@ def show_list(p: core.Paths, as_json: bool) -> int:
         print(json.dumps({"root": str(p.root), "packages": rows}, indent=2))
         return 0
     if not rows:
-        print("Your home system is empty. Install something: tulsi home install NAME")
+        print(_("Your home system is empty. Install something: tulsi home install NAME"))
         return 0
     for r in rows:
-        where = {"aur": "AUR", "folder": "your PKGBUILD", "arch": "Arch",
-                 "deb": "a .deb file", "rpm": "an .rpm file"}.get(r["from"], r["from"])
+        where = {"aur": "AUR", "folder": _("your PKGBUILD"), "arch": "Arch",
+                 "deb": _("a .deb file"), "rpm": _("an .rpm file")}.get(r["from"], r["from"])
         apps = r["exports"].get("desktop", [])
         cmds = r["exports"].get("bin", [])
         extra = []
         if apps:
-            extra.append(f"{len(apps)} app{'s' if len(apps) != 1 else ''} in the menu")
+            extra.append(ngettext("{count} app in the menu", "{count} apps in the menu", len(apps)).format(count=len(apps)))
         if cmds:
-            extra.append("commands: " + " ".join(cmds[:6]) + (" …" if len(cmds) > 6 else ""))
+            extra.append(_("commands: {commands}").format(commands=" ".join(cmds[:6]) + (" …" if len(cmds) > 6 else "")))
         print(f"{r['name']:<28} {r['version']:<20} {where:<14} {'; '.join(extra)}")
     return 0
 
@@ -107,15 +109,15 @@ def show_check(p: core.Paths, as_json: bool, notify_too: bool) -> int:
         return 0
     n = len(found["repo"]) + len(found["aur"])
     if not n:
-        print("Your home system is up to date." if core.is_set_up(p) else "Your home system is empty.")
+        print(_("Your home system is up to date.") if core.is_set_up(p) else _("Your home system is empty."))
         return 0
     names = found["repo"] + found["aur"]
-    print(f"{n} update{'s' if n != 1 else ''} for your home system: "
+    print(ngettext("{count} update for your home system: ", "{count} updates for your home system: ", n).format(count=n)
           + ", ".join(names[:12]) + (" …" if n > 12 else ""))
-    print("Update it: tulsi home update (or the Software Center's My Home System page)")
+    print(_("Update it: tulsi home update (or the Software Center's My Home System page)"))
     if notify_too:
-        notify(f"Your home system has {n} update{'s' if n != 1 else ''}",
-               "Update it in the Software Center (My Home System), or with “tulsi home update”.")
+        notify(ngettext("Your home system has {count} update", "Your home system has {count} updates", n).format(count=n),
+               _("Update it in the Software Center (My Home System), or with “tulsi home update”."))
     return 0
 
 
@@ -124,7 +126,7 @@ def parse_reviewed(value: str) -> dict[str, str]:
     for item in filter(None, value.split(",")):
         base, sep, commit = item.partition("@")
         if not sep or not base or not commit:
-            raise core.HomeError(f"--reviewed takes BASE@COMMIT,…, not {item!r}")
+            raise core.HomeError(_("--reviewed takes BASE@COMMIT,…, not {item!r}").format(item=item))
         out[base] = commit
     return out
 
@@ -135,14 +137,15 @@ def show_search(p: core.Paths, term: str, as_json: bool = False) -> int:
         print(json.dumps(found, indent=2))
         return 0
     if not core.is_set_up(p):
-        say("(Arch Linux's repositories are searched once your home system is set up; "
-            "the AUR now.)")
+        say(_("(Arch Linux's repositories are searched once your home system is set up; "
+              "the AUR now.)"))
     for r in found["arch"][:25]:
         print(f"{r['name']:<28} {r['version']:<18} Arch ({r['repo']})  {r['description']}")
     for r in found["aur"]:
-        print(f"{r['name']:<28} {r['version']:<18} AUR ({r['votes']} votes)  {r['description']}")
+        print(f"{r['name']:<28} {r['version']:<18} "
+              + _("AUR ({votes} votes)").format(votes=r["votes"]) + f"  {r['description']}")
     if not found["arch"] and not found["aur"]:
-        print(f"Nothing found for {term!r}.")
+        print(_("Nothing found for {term!r}.").format(term=term))
         return 1
     return 0
 
@@ -155,29 +158,32 @@ def show_generations(p: core.Paths, as_json: bool = False) -> int:
             {k: g[k] for k in ("n", "time", "before") if k in g} for g in gens]}, indent=2))
         return 0
     if not gens:
-        print("No earlier states are kept" + ("" if core.is_set_up(p) else " (the home system is empty)") + ".")
+        if core.is_set_up(p):
+            print(_("No earlier states are kept."))
+        else:
+            print(_("No earlier states are kept (the home system is empty)."))
         if core.is_set_up(p) and core.snapshot_kind(p) == "none":
-            print("This disk can't keep them cheaply (they need btrfs or reflink copies).")
+            print(_("This disk can't keep them cheaply (they need btrfs or reflink copies)."))
         return 0
     for g in gens:
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(g["time"]))
-        print(f"{g['n']:>4}  {when}  before: {g['before']}")
-    print("Roll back: tulsi home rollback [N]")
+        print(f"{g['n']:>4}  {when}  " + _("before: {before}").format(before=g["before"]))
+    print(_("Roll back: tulsi home rollback [N]"))
     return 0
 
 
 def show_info(p: core.Paths) -> int:
     if not core.is_set_up(p):
-        print("Your home system isn't set up yet. It is made the first time you install "
-              "something: tulsi home install NAME")
+        print(_("Your home system isn't set up yet. It is made the first time you install "
+                "something: tulsi home install NAME"))
         return 0
     have = core.installed(p)
-    print(f"Home system:  {p.root}")
-    print(f"Packages:     {len(have)} ({len(ops.listing(p))} installed by you)")
-    print(f"Earlier states: {len(core.generations(p))} kept ({core.snapshot_kind(p)})")
+    print(_("Home system:  {root}").format(root=p.root))
+    print(_("Packages:     {count} ({user_count} installed by you)").format(count=len(have), user_count=len(ops.listing(p))))
+    print(_("Earlier states: {count} kept ({kind})").format(count=len(core.generations(p)), kind=core.snapshot_kind(p)))
     nvidia = core.load_state(p).get("nvidia")
     if nvidia:
-        print(f"NVIDIA driver: {nvidia} (matches TulsiOS's)")
+        print(_("NVIDIA driver: {version} (matches TulsiOS's)").format(version=nvidia))
     return 0
 
 
@@ -189,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
         if rest[:1] == ["--"]:
             rest = rest[1:]
         if not rest:
-            say("usage: tulsi home run PROGRAM [ARGS…]")
+            say(_("usage: tulsi home run PROGRAM [ARGS…]"))
             return 2
         try:
             core.exec_user(p, rest)
@@ -235,18 +241,18 @@ def main(argv: list[str] | None = None) -> int:
         elif cmd == "export" and len(args) == 1:
             ops.require_person()
             if args[0] not in core.installed(p):
-                raise core.HomeError(f"{args[0]} isn't installed in your home system")
+                raise core.HomeError(_("{name} isn't installed in your home system").format(name=args[0]))
             ops._export(p, args, say)
-            print(f"Exported {args[0]}.")
+            print(_("Exported {name}.").format(name=args[0]))
         elif cmd == "generations":
             return show_generations(p, as_json)
         elif cmd == "rollback" and len(args) <= 1:
             if args and not args[0].isdigit():
-                raise core.HomeError("a generation is a number (see `tulsi home generations`)")
+                raise core.HomeError(_("a generation is a number (see `tulsi home generations`)"))
             print(ops.rollback(p, int(args[0]) if args else None, say))
         elif cmd == "reset" and not args:
-            if "--yes" not in flags and not ask("Delete your home system and everything installed in it?"):
-                print("Nothing was deleted.")
+            if "--yes" not in flags and not ask(_("Delete your home system and everything installed in it?")):
+                print(_("Nothing was deleted."))
                 return 1
             print(ops.reset(p, say))
         elif cmd == "info":

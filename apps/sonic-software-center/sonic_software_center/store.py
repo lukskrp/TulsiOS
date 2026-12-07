@@ -17,6 +17,7 @@ from typing import Any, Callable
 
 from PySide6.QtCore import Property, QFileSystemWatcher, QObject, QTimer, Signal, Slot
 
+from tulsi_i18n import _, ngettext
 from tulsi_software import adopt_settings, categories, equivalents, featured, webapps
 from tulsi_software.links import LinkError, firefox_extension_id, parse_extension_link
 from tulsi_software.model import (
@@ -49,20 +50,19 @@ from .prompts import Prompts
 from .runner import Runner
 
 HISTORY_LIMIT = 50
-BUSY_TEXT = "Another change is still being applied."
 # The pages of the GTK window, in its order; None draws a line in the sidebar.
 # Express and My Home System only when their programs are installed. Icon names are
 # Breeze's (SonicDE's theme), which lacks some of the GTK version's -symbolic ones.
 FIXED_PAGES_AFTER = [
     None,
-    ("search", "Search", "system-search-symbolic"),
-    ("ai", "AI Agents", "org.tulsi.AIAgents"),
-    ("express", "Express", "media-seek-forward"),
-    ("home-system", "My Home System", "user-home"),
-    ("installed", "Installed", "emblem-ok-symbolic"),
-    ("extensions", "Extensions", "preferences-plugin"),
-    ("updates", "Updates", "system-software-update"),
-    ("history", "History", "view-history"),
+    ("search", _("Search"), "system-search-symbolic"),
+    ("ai", _("AI Agents"), "org.tulsi.AIAgents"),
+    ("express", _("Express"), "media-seek-forward"),
+    ("home-system", _("My Home System"), "user-home"),
+    ("installed", _("Installed"), "emblem-ok-symbolic"),
+    ("extensions", _("Extensions"), "preferences-plugin"),
+    ("updates", _("Updates"), "system-software-update"),
+    ("history", _("History"), "view-history"),
 ]
 
 
@@ -153,7 +153,7 @@ class Store(QObject):
         self._message = {"text": "", "error": False, "undo": False, "shown": False}
         self._progress = {"shown": False, "running": False, "status": "", "failed": False}
         self._browse = {"offset": 0, "total": 0, "serial": 0, "loaded": False, "state": "loading",
-                        "empty": "Nothing here", "label": "", "status": "", "nested": False}
+                        "empty": _("Nothing here"), "label": "", "status": "", "nested": False}
         self._search = {"serial": 0, "state": "hint", "empty": "", "note": "", "text": ""}
         self._history_can_undo = False
         self._updates = {"title": "TulsiOS", "detail": "", "checking": False, "canUpgrade": False}
@@ -197,10 +197,10 @@ class Store(QObject):
     # ---------------------------------------------------------------- pages
 
     def _build_pages(self) -> None:
-        rows = [{"name": "featured", "title": "Featured", "iconName": "starred-symbolic", "lineBefore": False}]
+        rows = [{"name": "featured", "title": _("Featured"), "iconName": "starred-symbolic", "lineBefore": False}]
         rows += [{"name": s.page, "title": s.title, "iconName": s.icon, "lineBefore": False}
                  for s in self.category_sections]
-        rows.append({"name": "all", "title": "All Software", "iconName": "view-list-details", "lineBefore": False})
+        rows.append({"name": "all", "title": _("All Software"), "iconName": "view-list-details", "lineBefore": False})
         line = False
         for page in FIXED_PAGES_AFTER:
             if page is None:
@@ -220,7 +220,7 @@ class Store(QObject):
             attr = app.attr_for(self._gpu)
         else:
             attr = app.attr
-        description = app.blurb + (f" Needs: {app.needs}." if app.needs else "")
+        description = app.blurb + (_(" Needs: {needs}.").format(needs=app.needs) if app.needs else "")
         return Package(attr=attr, pname=app.name, description=description, unfree=category.unfree)
 
     @Property(QObject, constant=True)
@@ -367,9 +367,9 @@ class Store(QObject):
             packages = [Package.from_json(p) for p in page.get("packages", [])]
             self.browse_model.set_packages(packages, self.installed, self.kept)
             self._browse.update(offset=first, total=total, label=categories.page_label(first, total),
-                                status=f"{total:,} packages",
+                                status=ngettext("{count:,} package", "{count:,} packages", total).format(count=total),
                                 state="list" if packages else "empty",
-                                empty="There are no more packages.")
+                                empty=_("There are no more packages."))
             self.browseChanged.emit()
 
         def failed(error: TulsiError) -> None:
@@ -427,12 +427,13 @@ class Store(QObject):
         windows = equivalents.match(query)
         if not packages and windows is None:
             self.search_model.set_packages([], self.installed)
-            self._search.update(state="empty", empty=f"Nothing matches “{query}”.", note="")
+            self._search.update(state="empty", empty=_("Nothing matches “{query}”.").format(query=query), note="")
             self.searchChanged.emit()
 
             def home_found() -> None:
                 # Arch Linux or the AUR may have it, for the person alone (ADR 0064).
-                self._search.update(state="results", note=f"TulsiOS has nothing that matches “{query}”.")
+                self._search.update(state="results",
+                                    note=_("TulsiOS has nothing that matches “{query}”.").format(query=query))
                 self.searchChanged.emit()
 
             self.home.search_under(query, lambda: serial == self._search["serial"], home_found)
@@ -440,7 +441,7 @@ class Store(QObject):
         self.home.search_under(query, lambda: serial == self._search["serial"], lambda: None)
         note = ""
         if windows is not None:
-            note = f"Instead of {windows.title}, these free programs do the same job:"
+            note = _("Instead of {title}, these free programs do the same job:").format(title=windows.title)
             packages = [p for p in packages if p.attr not in windows.attrs]
             packages = [Package(attr=a) for a in windows.attrs] + packages
         self.search_model.set_packages(packages, self.installed, self.kept)
@@ -470,7 +471,8 @@ class Store(QObject):
                 # The hardware check's pick (ollama-cuda, …) in place of the plain runner.
                 attr = runner if runner in agent.variants.values() else agent.attr
                 packages.append(Package(attr=attr, pname=agent.name,
-                                        description=f"{agent.vendor} · {agent.blurb} Needs: {agent.needs}."))
+                                        description=_("{vendor} · {blurb} Needs: {needs}.").format(
+                                            vendor=agent.vendor, blurb=agent.blurb, needs=agent.needs)))
             section.packages.set_packages(packages, self.installed)
             self.ai_sections.append(section)
         # The check (in a terminal) writes its result; show it when it does.
@@ -490,7 +492,9 @@ class Store(QObject):
         from tulsi_software import ai_check
 
         verdict = ai_check.last_verdict()
-        return f"Last hardware check: {verdict}" if verdict else "Not sure what your computer can run? Check it first."
+        if verdict:
+            return _("Last hardware check: {verdict}").format(verdict=verdict)
+        return _("Not sure what your computer can run? Check it first.")
 
     @Property(bool, constant=True)
     def hasLocalAi(self) -> bool:  # noqa: N802
@@ -501,7 +505,7 @@ class Store(QObject):
     def runAiCheck(self) -> None:  # noqa: N802
         """tulsi-ai-check in the desktop's terminal, kept open to read."""
         if not self._spawn(["tulsi-terminal", "--hold", "--", "tulsi-ai-check"]):
-            self.show_message("tulsi-terminal is not installed.", error=True)
+            self.show_message(_("tulsi-terminal is not installed."), error=True)
 
     @Property(QObject, constant=True)
     def homeSystem(self) -> QObject:  # noqa: N802
@@ -544,8 +548,8 @@ class Store(QObject):
 
     @Slot(str, bool)
     def setKept(self, attr: str, keep: bool) -> None:  # noqa: N802
-        verb = "Keeping" if keep else "Releasing"
-        self.request_change(ops_keep_source(attr, keep), f"{verb} the download of {attr}", "Apply")
+        label = (_("Keeping the download of {attr}") if keep else _("Releasing the download of {attr}")).format(attr=attr)
+        self.request_change(ops_keep_source(attr, keep), label, _("Apply"))
 
     # ------------------------------------------------------------ extensions
 
@@ -560,7 +564,8 @@ class Store(QObject):
 
     @Slot(str, str)
     def removeExtension(self, browser: str, ext_id: str) -> None:  # noqa: N802
-        self.request_change(ops_remove_extension(browser, ext_id), f"Removing {ext_id}", "Remove")
+        self.request_change(ops_remove_extension(browser, ext_id), _("Removing {ext_id}").format(ext_id=ext_id),
+                            _("Remove"))
 
     @Slot(str)
     def addExtensionLink(self, url: str) -> None:  # noqa: N802
@@ -575,7 +580,8 @@ class Store(QObject):
             return
 
         def add(ext_id: str) -> None:
-            self.request_change(ops_add_extension(browser, ext_id), f"Adding {ext_id}", "Add")
+            self.request_change(ops_add_extension(browser, ext_id), _("Adding {ext_id}").format(ext_id=ext_id),
+                                _("Add"))
 
         if not lookup:
             add(ref)
@@ -626,7 +632,7 @@ class Store(QObject):
 
     @Slot()
     def checkUpdates(self) -> None:  # noqa: N802
-        self._updates.update(title="Checking for a newer TulsiOS…", detail="", checking=True, canUpgrade=False)
+        self._updates.update(title=_("Checking for a newer TulsiOS…"), detail="", checking=True, canUpgrade=False)
         self.updatesChanged.emit()
 
         def show(info: dict) -> None:
@@ -649,15 +655,17 @@ class Store(QObject):
     @Slot()
     def requestUpgrade(self) -> None:  # noqa: N802
         if self.jobs.busy:
-            self.show_message(BUSY_TEXT, error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
         info = self._upgrade_info
-        new = info.get("availableVersion") or "the newest release"
-        lines = [f"From TulsiOS {info.get('currentVersion') or 'unknown'} to {new}",
-                 "Your apps, files and settings stay as they are",
-                 "Undo it any time in History; restart afterwards to finish"]
-        self._ask(f"Upgrade to TulsiOS {new}?", lines, "Upgrade",
-                  lambda yes: yes and self._start(self.client.upgrade, f"Upgrading TulsiOS to {new}"))
+        new = info.get("availableVersion") or _("the newest release")
+        lines = [_("From TulsiOS {current} to {new}").format(
+                     current=info.get("currentVersion") or _("unknown"), new=new),
+                 _("Your apps, files and settings stay as they are"),
+                 _("Undo it any time in History; restart afterwards to finish")]
+        self._ask(_("Upgrade to TulsiOS {version}?").format(version=new), lines, _("Upgrade"),
+                  lambda yes: yes and self._start(self.client.upgrade,
+                                                  _("Upgrading TulsiOS to {version}").format(version=new)))
 
     # ---------------------------------------------------------------- web apps
 
@@ -689,7 +697,7 @@ class Store(QObject):
         def done(_result=None, error: str = "") -> None:
             self.webapps_model.update(i, {"working": False, "added": webapps.find(url) is not None})
             if error:
-                self.errorRequested.emit(f"Could not change the {row['name']} web app", error, "")
+                self.errorRequested.emit(_("Could not change the {name} web app").format(name=row["name"]), error, "")
 
         self.main.background(work, done, lambda e: done(error=str(e)))
 
@@ -721,7 +729,7 @@ class Store(QObject):
     def tryPackage(self, attr: str, program: str) -> None:  # noqa: N802
         """Runs it without installing (ADR 0057), in its own window."""
         if not self._spawn(["tulsi-try", attr, program]):
-            self.show_message(f"Cannot try {attr}: tulsi-try is not installed.", error=True)
+            self.show_message(_("Cannot try {attr}: tulsi-try is not installed.").format(attr=attr), error=True)
 
     @Slot(str, str)
     def openAdopt(self, kind: str, value: str) -> None:  # noqa: N802
@@ -734,7 +742,7 @@ class Store(QObject):
         if not value:
             return
         if not self._spawn(["tulsi-adopt", "--file" if kind == "file" else "--url", value]):
-            self.show_message("tulsi-adopt is not installed.", error=True)
+            self.show_message(_("tulsi-adopt is not installed."), error=True)
 
     @Property(str, constant=True)
     def downloadsFolder(self) -> str:  # noqa: N802
@@ -764,39 +772,40 @@ class Store(QObject):
             if package.needs_license:
                 def answered(accept: bool) -> None:
                     if accept:
-                        self.request_change(ops_install(attr, accept_license=True), f"Installing {attr}", "Install")
+                        self.request_change(ops_install(attr, accept_license=True),
+                                            _("Installing {attr}").format(attr=attr), _("Install"))
 
                 self._pending_license = answered
                 self.licenseRequested.emit(package.title, package.license_name, package.license_url)
                 return
-            self.request_change(ops_install(attr), f"Installing {attr}", "Install")
+            self.request_change(ops_install(attr), _("Installing {attr}").format(attr=attr), _("Install"))
 
         self.client.package_info(attr, with_info, lambda _e: with_info(None))
 
     @Slot(str)
     def remove(self, attr: str) -> None:
-        self.request_change(ops_remove(attr), f"Removing {attr}", "Remove")
+        self.request_change(ops_remove(attr), _("Removing {attr}").format(attr=attr), _("Remove"))
 
     @Slot(str)
     def enableService(self, name: str) -> None:  # noqa: N802
         """Turns on the NixOS service `name` (services.<name>.enable)."""
-        self.request_change(ops_enable_service(name), f"Enabling {name}", "Turn On")
+        self.request_change(ops_enable_service(name), _("Enabling {name}").format(name=name), _("Turn On"))
 
     def apply_ops(self, ops: list[dict], label: str) -> None:
         self.showPage("installed")
-        self.request_change(ops, label, "Install")
+        self.request_change(ops, label, _("Install"))
 
     def request_change(self, ops: list[dict], label: str, apply_label: str) -> None:
         if self.jobs.busy:
-            self.show_message(BUSY_TEXT, error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
 
         def planned(plan: dict) -> None:
             changes = [describe_change(c) for c in plan.get("changes", [])]
             if not changes:
-                self.show_message("Nothing to change.")
+                self.show_message(_("Nothing to change."))
                 return
-            heading = "Apply these changes?" if len(changes) > 1 else f"{changes[0]}?"
+            heading = _("Apply these changes?") if len(changes) > 1 else _("{change}?").format(change=changes[0])
 
             def answered(yes: bool) -> None:
                 if yes:
@@ -812,16 +821,17 @@ class Store(QObject):
     @Slot()
     def requestUndo(self) -> None:  # noqa: N802
         if self.jobs.busy:
-            self.show_message(BUSY_TEXT, error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
 
         def got_history(entries: list[dict]) -> None:
             if len(entries) < 2:
-                self.show_message("There is nothing to undo.")
+                self.show_message(_("There is nothing to undo."))
                 return
             latest = history_title(entries[0]["summary"])
-            self._ask("Undo the latest change?", [latest], "Undo",
-                      lambda yes: yes and self._start(self.client.undo, f"Undoing “{latest}”", is_undo=True))
+            self._ask(_("Undo the latest change?"), [latest], _("Undo"),
+                      lambda yes: yes and self._start(self.client.undo,
+                                                      _("Undoing “{title}”").format(title=latest), is_undo=True))
 
         self.client.history(2, got_history, self._on_request_error)
 
@@ -829,15 +839,15 @@ class Store(QObject):
     def undoChange(self, commit: str, summary: str) -> None:  # noqa: N802
         """Undo one earlier change (History, or Agent Activity's undo-change); later ones stay."""
         if self.jobs.busy:
-            self.show_message(BUSY_TEXT, error=True)
+            self.show_message(_("Another change is still being applied."), error=True)
             return
-        title = history_title(summary or f"change {commit}")
+        title = history_title(summary or _("change {commit}").format(commit=commit))
 
         def planned(plan: dict) -> None:
             changes = [describe_change(c) for c in plan.get("changes", [])] or [title]
-            self._ask(f"Undo “{title}”?", changes, "Undo",
+            self._ask(_("Undo “{title}”?").format(title=title), changes, _("Undo"),
                       lambda yes: yes and self._start(lambda ok, err: self.client.undo_change(commit, ok, err),
-                                                      f"Undoing “{title}”", is_undo=True))
+                                                      _("Undoing “{title}”").format(title=title), is_undo=True))
 
         # tulsid works out what it means today, or explains why it cannot.
         self.client.plan_undo(commit, planned, self._on_request_error)
@@ -862,7 +872,7 @@ class Store(QObject):
         self._last_change_was_undo = is_undo
         self.jobs.begin(label)
         self._busy_changed()
-        self._progress.update(shown=True, running=True, status=f"{label}…", failed=False)
+        self._progress.update(shown=True, running=True, status=_("{label}…").format(label=label), failed=False)
         self.progressChanged.emit()
         self.logReset.emit()
 
@@ -870,7 +880,7 @@ class Store(QObject):
             if job == 0:
                 self.jobs.cancel()
                 self._busy_changed()
-                self._finish_progress(True, "Nothing to change.")
+                self._finish_progress(True, _("Nothing to change."))
                 return
             lines, result = self.jobs.started(job)
             for line in lines:
@@ -901,12 +911,12 @@ class Store(QObject):
         self._busy_changed()
         label = self.jobs.label
         if success:
-            self._finish_progress(True, "Done.")
+            self._finish_progress(True, _("Done."))
             self.show_message(done_text(label), undo=not self._last_change_was_undo)
         else:
-            self._finish_progress(False, "The change failed; nothing was changed.")
-            self.show_message("The change failed; your system was left as it was.", error=True)
-            self.errorRequested.emit("The change could not be applied", message, "")
+            self._finish_progress(False, _("The change failed; nothing was changed."))
+            self.show_message(_("The change failed; your system was left as it was."), error=True)
+            self.errorRequested.emit(_("The change could not be applied"), message, "")
         self.refresh_state()
         if self._page == "history":
             self.refresh_history()
@@ -918,9 +928,9 @@ class Store(QObject):
 
     def _on_request_error(self, error: TulsiError) -> None:
         if error.kind == "NotAuthorized":
-            self.show_message("You are not allowed to change the system.", error=True)
+            self.show_message(_("You are not allowed to change the system."), error=True)
         else:
-            self.errorRequested.emit("The change could not be made", error.message, "")
+            self.errorRequested.emit(_("The change could not be made"), error.message, "")
 
     # ---------------------------------------------------------- progress panel
 

@@ -22,6 +22,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tulsi_i18n import _
+
 from . import render
 from .calamares import choices_from_globalstorage
 from .render import Choices, InvalidChoice, User
@@ -31,33 +33,33 @@ KBD_MODEL_MAP = "/run/current-system/sw/share/systemd/kbd-model-map"
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="tulsi-install-system", description=__doc__.split("\n\n")[0])
-    p.add_argument("--root", required=True, help="mounted root of the new system, e.g. /mnt")
-    p.add_argument("--calamares", metavar="JSON", help="Calamares' global storage, dumped as JSON")
+    p.add_argument("--root", required=True, help=_("mounted root of the new system, e.g. /mnt"))
+    p.add_argument("--calamares", metavar="JSON", help=_("Calamares' global storage, dumped as JSON"))
     p.add_argument("--desktop", choices=render.DESKTOPS, default="ocimum")
     p.add_argument("--hostname", default="tulsios")
-    p.add_argument("--user", action="append", default=[], metavar="NAME", help="a user (repeatable)")
-    p.add_argument("--full-name", default="", help="full name of the first user")
-    p.add_argument("--hashed-password", help="crypt(3) hash for the first user's password")
+    p.add_argument("--user", action="append", default=[], metavar="NAME", help=_("a user (repeatable)"))
+    p.add_argument("--full-name", default="", help=_("full name of the first user"))
+    p.add_argument("--hashed-password", help=_("crypt(3) hash for the first user's password"))
     p.add_argument("--boot", choices=render.BOOT_KINDS, default="uefi")
-    p.add_argument("--bios-device", help="disk for GRUB, with --boot bios")
+    p.add_argument("--bios-device", help=_("disk for GRUB, with --boot bios"))
     p.add_argument("--timezone")
     p.add_argument("--locale")
     p.add_argument("--keyboard-layout")
     p.add_argument("--keyboard-variant")
     p.add_argument("--console-keymap")
     p.add_argument("--autologin", metavar="USER")
-    p.add_argument("--write-only", action="store_true", help="write /etc/nixos, do not run nixos-install")
+    p.add_argument("--write-only", action="store_true", help=_("write /etc/nixos, do not run nixos-install"))
     p.add_argument(
         "--keep-hardware-config",
         action="store_true",
-        help="keep an existing hardware-configuration.nix (e.g. one you edited after --write-only)",
+        help=_("keep an existing hardware-configuration.nix (e.g. one you edited after --write-only)"),
     )
-    p.add_argument("--progress-json", action="store_true", help="nix's internal-json log on stdout")
+    p.add_argument("--progress-json", action="store_true", help=_("nix's internal-json log on stdout"))
     p.add_argument("--source", default=os.environ.get("TULSI_SOURCE"))
     p.add_argument("--template", default=os.environ.get("TULSI_FLAKE_TEMPLATE"))
     p.add_argument("--initial-state", default=os.environ.get("TULSI_INITIAL_STATE"))
     p.add_argument("--state-version", default=os.environ.get("TULSI_STATE_VERSION"))
-    p.add_argument("--upstream", default=os.environ.get("TULSI_UPSTREAM"), help="release branch to follow")
+    p.add_argument("--upstream", default=os.environ.get("TULSI_UPSTREAM"), help=_("release branch to follow"))
     p.add_argument("--source-rev", default=os.environ.get("TULSI_SOURCE_REV"))
     p.add_argument("--source-nar-hash", default=os.environ.get("TULSI_SOURCE_NAR_HASH"))
     p.add_argument("--source-last-modified", default=os.environ.get("TULSI_SOURCE_LAST_MODIFIED"))
@@ -140,7 +142,7 @@ def write(path: Path, text: str) -> None:
 def install(a: argparse.Namespace) -> int:
     for what in ("source", "template", "initial_state", "state_version"):
         if not getattr(a, what):
-            print(f"tulsi-install-system: --{what.replace('_', '-')} is not set", file=sys.stderr)
+            print(_("tulsi-install-system: --{option} is not set").format(option=what.replace("_", "-")), file=sys.stderr)
             return 2
     try:
         choices = choices_from_args(a)
@@ -159,7 +161,7 @@ def install(a: argparse.Namespace) -> int:
             flake = render.flake_nix(template, f"path:{a.source}", choices.hostname)
             lock = None
     except InvalidChoice as e:
-        print(f"tulsi-install-system: {e}", file=sys.stderr)
+        print(_("tulsi-install-system: {error}").format(error=e), file=sys.stderr)
         return 2
 
     etc = Path(a.root) / "etc/nixos"

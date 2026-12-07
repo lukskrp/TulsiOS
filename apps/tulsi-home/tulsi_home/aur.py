@@ -15,6 +15,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Callable
 
+from tulsi_i18n import _
+
 AUR = os.environ.get("TULSI_HOME_AUR", "https://aur.archlinux.org")
 # Arch's website answers "is NAME in the repositories?" without a home system set up.
 ARCH_WEB = os.environ.get("TULSI_HOME_ARCH_WEB", "https://archlinux.org")
@@ -77,7 +79,7 @@ def rpc(path: str, params: dict | None = None) -> dict:
     with urllib.request.urlopen(req, timeout=30) as r:
         data = json.load(r)
     if data.get("type") == "error":
-        raise ResolveError(f"the AUR says: {data.get('error')}")
+        raise ResolveError(_("the AUR says: {error}").format(error=data.get("error")))
     return data
 
 
@@ -208,14 +210,14 @@ def resolve(roots: list[dict], *,
             pick = found[0]
             records.setdefault(pick["Name"], aur_info([pick["Name"]]).get(pick["Name"], pick))
             return records[pick["Name"]]
-        raise ResolveError(f"{wanted_by} needs {spec}, which is in neither Arch Linux's "
-                           "repositories nor the AUR")
+        raise ResolveError(_("{wanted_by} needs {spec}, which is in neither Arch Linux's "
+                             "repositories nor the AUR").format(wanted_by=wanted_by, spec=spec))
 
     def visit(name: str) -> None:
         if name in done:
             return
         if name in visiting:
-            raise ResolveError("these AUR packages need each other: " + " → ".join(visiting + [name]))
+            raise ResolveError(_("these AUR packages need each other: {cycle}").format(cycle=" → ".join(visiting + [name])))
         visiting.append(name)
         r = records[name]
         for spec in (r.get("Depends") or []) + (r.get("MakeDepends") or []):

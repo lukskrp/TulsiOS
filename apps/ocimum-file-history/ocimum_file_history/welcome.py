@@ -15,6 +15,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from tulsi_i18n import _
+
 SETTING = "tulsi.homeSnapshots.enable"
 SNAPPER_CONFIG = Path("/etc/snapper/configs/home")
 
@@ -92,7 +94,7 @@ def _apply_setting(setting: str, comment: str, summary: str) -> tuple[bool, str]
     Returns success and what tulsi said."""
     show = subprocess.run(["tulsi", "config", "show"], capture_output=True, text=True)
     if show.returncode != 0:
-        return False, show.stderr.strip() or "tulsi config show failed"
+        return False, show.stderr.strip() or _("tulsi config show failed")
     new = with_setting(show.stdout, True, setting, comment)
     path = state_dir() / "configuration.nix"
     path.parent.mkdir(parents=True, exist_ok=True)

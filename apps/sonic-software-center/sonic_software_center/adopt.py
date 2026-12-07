@@ -66,7 +66,7 @@ def activate(app: tuple[str, str, list[str]], action: str, arg: str) -> bool:
             if not running():
                 subprocess.Popen(launch, start_new_session=True, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL)
-                for _ in range(100):
+                for _unused in range(100):
                     if running():
                         break
                     time.sleep(0.2)

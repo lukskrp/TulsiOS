@@ -11,6 +11,8 @@ from typing import Any, Callable
 
 from gi.repository import Gio, GLib, GObject
 
+from tulsi_i18n import _
+
 BUS_NAME = "org.tulsi.Manager1"
 OBJECT_PATH = "/org/tulsi/Manager1"
 INTERFACE = "org.tulsi.Manager1"
@@ -38,7 +40,7 @@ class TulsiError(Exception):
             "org.freedesktop.DBus.Error.ServiceUnknown",
             "org.freedesktop.DBus.Error.NameHasNoOwner",
         ):
-            return cls("Unavailable", "The TulsiOS system service (tulsid) is not running.")
+            return cls("Unavailable", _("The TulsiOS system service (tulsid) is not running."))
         kind = remote.rsplit(".", 1)[-1] if remote.startswith("org.tulsi.Error.") else "Error"
         return cls(kind, error.message)
 
@@ -100,7 +102,7 @@ class Client(GObject.Object):
                 try:
                     value = json.loads(value)
                 except (TypeError, ValueError) as e:
-                    on_error(TulsiError("Error", f"Unexpected reply from tulsid: {e}"))
+                    on_error(TulsiError("Error", _("Unexpected reply from tulsid: {error}").format(error=e)))
                     return
             on_ok(value)
 

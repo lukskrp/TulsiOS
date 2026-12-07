@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from gi.repository import Gtk
 
-CONFIRM_TITLE = "Confirm Changes"
+from tulsi_i18n import _
 
 
 def confirm(parent: Gtk.Window, heading: str, changes: list[str], apply_label: str) -> bool:
@@ -15,14 +15,14 @@ def confirm(parent: Gtk.Window, heading: str, changes: list[str], apply_label: s
         message_type=Gtk.MessageType.QUESTION,
         buttons=Gtk.ButtonsType.NONE,
         text=heading,
-        title=CONFIRM_TITLE,
+        title=_("Confirm Changes"),
     )
     body = "\n".join(f"• {c}" for c in changes)
     dialog.format_secondary_text(
-        f"{body}\n\nThe system configuration is rebuilt; this can take a few minutes. "
-        "You can undo it later."
+        _("{body}\n\nThe system configuration is rebuilt; this can take a few minutes. "
+        "You can undo it later.").format(body=body)
     )
-    dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+    dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
     apply_button = dialog.add_button(apply_label, Gtk.ResponseType.OK)
     apply_button.get_style_context().add_class("suggested-action")
     dialog.set_default_response(Gtk.ResponseType.OK)
@@ -31,33 +31,30 @@ def confirm(parent: Gtk.Window, heading: str, changes: list[str], apply_label: s
     return response == Gtk.ResponseType.OK
 
 
-FROM_FILE_TITLE = "Install from a File or Link"
-
-
 def file_or_link(parent: Gtk.Window) -> tuple[str, str] | None:
     """A downloaded file ("file", path) or a link ("url", link); None if cancelled."""
-    dialog = Gtk.Dialog(title=FROM_FILE_TITLE, transient_for=parent, modal=True)
-    dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-    go = dialog.add_button("_Continue", Gtk.ResponseType.OK)
+    dialog = Gtk.Dialog(title=_("Install from a File or Link"), transient_for=parent, modal=True)
+    dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+    go = dialog.add_button(_("_Continue"), Gtk.ResponseType.OK)
     go.get_style_context().add_class("suggested-action")
     dialog.set_default_response(Gtk.ResponseType.OK)
     area = dialog.get_content_area()
     area.set_spacing(8)
     area.set_border_width(12)
     intro = Gtk.Label(
-        label="A .deb, .rpm, AppImage, archive or program you downloaded, or a link to an "
-        "extension's store page or a download page.",
+        label=_("A .deb, .rpm, AppImage, archive or program you downloaded, or a link to an "
+        "extension's store page or a download page."),
         xalign=0,
         wrap=True,
         max_width_chars=60,
     )
     area.pack_start(intro, False, False, 0)
-    chooser = Gtk.FileChooserButton(title="Choose a Downloaded File")
+    chooser = Gtk.FileChooserButton(title=_("Choose a Downloaded File"))
     downloads = _downloads_dir()
     if downloads:
         chooser.set_current_folder(downloads)
     area.pack_start(chooser, False, False, 0)
-    link = Gtk.Entry(placeholder_text="…or paste a link", activates_default=True)
+    link = Gtk.Entry(placeholder_text=_("…or paste a link"), activates_default=True)
     area.pack_start(link, False, False, 0)
 
     def update(*_args) -> None:
@@ -85,9 +82,6 @@ def _downloads_dir() -> str:
     return GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or ""
 
 
-LICENSE_TITLE = "Software Licence"
-
-
 def accept_license(parent: Gtk.Window, title: str, license_name: str, url: str) -> bool:
     """Asks a person to accept an unfree package's licence; True if they accept."""
     dialog = Gtk.MessageDialog(
@@ -95,22 +89,24 @@ def accept_license(parent: Gtk.Window, title: str, license_name: str, url: str) 
         modal=True,
         message_type=Gtk.MessageType.QUESTION,
         buttons=Gtk.ButtonsType.NONE,
-        text=f"{title} is proprietary software",
-        title=LICENSE_TITLE,
+        text=_("{title} is proprietary software").format(title=title),
+        title=_("Software Licence"),
     )
     dialog.format_secondary_text(
-        "It is distributed under its vendor's licence, not a free-software licence:\n"
-        f"{license_name}\n\n"
+        _("It is distributed under its vendor's licence, not a free-software licence:\n"
+        "{license_name}\n\n"
         "To install it, you must accept this licence. TulsiOS records that you did, "
-        "and allows this one package. AI agents cannot accept licences for you."
+        "and allows this one package. AI agents cannot accept licences for you.").format(
+            license_name=license_name
+        )
     )
     if url:
-        link = Gtk.LinkButton(uri=url, label="Read the licence")
+        link = Gtk.LinkButton(uri=url, label=_("Read the licence"))
         link.set_halign(Gtk.Align.START)
         dialog.get_message_area().pack_start(link, False, False, 0)
         link.show()
-    dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-    accept = dialog.add_button("_Accept Licence", Gtk.ResponseType.OK)
+    dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+    accept = dialog.add_button(_("_Accept Licence"), Gtk.ResponseType.OK)
     accept.get_style_context().add_class("suggested-action")
     dialog.set_default_response(Gtk.ResponseType.CANCEL)
     response = dialog.run()
@@ -119,7 +115,7 @@ def accept_license(parent: Gtk.Window, title: str, license_name: str, url: str) 
 
 
 def show_error(parent: Gtk.Window, heading: str, message: str, details: str = "") -> None:
-    first, _, rest = message.partition("\n")
+    first, _unused, rest = message.partition("\n")
     dialog = Gtk.MessageDialog(
         transient_for=parent,
         modal=True,
@@ -131,7 +127,7 @@ def show_error(parent: Gtk.Window, heading: str, message: str, details: str = ""
     dialog.format_secondary_text(first)
     more = "\n".join(part for part in (rest.strip(), details.strip()) if part)
     if more:
-        expander = Gtk.Expander(label="Details")
+        expander = Gtk.Expander(label=_("Details"))
         scroller = Gtk.ScrolledWindow(min_content_height=200, min_content_width=520)
         view = Gtk.TextView(editable=False, monospace=True, cursor_visible=False)
         view.get_buffer().set_text(more)

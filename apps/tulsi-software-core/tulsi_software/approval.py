@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 
+from tulsi_i18n import _
+
 APPROVED, REJECTED, INVALID = 0, 1, 2
 
 
@@ -25,11 +27,11 @@ def parse_request(text: str) -> dict:
     if not isinstance(changes, list) or not changes or not all(isinstance(c, str) for c in changes):
         raise ValueError("'changes' must be a non-empty list of strings")
     return {
-        "title": str(data.get("title") or "A program wants to change this system"),
-        "reason": str(data.get("reason") or "(no reason given)"),
+        "title": str(data.get("title") or _("A program wants to change this system")),
+        "reason": str(data.get("reason") or _("(no reason given)")),
         "changes": changes,
         "diff": data.get("diff") if isinstance(data.get("diff"), str) else None,
-        "requester": str(data.get("requester") or "an unknown program"),
+        "requester": str(data.get("requester") or _("an unknown program")),
     }
 
 

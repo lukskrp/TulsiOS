@@ -19,12 +19,14 @@ from .agent import Agent, describe_outcome, describe_tool, to_provider_tools  # 
 from .mcp import DEFAULT_COMMAND, McpClient, McpError  # noqa: E402
 from .providers import EFFORTS, MODELS, ProviderError, make_provider  # noqa: E402
 from .settings import Keyring, Settings  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 WINDOW_TITLE = "Assistant"
+# (chip label, question sent): the label is translated, the question stays English.
 EXAMPLES = [
-    "Install a lightweight video player",
-    "Turn on printing",
-    "What did I change recently?",
+    (_("Install a lightweight video player"), "Install a lightweight video player"),
+    (_("Turn on printing"), "Turn on printing"),
+    (_("What did I change recently?"), "What did I change recently?"),
 ]
 CSS = b"""
 .bubble { padding: 8px 12px; border-radius: 10px; }
@@ -62,15 +64,15 @@ class Window(Gtk.ApplicationWindow):
         header = Gtk.HeaderBar(show_close_button=True, title=WINDOW_TITLE)
         self._update_subtitle(header)
         new_button = Gtk.Button.new_from_icon_name("document-new-symbolic", Gtk.IconSize.BUTTON)
-        new_button.set_tooltip_text("New conversation")
+        new_button.set_tooltip_text(_("New conversation"))
         new_button.connect("clicked", lambda _b: self.new_conversation())
         header.pack_start(new_button)
         history_button = Gtk.Button.new_from_icon_name("document-open-recent-symbolic", Gtk.IconSize.BUTTON)
-        history_button.set_tooltip_text("Recent changes (with Undo)")
+        history_button.set_tooltip_text(_("Recent changes (with Undo)"))
         history_button.connect("clicked", lambda _b: self.open_history())
         header.pack_start(history_button)
         settings_button = Gtk.Button.new_from_icon_name("emblem-system-symbolic", Gtk.IconSize.BUTTON)
-        settings_button.set_tooltip_text("Settings")
+        settings_button.set_tooltip_text(_("Settings"))
         settings_button.connect("clicked", lambda _b: self.open_settings())
         header.pack_end(settings_button)
         self.header = header
@@ -103,7 +105,7 @@ class Window(Gtk.ApplicationWindow):
         entry_scroll.add(self.entry)
         entry_frame = Gtk.Frame()
         entry_frame.add(entry_scroll)
-        self.send_button = Gtk.Button(label="Send", valign=Gtk.Align.END)
+        self.send_button = Gtk.Button(label=_("Send"), valign=Gtk.Align.END)
         self.send_button.get_style_context().add_class("suggested-action")
         self.send_button.connect("clicked", lambda _b: self.send_or_stop())
         bottom = Gtk.Box(spacing=8, margin=12)
@@ -128,20 +130,21 @@ class Window(Gtk.ApplicationWindow):
     def _show_intro(self) -> None:
         intro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=40)
         title = Gtk.Label()
-        title.set_markup("<span size='x-large' weight='bold'>What would you like to change?</span>")
+        # Translators: keep the <span> tags
+        title.set_markup(_("<span size='x-large' weight='bold'>What would you like to change?</span>"))
         intro.pack_start(title, False, False, 0)
         body = Gtk.Label(
-            label="Ask in plain words to install software, turn features on or off, or adjust "
-            "settings. Every change can be undone; anything a restart cannot undo, such as "
-            "accounts or disks, asks you first.",
+            label=_("Ask in plain words to install software, turn features on or off, or adjust "
+                    "settings. Every change can be undone; anything a restart cannot undo, such as "
+                    "accounts or disks, asks you first."),
             wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=60,
         )
         body.get_style_context().add_class("dim-label")
         intro.pack_start(body, False, False, 0)
         chips = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, halign=Gtk.Align.CENTER,
                             max_children_per_line=3, column_spacing=8, row_spacing=8)
-        for example in EXAMPLES:
-            chip = Gtk.Button(label=example)
+        for label, example in EXAMPLES:
+            chip = Gtk.Button(label=label)
             chip.connect("clicked", lambda _b, text=example: self.ask(text))
             chips.add(chip)
         intro.pack_start(chips, False, False, 6)
@@ -184,8 +187,8 @@ class Window(Gtk.ApplicationWindow):
         label.get_style_context().add_class("tool-line")
         row.pack_start(label, True, True, 0)
         if undo:
-            button = Gtk.Button(label="Undo", valign=Gtk.Align.CENTER)
-            button.set_tooltip_text("Undo the latest system change")
+            button = Gtk.Button(label=_("Undo"), valign=Gtk.Align.CENTER)
+            button.set_tooltip_text(_("Undo the latest system change"))
             button.connect("clicked", lambda b: self.undo_latest(b))
             row.pack_end(button, False, False, 0)
             # Only the newest change can be undone: older Undo buttons go away.
@@ -215,7 +218,7 @@ class Window(Gtk.ApplicationWindow):
         if self.busy:
             if self.agent:
                 self.agent.cancelled = True
-                self._set_status("Stopping after the current step…")
+                self._set_status(_("Stopping after the current step…"))
             return
         buffer = self.entry.get_buffer()
         text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False).strip()
@@ -230,12 +233,12 @@ class Window(Gtk.ApplicationWindow):
             if isinstance(child, Gtk.Box) and child.get_orientation() == Gtk.Orientation.VERTICAL:
                 self.chat.remove(child)  # the intro
         self._add_bubble(text, user=True)
-        self._set_busy(True, "Thinking…")
+        self._set_busy(True, _("Thinking…"))
         threading.Thread(target=self._worker, args=(text,), daemon=True).start()
 
     def _set_busy(self, busy: bool, status: str = "") -> None:
         self.busy = busy
-        self.send_button.set_label("Stop" if busy else "Send")
+        self.send_button.set_label(_("Stop") if busy else _("Send"))
         style = self.send_button.get_style_context()
         style.remove_class("suggested-action" if busy else "destructive-action")
         style.add_class("destructive-action" if busy else "suggested-action")
@@ -268,12 +271,12 @@ class Window(Gtk.ApplicationWindow):
         except ProviderError as e:
             self._error(str(e), needs_key=e.needs_key)
         except McpError as e:
-            self._error(f"The TulsiOS tool service is unavailable: {e}")
+            self._error(_("The TulsiOS tool service is unavailable: {error}").format(error=e))
             if self.mcp:
                 self.mcp.close()
             self.mcp, self.agent = None, None
         except Exception as e:  # noqa: BLE001 - keep the window alive
-            self._error(f"Unexpected error: {e}")
+            self._error(_("Unexpected error: {error}").format(error=e))
         finally:
             self._finish()
 
@@ -286,14 +289,14 @@ class Window(Gtk.ApplicationWindow):
             self._bubble = self._add_bubble(" ", user=False)
         self._bubble_text += delta
         self._bubble.set_markup(markdown.to_pango(self._bubble_text) or " ")
-        self._set_status("Writing…")
+        self._set_status(_("Writing…"))
         self._scroll_down()
 
     @_idle
     def thinking(self, delta: str) -> None:
         snippet = " ".join(delta.split())[-90:]
         if snippet:
-            self._set_status(f"Thinking: {snippet}")
+            self._set_status(_("Thinking: {snippet}").format(snippet=snippet))
 
     @_idle
     def turn_done(self, text: str) -> None:
@@ -305,17 +308,17 @@ class Window(Gtk.ApplicationWindow):
     def tool_started(self, name: str, arguments: dict) -> None:
         self._add_tool_line(describe_tool(name, arguments), "system-run-symbolic")
         if name.startswith(("apply_", "undo_", "propose_local")):  # incl. undo_change
-            self._set_status("Changing the system (you may be asked to approve), then rebuilding…")
+            self._set_status(_("Changing the system (you may be asked to approve), then rebuilding…"))
         else:
-            self._set_status("Working…")
+            self._set_status(_("Working…"))
 
     @_idle
     def tool_finished(self, name: str, ok: bool, text: str) -> None:
         if name.startswith(("apply_", "undo_")):
             first = text.strip().splitlines()[0] if text.strip() else ""
             icon = "object-select-symbolic" if ok else "dialog-warning-symbolic"
-            self._add_tool_line(first or ("Done" if ok else "Not applied"), icon)
-        self._set_status("Thinking…")
+            self._add_tool_line(first or (_("Done") if ok else _("Not applied")), icon)
+        self._set_status(_("Thinking…"))
 
     @_idle
     def notice(self, text: str) -> None:
@@ -340,7 +343,7 @@ class Window(Gtk.ApplicationWindow):
         if self.busy or self.mcp is None:
             return
         button.set_sensitive(False)
-        self._set_busy(True, "Undoing the latest change…")
+        self._set_busy(True, _("Undoing the latest change…"))
 
         def work() -> None:
             try:
@@ -355,7 +358,7 @@ class Window(Gtk.ApplicationWindow):
                 first = result.text.strip().splitlines()[0] if result.text.strip() else ""
                 self._undo_done(not result.is_error, first, button)
             except McpError as e:
-                self._undo_done(False, f"Could not undo: {e}", button)
+                self._undo_done(False, _("Could not undo: {error}").format(error=e), button)
             finally:
                 self._finish()
 
@@ -370,7 +373,7 @@ class Window(Gtk.ApplicationWindow):
         else:
             button.set_sensitive(True)
         self._add_tool_line(
-            ("Undone. " if ok else "") + text,
+            (_("Undone. ") if ok else "") + text,
             "edit-undo-symbolic" if ok else "dialog-warning-symbolic",
         )
 
@@ -380,7 +383,7 @@ class Window(Gtk.ApplicationWindow):
             subprocess.Popen(["ocimum-software-center", "--history"], start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as e:
-            self._error(f"Cannot open the Software Center: {e}")
+            self._error(_("Cannot open the Software Center: {error}").format(error=e))
 
     @_idle
     def _error(self, text: str, needs_key: bool = False) -> None:
@@ -401,9 +404,9 @@ class Window(Gtk.ApplicationWindow):
         header.set_subtitle(MODELS.get(self.settings.model, self.settings.model).split(" (")[0])
 
     def open_settings(self) -> None:
-        dialog = Gtk.Dialog(title="Assistant Settings", transient_for=self, modal=True)
-        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        save = dialog.add_button("Save", Gtk.ResponseType.OK)
+        dialog = Gtk.Dialog(title=_("Assistant Settings"), transient_for=self, modal=True)
+        dialog.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        save = dialog.add_button(_("Save"), Gtk.ResponseType.OK)
         save.get_style_context().add_class("suggested-action")
         grid = Gtk.Grid(row_spacing=10, column_spacing=12, margin=16)
 
@@ -417,23 +420,25 @@ class Window(Gtk.ApplicationWindow):
         effort.set_active_id(self.settings.effort)
         key = Gtk.Entry(visibility=False, hexpand=True)
         has_key = self.keyring.get() is not None
-        key.set_placeholder_text("Stored in your keyring" if has_key else "sk-ant-…")
+        key.set_placeholder_text(_("Stored in your keyring") if has_key else "sk-ant-…")
 
-        rows = [("Model", model), ("Thoroughness", effort), ("Anthropic API key", key)]
+        rows = [(_("Model"), model), (_("Thoroughness"), effort), (_("Anthropic API key"), key)]
         for i, (title, widget) in enumerate(rows):
             grid.attach(Gtk.Label(label=title, xalign=1), 0, i, 1, 1)
             grid.attach(widget, 1, i, 1, 1)
         hint = Gtk.Label(wrap=True, xalign=0, max_width_chars=50)
         hint.set_markup(
-            "Get a key at <a href='https://platform.claude.com'>platform.claude.com</a>. Without one, "
-            "the <tt>ANTHROPIC_API_KEY</tt> environment variable or an <tt>ant auth login</tt> "
-            "profile is used." + ("" if self.keyring.available else
-                                  "\n<b>No keyring is available, so a key cannot be stored.</b>")
+            # Translators: keep the <a>, <tt> and <b> tags and the URL
+            _("Get a key at <a href='https://platform.claude.com'>platform.claude.com</a>. Without one, "
+              "the <tt>ANTHROPIC_API_KEY</tt> environment variable or an <tt>ant auth login</tt> "
+              "profile is used.") + ("" if self.keyring.available else
+                                     # Translators: keep the <b> tags
+                                     _("\n<b>No keyring is available, so a key cannot be stored.</b>"))
         )
         hint.get_style_context().add_class("dim-label")
         grid.attach(hint, 1, len(rows), 1, 1)
         if has_key:
-            forget = Gtk.Button(label="Forget stored key", halign=Gtk.Align.START)
+            forget = Gtk.Button(label=_("Forget stored key"), halign=Gtk.Align.START)
             forget.connect("clicked", lambda _b: (self.keyring.clear(), key.set_placeholder_text("sk-ant-…")))
             grid.attach(forget, 1, len(rows) + 1, 1, 1)
         dialog.get_content_area().add(grid)
@@ -445,7 +450,7 @@ class Window(Gtk.ApplicationWindow):
             self.settings.save()
             new_key = key.get_text().strip()
             if new_key and not self.keyring.set(new_key):
-                self._error("The key could not be stored in the keyring.")
+                self._error(_("The key could not be stored in the keyring."))
             self._update_subtitle(self.header)
             # Rebuild the provider with the new settings on the next message,
             # keeping the conversation.

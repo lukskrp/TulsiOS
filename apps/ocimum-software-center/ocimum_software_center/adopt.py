@@ -49,7 +49,7 @@ def _activate(bus_name: str, path: str, launch: list[str], action: str, arg: str
     if not running():
         subprocess.Popen(launch, start_new_session=True, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)
-        for _ in range(100):
+        for _unused in range(100):
             if running():
                 break
             time.sleep(0.2)

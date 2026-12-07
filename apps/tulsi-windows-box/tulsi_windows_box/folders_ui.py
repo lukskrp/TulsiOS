@@ -15,6 +15,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from . import shares  # noqa: E402
+from tulsi_i18n import _  # noqa: E402
 
 # The folders offered even when not chosen yet (the person's usual folders).
 OFFERED = ("DESKTOP", "DOCUMENTS", "DOWNLOAD", "MUSIC", "PICTURES", "VIDEOS")
@@ -39,9 +40,9 @@ class FolderChooser(Gtk.Box):
         chosen = [p for p in (os.path.normpath(os.path.expanduser(c)) for c in chosen) if os.path.isdir(p)]
 
         self.only = Gtk.RadioButton.new_with_mnemonic_from_widget(
-            None, "_Only the folders I tick (recommended)")
+            None, _("_Only the folders I tick (recommended)"))
         self.whole = Gtk.RadioButton.new_with_mnemonic_from_widget(
-            self.only, "My _whole home folder, including hidden settings and keys")
+            self.only, _("My _whole home folder, including hidden settings and keys"))
         self.pack_start(self.only, False, False, 0)
 
         self.listbox = Gtk.ListBox()
@@ -57,7 +58,7 @@ class FolderChooser(Gtk.Box):
             self._add_row(path, path in chosen)
 
         add_row = Gtk.Box(spacing=8)
-        self.add_button = Gtk.Button.new_with_mnemonic("_Add Folder…")
+        self.add_button = Gtk.Button.new_with_mnemonic(_("_Add Folder…"))
         self.add_button.connect("clicked", self._on_add)
         add_row.pack_start(self.add_button, False, False, 0)
         self.message = Gtk.Label(xalign=0, wrap=True)
@@ -66,7 +67,7 @@ class FolderChooser(Gtk.Box):
         self.pack_start(add_row, False, False, 0)
 
         self.pack_start(self.whole, False, False, 0)
-        note = Gtk.Label(xalign=0, wrap=True, label=(
+        note = Gtk.Label(xalign=0, wrap=True, label=_(
             "Windows programs can read and change what you share, while they're open. "
             "A program you open from another folder is copied to Downloads › Windows Box "
             "first, which Windows always sees."))
@@ -86,21 +87,21 @@ class FolderChooser(Gtk.Box):
         check.set_can_focus(False)       # the row has the focus; Space/Enter ticks it
         label = Gtk.Label(xalign=0)
         shown = path.replace(self.home, "~", 1) if path.startswith(self.home) else path
-        label.set_markup(f"{GLib.markup_escape_text(os.path.basename(path) or path)}  "
-                         f"<span alpha='60%'>{GLib.markup_escape_text(shown)}</span>")
+        label.set_markup("{}  <span alpha='60%'>{}</span>".format(
+            GLib.markup_escape_text(os.path.basename(path) or path), GLib.markup_escape_text(shown)))
         box.pack_start(check, False, False, 0)
         box.pack_start(label, True, True, 0)
         row.add(box)
         row.check = check
-        row.get_accessible().set_name(f"Share {os.path.basename(path)} with Windows")
+        row.get_accessible().set_name(_("Share {name} with Windows").format(name=os.path.basename(path)))
         self.listbox.add(row)
         self.checks[path] = check
 
     def _on_add(self, _b) -> None:
-        dialog = Gtk.FileChooserDialog(title="Share a folder with Windows", transient_for=self.get_toplevel(),
+        dialog = Gtk.FileChooserDialog(title=_("Share a folder with Windows"), transient_for=self.get_toplevel(),
                                        action=Gtk.FileChooserAction.SELECT_FOLDER)
-        dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-        dialog.add_button("_Share", Gtk.ResponseType.OK)
+        dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("_Share"), Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
         dialog.set_current_folder(self.home)
         answer = dialog.run()
@@ -111,7 +112,7 @@ class FolderChooser(Gtk.Box):
         path = os.path.normpath(path)
         why = shares.usable(path)
         if why:
-            self.message.set_text(f"{os.path.basename(path)}: {why}")
+            self.message.set_text(_("{name}: {reason}").format(name=os.path.basename(path), reason=why))
             return
         self.message.set_text("")
         if path in self.checks:
@@ -134,15 +135,15 @@ class FolderChooser(Gtk.Box):
 
 def edit(parent: Gtk.Window, share_home: bool, chosen: list[str]) -> tuple[bool, list[str]] | None:
     """The Shared Folders dialog. Returns (share_home, folders), or None if cancelled."""
-    dialog = Gtk.Dialog(title="Shared Folders", transient_for=parent, modal=True)
-    dialog.add_button("_Cancel", Gtk.ResponseType.CANCEL)
-    save = dialog.add_button("_Save", Gtk.ResponseType.OK)
+    dialog = Gtk.Dialog(title=_("Shared Folders"), transient_for=parent, modal=True)
+    dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+    save = dialog.add_button(_("_Save"), Gtk.ResponseType.OK)
     save.get_style_context().add_class("suggested-action")
     dialog.set_default_response(Gtk.ResponseType.OK)
     area = dialog.get_content_area()
     area.set_spacing(8)
     area.set_border_width(12)
-    intro = Gtk.Label(xalign=0, wrap=True, label=(
+    intro = Gtk.Label(xalign=0, wrap=True, label=_(
         "What Windows can see of this computer while a Windows program is open. "
         "Changes take effect the next time a Windows program opens."))
     intro.set_max_width_chars(70)

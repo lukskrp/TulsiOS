@@ -25,6 +25,8 @@ final: prev: {
   tulsi-run = final.callPackage ../packages/tulsi-run.nix { };
   tulsi-home = final.callPackage ../packages/tulsi-home.nix { };
   tulsi-update-manager = final.callPackage ../packages/tulsi-update-manager.nix { };
+  tulsi-i18n = final.callPackage ../packages/tulsi-i18n.nix { };
+  tulsios-locale = final.callPackage ../packages/tulsios-locale.nix { };
   tulsi-backup = final.callPackage ../packages/tulsi-backup.nix { };
   tulsi-stick = final.callPackage ../packages/tulsi-stick.nix { };
   ocimum-assistant = final.callPackage ../packages/ocimum-assistant.nix { };
