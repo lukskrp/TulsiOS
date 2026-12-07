@@ -166,11 +166,13 @@ else
   # The worktree's files as a plain path: ~/tulsipkgs is a partial clone (blob:none),
   # and Nix's git reader can't fetch the blobs it lacks, so git+file: fails there.
   ov=(--override-input nixpkgs "path:$TP_WT")
-  targets="vm-toplevel $CHECKS"
+  # installer-cache: the ISO's patched Calamares (ADR 0069), which only the TulsiOS
+  # cache has; quick once built, so it is always pushed with the rest.
+  targets="vm-toplevel installer-cache $CHECKS"
   $SONIC && targets="$targets sonic-cache"
   for c in $targets; do
     attr=.#checks.x86_64-linux.$c
-    [ "$c" = sonic-cache ] && attr=.#sonic-cache
+    case "$c" in sonic-cache | installer-cache) attr=.#$c ;; esac
     note "build $c"
     start=$(date +%s)
     if (cd "$OS_WT" && nix build -L "${ov[@]}" -o "$LOGS/result-$c" "$attr") > "$LOGS/$c.log" 2>&1; then

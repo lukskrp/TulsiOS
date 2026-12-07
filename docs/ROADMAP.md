@@ -148,7 +148,7 @@ Known limits, picked up later:
 - [x] `cinnamon-session-quit` works: tulsipkgs' cinnamon-session wraps its typelibs; `otk`
       propagates `graphene`, so Python OTK apps need only `otk`
 - [ ] OSK: GSK's GL renderer on X11
-- [ ] Package Velocitty, or choose the default terminal for good
+- [x] Package Velocitty, or choose the default terminal for good (ADR 0068: Velocitty, as in Linux Mint 27)
 
 Known limits:
 - Super+Space stays Cinnamon's keyboard-layout switcher, so the Assistant uses Super+A.
@@ -342,11 +342,8 @@ Each one is a release people can test.
       - Express (ADR 0061): the newest agents and tools right away, in ~/Express;
       - Steam (Unfree, turning on `programs.steam`) and Heroic in the Software Center;
       - Starah: read-only home folders in sessions, a Setup window for small screens.
-- [ ] **0.4.x "Trust":**
+- [ ] **0.5.0** (next), what was done after 0.4.0, with a new ISO:
       - [x] compressed swap in RAM (zram), opt-in: an installer page or one line (ADR 0062);
-      - signed checksums and a hosted ISO;
-      - a scripted release pipeline;
-      - a tested LUKS install;
       - [x] the Secure Boot decision: own keys, opt-in from Drivers (ADR 0063);
       - the home system (ADR 0064): software just for one person, from Arch Linux and
         the AUR, in ~/.local/system:
@@ -381,23 +378,26 @@ Each one is a release people can test.
         - [x] milestone 2: AI Agents, Express, My Home System, Try, Approve;
         - [x] milestone 3: the install wizard ("Install the TulsiOS Way"); SonicDE
           now gets only the Qt one;
+- [ ] **0.6 "Trust":**
+      - signed checksums and a hosted ISO;
+      - a scripted release pipeline;
+      - a tested LUKS install;
       - the security-update policy and its first point release;
       - cache backups.
-- [ ] **0.5 "Everyone":**
+- [ ] **0.7 "Everyone":**
       - gettext across the apps;
       - about 10 languages, the installer first;
       - Orca and the on-screen keyboard at the greeter;
       - HiDPI.
-- [ ] **0.6 "Feature freeze":** finish or drop the open items above, then no new apps.
+- [ ] **0.8 "Feature freeze":** finish or drop the open items above, then no new apps.
       The open items are:
       - the Assistant's panel applet;
       - Recipes for fonts, Qt and Python;
       - QXLibre and the Sonic splash timeout;
       - the greeter on several monitors;
-      - the default terminal;
       - the program index;
       - sharing local packages back.
-- [ ] **0.7–0.9, betas and release candidates:**
+- [ ] **0.9, betas and release candidates:**
       - public testers, with issue templates;
       - bug fixes only;
       - the support policy published.

@@ -43,6 +43,13 @@ offered to every installed machine as an upgrade. So `stable` only moves here.
 
        nix build .#extras-cache
        attic push --ignore-upstream-cache-filter tulsi ./result
+
+   And the installer itself: Calamares with TulsiOS's dark/light patch (ADR 0069),
+   which no other cache has, so ISO builds and CI's `live-session` and `iso-boot`
+   download it instead of compiling it (`scripts/upkeep.sh --push-cache` does this too).
+
+       nix build .#installer-cache
+       attic push tulsi ./result
    Then prove the cache holds every installer extra and refresh the Extra
    software page's download sizes (ADR 0047), from the same checkout:
 

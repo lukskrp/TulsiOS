@@ -85,6 +85,18 @@ in
 
     calamares.enable = lib.mkEnableOption "the Calamares installer with TulsiOS's settings, started at login";
 
+    calamares.finalPackage = lib.mkOption {
+      type = lib.types.package;
+      readOnly = true;
+      default = calamares;
+      defaultText = lib.literalMD "Calamares with TulsiOS's patch, settings and branding";
+      description = ''
+        The installer as the live ISO has it: Calamares with TulsiOS's dark/light
+        switch (ADR 0069), wrapped with TulsiOS's settings, branding and install job.
+        The flake's `installer-cache` is this, so each release pushes it to the cache.
+      '';
+    };
+
     offlineSystems = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = [ ];

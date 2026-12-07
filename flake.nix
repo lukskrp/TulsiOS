@@ -152,6 +152,9 @@
           sonic-cache = import ./nix/lib/sonic-cache.nix { inherit self pkgs; };
           # The installer's extra software (LibreOffice), downloaded when ticked (ADR 0032).
           extras-cache = import ./nix/lib/extras-cache.nix { inherit self pkgs; };
+          # The ISO's installer: Calamares with TulsiOS's patch (ADR 0069), which no other
+          # cache has. Each release pushes it, so ISO builds and CI's live-session download it.
+          installer-cache = self.nixosConfigurations.tulsi-iso.config.tulsi.installer.calamares.finalPackage;
         }
       );
 
