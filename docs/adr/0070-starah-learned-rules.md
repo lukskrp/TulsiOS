@@ -53,6 +53,9 @@ recorded below and in Starah's DESIGN.md.
   - `starah-peer`, an OCI image, runs next to the agents on a NAS;
   - a Connections page shows paired machines and what their agents are doing, with pause
     and unpair.
+- **Local and point-to-point, not an online service:** A2A is only the protocol. On one
+  machine Starah is the hub; between machines it goes Gate to Gate, directly between
+  paired machines, with no cloud relay, account or third party (Starah's DESIGN.md).
 
 ## Consequences
 
