@@ -89,6 +89,26 @@ USB sticks and external drives are a separate setting, **May use USB sticks and
 external drives**. It also asks for your password, and in a terminal it is
 `starah drives claude on` (or `off`). Whole-home access doesn't include drives.
 
+## Remembering your answers (optional)
+
+If you'd rather answer once than every time, Starah can remember. Turn on **Remember my
+answers** in Agent Privileges (it asks for the administrator password). From then on, an
+agent's request has two more buttons: **Allow Always** and **Deny Always**. **“Always”
+means** lets you choose how far the answer reaches:
+
+- only for exactly this, such as one service or one package;
+- whenever this agent asks for this permission;
+- for every permission of this kind. Sensitive permissions are only ever remembered
+  one at a time.
+
+Starah then stops asking about it. Like a personal firewall, the rules grow from your
+answers. **Learned Rules…** in Agent Privileges shows them, with how often each was used.
+**Forget** one, or all of an agent's, and the agent is asked again. Turned off, every
+answer is for that time only (the rules are kept, unused). From a terminal:
+`starah learned`, `starah learned forget 3`, `starah approve 12 --always detail`.
+
+Nothing you remember can let an agent change Starah, accounts, or polkit and sudo rules.
+
 ## Your own rules
 
 The levels are the same for everyone. If you want something more precise, such as

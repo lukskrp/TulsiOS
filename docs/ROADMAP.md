@@ -106,6 +106,13 @@ Known limits, picked up later:
       firmware (`nix/modules/kernel.nix`); LTS via `boot.kernelPackages = pkgs.linuxPackages`
 - [x] Starah (ADR 0011, `~/Starah`): levels of privilege for agents; the Assistant's tulsi-mcp runs as
       the sandboxed agent `assistant`; first-login setup window; `checks.starah-setup`
+- [x] Starah learns rules, optionally (ADR 0070): Allow Always / Deny Always with a scope,
+      Learned Rules with Forget, off by default
+- [ ] Starah: a local A2A broker (agents reach each other only through Starah, asked
+      the first time, learnable) (ADR 0070, planned)
+- [ ] Starah Gate (ADR 0070, planned): paired machines' agents (e.g. on a NAS) as Starah
+      principals, reaching only exposed MCP tools, A2A, shared folders and sandboxed
+      commands; `starah-peer` OCI image; a Connections page
 - [ ] Starah: Landlock/network rules per agent, panel indicator for requests
 - [x] AI agent CLIs (ADR 0012): tulsipkgs fast-tracks free ones (`tulsi-agents.yml`, PR per release);
       proprietary ones install after a person accepts their licence in the Software Center

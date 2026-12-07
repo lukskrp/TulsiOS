@@ -150,5 +150,34 @@
           machine.sleep(2)
           machine.fail("grep -q Traceback /tmp/compare.log")
           machine.screenshot("starah_compare")
+
+      with subtest("learned rules (optional, ADR 0070): Allow Always, then no more asking"):
+          # Off until turned on (here as root; in the window it asks for the password).
+          assert "learning: off" in machine.succeed("starah learned")
+          machine.succeed("starah learned on")
+          machine.succeed(
+              "(starah run --agent assistant -- starah ask org.tulsi.configure 'add user carol' '+ users.users.carol';"
+              " echo $? > /tmp/ask2.rc) > /tmp/ask2.log 2>&1 &"
+          )
+          window("Agent Request", timeout=60)
+          focus("Agent Request")
+          machine.sleep(2)
+          machine.screenshot("starah_request_always")
+          # The bottom-right button is now Allow Always.
+          machine.succeed(f"su - alice -c '{X} /etc/starah-test/click \"Agent Request\"'")
+          machine.wait_until_succeeds("grep -qx 0 /tmp/ask2.rc", timeout=60)
+          no_window("Agent Request")
+          learned = machine.succeed("starah learned")
+          assert "assistant" in learned and "allow" in learned and "org.tulsi.configure" in learned, learned
+          # The same permission again: approved at once, no window.
+          machine.succeed("timeout 30 starah run --agent assistant -- "
+                          "starah ask org.tulsi.configure 'add user dave' '+ users.users.dave'")
+          no_window("Agent Request")
+          machine.succeed(f"su - alice -c '{X} starah-session --learned >/tmp/learned.log 2>&1 &'")
+          window("Learned Rules", timeout=60)
+          focus("Learned Rules")
+          machine.sleep(2)
+          machine.fail("grep -q Traceback /tmp/learned.log")
+          machine.screenshot("starah_learned")
   '';
 }
