@@ -124,6 +124,7 @@ in
         ];
         after = [ "local-fs.target" ];
         path = [ pkgs.btrfs-progs ];
+        unitConfig.ConditionPathExists = "!/home/.snapshots";
         serviceConfig.Type = "oneshot";
         serviceConfig.RemainAfterExit = true;
         script = ''

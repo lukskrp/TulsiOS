@@ -23,6 +23,7 @@
     ./cache.nix
     ./adopt.nix
     ./kernel.nix
+    ./fast-boot.nix
     ./memory.nix
     ./secure-boot.nix
     ./bluetooth-sound.nix
