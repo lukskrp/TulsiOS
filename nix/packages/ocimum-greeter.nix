@@ -2,12 +2,13 @@
 # Run by nix/modules/ocimum-greeter.nix inside an XLibre server of its own.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
   otk,
   librsvg,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

@@ -3,13 +3,14 @@
 # On TulsiOS the system-wide graft (ocimum.gtk3o) makes it use GTK3-O.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
   gtk3,
   gtksourceview4,
   nixd,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

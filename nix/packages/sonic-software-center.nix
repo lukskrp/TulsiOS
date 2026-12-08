@@ -12,7 +12,7 @@
   sonicPackages,
   dbus,
   gettext,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

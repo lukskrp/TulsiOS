@@ -3,12 +3,13 @@
 # effect at the next restart and goes back by itself unless it is kept.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
   gtk3,
   hwdata,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

@@ -3,6 +3,7 @@
 # run in rootless bubblewrap namespaces, with a snapshot before every change.
 {
   lib,
+  callPackage,
   fetchurl,
   python3Packages,
   bubblewrap,
@@ -11,7 +12,7 @@
   git,
   coreutils,
   desktop-file-utils,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

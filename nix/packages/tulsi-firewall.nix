@@ -3,11 +3,12 @@
 # Home/Public profile through NetworkManager.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
   gtk3,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

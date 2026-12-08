@@ -2,12 +2,13 @@
 # a manifest (files plus the software list) and merge it back.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
   gtk3,
   rsync,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

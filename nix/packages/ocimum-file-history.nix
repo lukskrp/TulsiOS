@@ -3,6 +3,7 @@
 # Also Agent Activity (ADR 0055) and Bring Your Things from Windows (ADR 0058).
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
@@ -14,7 +15,7 @@
   udisks,
   util-linux,
   xdg-user-dirs,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

@@ -4,13 +4,14 @@
 # LocalSend". Each conversion makes a new file beside the original.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
   gtk3,
   imagemagick,
   ffmpeg,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

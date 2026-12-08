@@ -1,13 +1,14 @@
 # Ocimum Assistant (Python + PyGObject, GTK 3; Claude via the anthropic SDK).
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
   gtk3,
   libsecret,
   poppler-utils,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

@@ -4,6 +4,7 @@
 # palette's colours, as Linux Mint builds its own colour variants.
 {
   lib,
+  callPackage,
   python3Packages,
   wrapGAppsHook3,
   gobject-introspection,
@@ -17,7 +18,7 @@
   xwallpaper,
   mint-themes,
   cinnamon,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

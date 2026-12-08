@@ -4,8 +4,9 @@
 # tulsi-ai-check / tulsi-webapp. No GTK, no Qt.
 {
   lib,
+  callPackage,
   python3Packages,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
 }:
 
 let

@@ -5,11 +5,12 @@
 # release branch, pinned to this very source (ADR 0017).
 {
   lib,
+  callPackage,
   python3Packages,
   makeWrapper,
   nix,
   nixos-install-tools,
-  tulsi-i18n,
+  tulsi-i18n ? callPackage ./tulsi-i18n.nix { },
   source ? null,
   upstream ? null,
   sourceInfo ? null,
