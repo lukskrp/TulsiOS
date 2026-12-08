@@ -41,7 +41,7 @@ EXPLANATION = _(
 )
 
 # Other distributions' package managers: every use opens the TulsiOS way.
-SHIM_COMMANDS = ("apt", "apt-get", "dnf", "yum", "pacman", "zypper", "snap", "brew")
+SHIM_COMMANDS = ("apt", "apt-get", "dnf", "yum", "pacman", "yay", "zypper", "snap", "brew")
 # Language and app installers: only their install commands come here (nix/modules/adopt.nix
 # passes everything else on to the real tool, when there is one).
 LANGUAGE_COMMANDS = ("pip", "pip3", "pipx", "npm", "cargo", "gem", "go", "flatpak")
@@ -132,7 +132,7 @@ def _go_name(path: str) -> str:
 def parse_shim(tool: str, args: list[str]) -> Request:
     """Understands the common forms of other systems' install commands."""
     command = " ".join([tool, *args])
-    if tool == "pacman":
+    if tool in ("pacman", "yay"):
         flags = next((a for a in args if a.startswith("-") and not a.startswith("--")), "")
         names = [_strip_version(a) for a in args if not a.startswith("-")]
         if flags.startswith("-S"):
@@ -340,9 +340,13 @@ def home_hint(req: Request, home: bool | None = None) -> list[str]:
                 f"  tulsi home install {shlex.quote(req.file)}", ""]
     if not home or not req.names or req.tool in LANGUAGE_COMMANDS:
         return []
-    note = "" if req.tool == "pacman" else _("   # Arch's names can differ: tulsi home search NAME")
-    return [_("Or just for you, from Arch Linux or the AUR, in your home (TulsiOS doesn't check it):"),
-            f"  tulsi home install {' '.join(req.names)}{note}", ""]
+    note = "" if req.tool in ("pacman", "yay") else _("   # Arch's names can differ: tulsi home search NAME")
+    lines = [_("Or just for you, from Arch Linux or the AUR, in your home (TulsiOS doesn't check it):"),
+             f"  tulsi home install {' '.join(req.names)}{note}"]
+    if req.tool == "yay":
+        lines.append(f"  tulsi home yay -S {' '.join(req.names)}")
+    lines.append("")
+    return lines
 
 
 def terminal_text(req: Request, candidates: list[dict] | None = None,

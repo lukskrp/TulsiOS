@@ -213,3 +213,25 @@ installed like any PKGBUILD folder (one transaction, a generation before it).
   choice, also for a .deb; `home_ui` and `wizard` import.
 - Hand test in WSL with the internet: Arch's figlet, neofetch from the AUR (its
   signing key fetched), xeyes on X11, a local PKGBUILD, remove.
+
+## Addendum: `tulsi home yay` (2026-12-08)
+
+- **Why:** `tulsi home install` handles Arch repositories and the AUR cleanly with
+  built-in PKGBUILD review, but users who need urgent or niche AUR software sometimes
+  want `yay`'s full interactive CLI (diff menus, clean builds, VCS `-git` tracking,
+  split-package flags).
+- **How (`tulsi_home/sudo_bridge.py`):** `yay` runs in rootless `user` mode (where
+  `makepkg` requires non-root and `/usr` is read-only) with `--sudo` pointed at a
+  per-run host Unix socket bridge (`$XDG_RUNTIME_DIR/tulsi-home-sudo-*/sudo.sock`,
+  mode `0600`) passing TTY file descriptors over `SCM_RIGHTS`.
+  - The host bridge **allowlists `pacman` only**, automatically bind-mounts local
+    `pacman -U` package directories read-only into `admin` mode, and runs canonical
+    `core.admin_argv`.
+  - `yay-bin` is installed lazily into `~/.local/system` on first `tulsi home yay`
+    invocation (linking natively against Arch's `libalpm` without pulling a Go
+    toolchain).
+  - Mutating `yay` calls take a pre-change Btrfs snapshot (`before: yay …`) and
+    reconcile `normalise_modes`, `state.json`, and `.desktop`/`~/.local/bin` exports
+    on exit. Read-only queries (`-Ss`, `-Si`, `-Q*`, `-h`, `-V`) skip snapshots.
+  - `tulsi home shell` runs with the same bridge and a `yay` shell function so `yay`
+    works interactively inside the home shell as well.

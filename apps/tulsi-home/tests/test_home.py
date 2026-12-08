@@ -410,3 +410,119 @@ def test_agents_may_not_change_it(home, monkeypatch):
         ops.install(home, ["figlet"], lambda s: None, lambda b, f: True)
     with pytest.raises(core.HomeError, match="only the person"):
         ops.reset(home, lambda s: None)
+
+
+def test_sudo_bridge_strip_and_allowlist():
+    from tulsi_home import sudo_bridge
+
+    assert sudo_bridge.strip_sudo_flags(["-v"]) == []
+    assert sudo_bridge.strip_sudo_flags(["-n", "-v"]) == []
+    assert sudo_bridge.strip_sudo_flags(["-u", "root", "--", "pacman", "-S", "figlet"]) == ["pacman", "-S", "figlet"]
+    assert sudo_bridge.validate_command(["pacman", "-S", "figlet"]) == ["pacman", "-S", "figlet"]
+    assert sudo_bridge.validate_command(["/usr/bin/pacman", "-U", "a.pkg.tar.zst"]) == ["pacman", "-U", "a.pkg.tar.zst"]
+    with pytest.raises(ValueError, match="only pacman"):
+        sudo_bridge.validate_command(["sh", "-c", "id"])
+    with pytest.raises(ValueError):
+        sudo_bridge.validate_command([])
+
+
+def test_sudo_bridge_extract_local_binds(home, tmp_path):
+    from tulsi_home import sudo_bridge
+
+    pkg_dir = tmp_path / "yay-build"
+    pkg_dir.mkdir()
+    pkg = pkg_dir / "demo-1.0-1-x86_64.pkg.tar.zst"
+    pkg.write_bytes(b"fake")
+
+    cmd, binds = sudo_bridge.extract_local_binds(
+        home.root, home.pkgcache, ["pacman", "-U", "--noconfirm", pkg.name], cwd=str(pkg_dir)
+    )
+    assert cmd[-1] == str(pkg.resolve())
+    assert binds == [(str(pkg_dir.resolve()), str(pkg_dir.resolve()))]
+
+    cmd2, binds2 = sudo_bridge.extract_local_binds(home.root, home.pkgcache, ["pacman", "-S", "figlet"])
+    assert cmd2 == ["pacman", "-S", "figlet"] and binds2 == []
+
+
+def test_sudo_bridge_roundtrip(home):
+    from tulsi_home import sudo_bridge
+
+    seen = []
+
+    def fake_runner(p, cmd, binds, in_fd, out_fd, err_fd):
+        seen.append((cmd, binds))
+        os.write(out_fd, f"ran {' '.join(cmd)}\n".encode())
+        return 0 if cmd[1] == "-S" else 42
+
+    with sudo_bridge.SudoBridge(home, runner=fake_runner) as bridge:
+        env = {**os.environ, **bridge.env}
+        # sudo -v keepalive check succeeds without calling runner
+        r0 = subprocess.run([str(bridge.shim), "-v"], env=env, capture_output=True, text=True)
+        assert r0.returncode == 0 and seen == []
+
+        # pacman -S succeeds and streams stdout over SCM_RIGHTS
+        r1 = subprocess.run([str(bridge.shim), "pacman", "-S", "figlet"], env=env, capture_output=True, text=True)
+        assert r1.returncode == 0 and "ran pacman -S figlet" in r1.stdout
+        assert seen[-1] == (["pacman", "-S", "figlet"], [])
+
+        # non-zero exit code propagates
+        r2 = subprocess.run([str(bridge.shim), "pacman", "-R", "figlet"], env=env, capture_output=True, text=True)
+        assert r2.returncode == 42
+
+        # non-pacman binary is rejected
+        r3 = subprocess.run([str(bridge.shim), "rm", "-rf", "/"], env=env, capture_output=True, text=True)
+        assert r3.returncode == 126 and "only pacman" in r3.stderr
+        assert len(seen) == 2
+
+
+def test_yay_readonly_classification():
+    for ro in (["-Ss", "foo"], ["-Si", "foo"], ["-Qi", "foo"], ["-Qm"], ["-G", "foo"], ["-h"], ["--version"], ["-F", "ls"]):
+        assert ops.is_readonly_yay(ro), ro
+    for mut in ([], ["foo"], ["-S", "foo"], ["-Syu"], ["-Sy"], ["-Ssy", "foo"], ["-R", "foo"], ["-U", "a.pkg"], ["-Fy"]):
+        assert not ops.is_readonly_yay(mut), mut
+
+
+def test_run_yay_snapshots_and_reconciles(home, monkeypatch):
+    (home.root / "usr/bin").mkdir(parents=True)
+    (home.root / "usr/bin/pacman").write_text("")
+    (home.root / "usr/bin/yay").write_text("")
+
+    snaps = []
+    exported = []
+    yay_calls = []
+    explicit_state = [{"base-pkg"}]
+
+    monkeypatch.setattr(core, "bootstrap", lambda p, say: None)
+    monkeypatch.setattr(core, "mask_hooks", lambda root: None)
+    monkeypatch.setattr(core, "normalise_modes", lambda root: None)
+    monkeypatch.setattr(core, "snapshot", lambda p, summary: snaps.append(summary) or len(snaps))
+    monkeypatch.setattr(core, "installed", lambda p: {"base-pkg": "1.0", "niche-aur": "2.0-1"})
+    monkeypatch.setattr(core, "pacman_query", lambda p, *a: (
+        ["niche-aur"] if a == ("-Qmq",) else sorted(explicit_state[0])
+    ))
+    monkeypatch.setattr(ops, "_export", lambda p, names, say: exported.extend(names))
+
+    def fake_run_user(p, cmd, check=False, env=None, **kw):
+        yay_calls.append((cmd, env))
+        if "-S" in cmd:
+            explicit_state[0].add("niche-aur")
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(core, "run_user", fake_run_user)
+
+    # Read-only query skips snapshot
+    assert ops.run_yay(home, ["-Ss", "niche"], lambda s: None, lambda b, f: True) == 0
+    assert snaps == []
+
+    # Mutating install snapshots, passes --sudo bridge, reconciles state + exports
+    assert ops.run_yay(home, ["-S", "niche-aur"], lambda s: None, lambda b, f: True) == 0
+    assert snaps == ["yay -S niche-aur"]
+    assert yay_calls[-1][0][0] == "yay" and "--sudo" in yay_calls[-1][0]
+    assert "TULSI_HOME_SUDO_SOCK" in yay_calls[-1][1]
+    assert exported == ["niche-aur"]
+    assert "niche-aur" in core.load_state(home)["aur"]
+
+    # Agents are refused
+    monkeypatch.setenv("STARAH_AGENT", "codex")
+    with pytest.raises(core.HomeError, match="only the person"):
+        ops.run_yay(home, ["-S", "niche-aur"], lambda s: None, lambda b, f: True)

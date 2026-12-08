@@ -183,6 +183,7 @@ in
         "dnf"
         "yum"
         "pacman"
+        "yay"
         "zypper"
         "snap"
         "brew"

@@ -15,7 +15,7 @@ from typing import Callable
 
 from tulsi_i18n import _
 
-from . import aur, core, exports, foreign
+from . import aur, core, exports, foreign, sudo_bridge
 
 KEYSERVER = os.environ.get("TULSI_HOME_KEYSERVER", "hkps://keyserver.ubuntu.com")
 
@@ -451,3 +451,108 @@ def search(p: core.Paths, term: str) -> dict[str, list[dict]]:
     except (OSError, ValueError, aur.ResolveError):
         pass
     return out
+
+
+YAY_PACKAGE = os.environ.get("TULSI_HOME_YAY_PACKAGE", "yay-bin")
+
+
+def is_readonly_yay(args: list[str]) -> bool:
+    """True when `yay` args only query/inspect and cannot mutate ~/.local/system."""
+    if not args:
+        return False
+    if any(a in ("-h", "--help", "-V", "--version") for a in args):
+        return True
+    opts = []
+    for a in args:
+        if a == "--":
+            break
+        if a.startswith("-"):
+            opts.append(a)
+    if not opts:
+        # Bare `yay TERM` launches yay's interactive search-and-install prompt.
+        return False
+    short = [o[1:] for o in opts if not o.startswith("--") and len(o) > 1]
+    longs = {o.split("=", 1)[0] for o in opts if o.startswith("--")}
+    if any(f[0] in ("R", "U", "D") for f in short) or longs & {"--remove", "--upgrade", "--database"}:
+        return False
+    if any(f[0] in ("Q", "T", "G", "P") for f in short) or longs & {"--query", "--deptest", "--getpkgbuild", "--show", "--stats"}:
+        return True
+    if any(f[0] == "F" for f in short) or "--files" in longs:
+        return not (any("y" in f for f in short) or "--refresh" in longs)
+    if any(f[0] == "S" for f in short) or "--sync" in longs:
+        sync_chars = "".join(f[1:] for f in short if f[0] == "S")
+        has_mut = ("y" in sync_chars or "u" in sync_chars
+                   or bool(longs & {"--refresh", "--sysupgrade"}))
+        has_query = (any(c in sync_chars for c in "silg")
+                     or bool(longs & {"--search", "--info", "--list", "--groups"}))
+        return has_query and not has_mut
+    return False
+
+
+def _explicit_packages(p: core.Paths) -> set[str]:
+    if not core.is_set_up(p):
+        return set()
+    return {l for l in core.pacman_query(p, "-Qeq") if l}
+
+
+def ensure_yay(p: core.Paths, say: Say, review: Review) -> None:
+    """Ensure ~/.local/system and `yay` are installed."""
+    ready(p, say)
+    if (p.root / "usr" / "bin" / "yay").exists():
+        return
+    say(_("Setting up yay ({pkg}) in your home system…").format(pkg=YAY_PACKAGE))
+    install(p, [YAY_PACKAGE], say, review)
+    if not (p.root / "usr" / "bin" / "yay").exists():
+        raise core.HomeError(_("yay was not installed; cancel or check the output above"))
+
+
+def reconcile_after_yay(p: core.Paths, before_explicit: set[str], say: Say) -> None:
+    """Sync state.json and .desktop/bin exports with packages changed by `yay`."""
+    if not core.is_set_up(p):
+        return
+    have = core.installed(p)
+    foreign_pkgs = {l for l in core.pacman_query(p, "-Qmq") if l}
+    after_explicit = _explicit_packages(p)
+    state = core.load_state(p)
+    base = set(state.get("base", []))
+    for name in list(state["exports"]):
+        if name not in have:
+            exports.unexport(p, state["exports"].pop(name))
+    for name in list(state["aur"]):
+        if name not in have:
+            state["aur"].pop(name, None)
+    for name in sorted(foreign_pkgs):
+        if name not in state["aur"]:
+            state["aur"][name] = {"base": name, "version": have.get(name, "")}
+    core.save_state(p, state)
+    newly_explicit = sorted((after_explicit - before_explicit) - base)
+    if newly_explicit:
+        _export(p, newly_explicit, say)
+
+
+def run_yay(p: core.Paths, args: list[str], say: Say, review: Review) -> int:
+    """Run `yay` in user mode with a host-mediated --sudo bridge to admin pacman."""
+    ensure_yay(p, say, review)
+    mutating = not is_readonly_yay(args)
+    before_explicit = _explicit_packages(p)
+    if mutating:
+        core.mask_hooks(p.root)
+        summary = "yay " + " ".join(args[:4]) if args else "yay"
+        core.snapshot(p, summary.strip())
+    yay_cache = p.cache / "yay"
+    yay_cache.mkdir(parents=True, exist_ok=True)
+    try:
+        with sudo_bridge.SudoBridge(p) as bridge:
+            cmd = [
+                "yay",
+                "--sudo", str(bridge.shim),
+                "--sudoflags", "",
+                "--builddir", str(yay_cache),
+                *args,
+            ]
+            proc = core.run_user(p, cmd, check=False, env={**gnupg_env(p), **bridge.env})
+            return proc.returncode
+    finally:
+        if mutating and p.root.exists():
+            core.normalise_modes(p.root)
+            reconcile_after_yay(p, before_explicit, say)

@@ -368,6 +368,43 @@
         assert "Removed" in out, out
         alice("tulsi-home run hello-deb", check=False)
 
+    with subtest("tulsi-home yay bridges user-mode yay to admin-mode pacman with snapshot and export"):
+        # Place a lightweight yay shim in the Arch root that exercises --sudo -v and
+        # --sudo pacman -S --noconfirm figlet across the real Unix socket bridge.
+        yay_shim = "\n".join([
+            "#!/bin/sh",
+            "set -eu",
+            "sudo_cmd=",
+            "while [ $# -gt 0 ]; do",
+            '  case "$1" in',
+            '    --sudo) sudo_cmd="$2"; shift 2 ;;',
+            "    --sudoflags|--builddir) shift 2 ;;",
+            "    *) break ;;",
+            "  esac",
+            "done",
+            '"$sudo_cmd" -v',
+            'exec "$sudo_cmd" pacman "$@"',
+            "",
+        ])
+        machine.succeed(
+            f"cat > /home/alice/.local/system/usr/bin/yay <<'YAYEOF'\n{yay_shim}YAYEOF\n"
+            "chmod 755 /home/alice/.local/system/usr/bin/yay && chown alice:users /home/alice/.local/system/usr/bin/yay"
+        )
+        last_before = json.loads(alice("tulsi-home generations --json"))["generations"][-1]["n"]
+        # Read-only query skips snapshot
+        alice("tulsi-home yay -Qi hello-aur")
+        assert json.loads(alice("tulsi-home generations --json"))["generations"][-1]["n"] == last_before
+        # Mutating install snapshots, crosses SudoBridge into admin pacman, and exports figlet
+        alice("tulsi-home yay -S --noconfirm figlet")
+        latest = json.loads(alice("tulsi-home generations --json"))["generations"][-1]
+        assert latest["n"] == last_before + 1 and latest["before"] == "yay -S --noconfirm figlet", latest
+        machine.succeed("test -x /home/alice/.local/bin/figlet")
+        assert "figlet" in alice("tulsi-home list")
+        # Rollback cleanly undoes the yay install and its export
+        alice("tulsi-home rollback")
+        machine.succeed("test ! -e /home/alice/.local/bin/figlet")
+        assert "figlet" not in alice("tulsi-home list")
+
     with subtest("reset deletes it all, snapshots too; TulsiOS is untouched"):
         alice("tulsi-home reset --yes")
         machine.succeed("test ! -e /home/alice/.local/system")

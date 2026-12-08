@@ -11,6 +11,7 @@
   tulsi home list [--json]
   tulsi home run PROGRAM [ARGS…]    run something from the home system
   tulsi home shell                  a shell inside it
+  tulsi home yay [ARGS…]            run yay directly against the home system (AUR + Arch)
   tulsi home export NAME            (again) put NAME's apps in the menu, its commands on PATH
   tulsi home generations            the kept states, one before each change
   tulsi home rollback [N]           back to before the last change (or generation N)
@@ -37,7 +38,8 @@ from pathlib import Path
 
 from tulsi_i18n import _, ngettext
 
-from . import aur, core, ops
+import shlex
+from . import aur, core, ops, sudo_bridge
 
 
 def say(text: str) -> None:
@@ -202,10 +204,50 @@ def main(argv: list[str] | None = None) -> int:
         except (core.HomeError, OSError) as e:
             say(f"tulsi home: {e}")
             return 127
-    if argv[:1] == ["shell"]:
-        os.environ["PS1"] = r"[home system] \w \$ "
+    if argv[:1] == ["yay"]:
         try:
-            core.exec_user(p, ["/usr/bin/bash", "--norc", "--noprofile", "-i"])
+            rest = argv[1:]
+            review = make_review("--noconfirm" in rest)
+            return ops.run_yay(p, rest, say, review)
+        except (core.HomeError, aur.ResolveError) as e:
+            say(f"tulsi home: {e}")
+            return 1
+        except KeyboardInterrupt:
+            return 130
+        except (OSError, ValueError) as e:
+            say(f"tulsi home: {e}")
+            return 1
+    if argv[:1] == ["shell"]:
+        try:
+            if not core.is_set_up(p) or core.agent_running():
+                os.environ["PS1"] = r"[home system] \w \$ "
+                core.exec_user(p, ["/usr/bin/bash", "--norc", "--noprofile", "-i"])
+            before = ops._explicit_packages(p)
+            yay_cache = p.cache / "yay"
+            yay_cache.mkdir(parents=True, exist_ok=True)
+            with sudo_bridge.SudoBridge(p) as bridge:
+                assert bridge._dir is not None and bridge.shim is not None
+                rcfile = bridge._dir / "bashrc"
+                rcfile.write_text(
+                    "\n".join([
+                        r"PS1='[home system] \w \$ '",
+                        "if [ -x /usr/bin/yay ]; then",
+                        (
+                            f"  yay() {{ /usr/bin/yay --sudo {shlex.quote(str(bridge.shim))} "
+                            f"--sudoflags '' --builddir {shlex.quote(str(yay_cache))} \"$@\"; }}"
+                        ),
+                        "fi",
+                        "",
+                    ])
+                )
+                proc = core.run_user(
+                    p, ["/usr/bin/bash", "--rcfile", str(rcfile), "-i"],
+                    check=False, env={**ops.gnupg_env(p), **bridge.env},
+                )
+            if p.root.exists():
+                core.normalise_modes(p.root)
+                ops.reconcile_after_yay(p, before, say)
+            return proc.returncode
         except (core.HomeError, OSError) as e:
             say(f"tulsi home: {e}")
             return 1
