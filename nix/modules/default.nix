@@ -15,6 +15,7 @@
     ./ocimum-desktop.nix
     ./ocimum-spices.nix
     ./sonic-desktop.nix
+    ./display-server.nix
     ./ocimum-greeter.nix
     ./desktop.nix
     ./dwm.nix
