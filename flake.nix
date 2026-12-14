@@ -333,6 +333,7 @@
           dwm-session = test ./nix/tests/dwm-session.nix;
           # ADR 0072: side-by-side xstans display server VM evaluation tests.
           xstans-dwm-session = test ./nix/tests/xstans-dwm-session.nix;
+          xstans-dwm-native = test ./nix/tests/xstans-dwm-native.nix;
           xstans-ocimum-desktop = test ./nix/tests/xstans-ocimum-desktop.nix;
           install-dwm = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {

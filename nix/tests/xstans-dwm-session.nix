@@ -119,7 +119,9 @@
 
     with subtest("XSTANS-CAP v1.0 enforce mode blocks unprivileged root capture"):
         status = su("xstans-ctl cap-status")
-        assert "version=1.0 abi=2 mode=enforce" in status and "peercred=1" in status, status
+        assert "version=1.0 abi=3 mode=enforce" in status and "peercred=1" in status, status
+        cmode = su("xstans-ctl compositor-mode")
+        assert "mode=external" in cmode, cmode
         out = su("xstans-probe-capture-denied")
         assert "BadAccess (10)" in out, out
 

@@ -130,6 +130,21 @@ in
         description = "xstans-cap capability enforcement mode.";
       };
 
+      compositorMode = lib.mkOption {
+        type = lib.types.enum [
+          "external"
+          "native"
+        ];
+        default = "external";
+        description = ''
+          xstans compositor ownership mode (ADR-005).
+          "external" (default in v0.7.0) preserves compatibility with external
+          compositing window managers such as Ocimum/Muffin and SonicDE/KWin.
+          "native" activates xstans's built-in scene compositor and strictly blocks
+          conflicting external root Composite manual redirection.
+        '';
+      };
+
       focusedSelection = lib.mkOption {
         type = lib.types.bool;
         default = true;

@@ -51,6 +51,8 @@ let
       "/etc/xstans/cap-policy.conf"
       "-cap-mode"
       dispCfg.xstans.capMode
+      "-compositor"
+      dispCfg.xstans.compositorMode
     ]
     ++ lib.optionals dispCfg.xstans.starahBridge.enable [
       "-cap-delegate"
