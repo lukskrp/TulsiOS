@@ -336,6 +336,7 @@
           xstans-dwm-native = test ./nix/tests/xstans-dwm-native.nix;
           xstans-sonic-native = test ./nix/tests/xstans-sonic-native.nix;
           xstans-ocimum-desktop = test ./nix/tests/xstans-ocimum-desktop.nix;
+          xstans-ocimum-native = test ./nix/tests/xstans-ocimum-native.nix;
           install-dwm = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {
               inherit self;
