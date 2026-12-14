@@ -58,8 +58,32 @@ let
     ".csd-clipboard-wrapped"
     "kwin_x11"
     ".kwin_x11-wrapped"
+    "sonic-win"
+    ".sonic-win-wrapped"
     "plasmashell"
     ".plasmashell-wrapped"
+    "sonicshell"
+    ".sonicshell-wrapped"
+    "kglobalacceld"
+    ".kglobalacceld-wrapped"
+    "ksmserver"
+    ".ksmserver-wrapped"
+    "kded6"
+    ".kded6-wrapped"
+    "startplasma-x11"
+    ".startplasma-x11-wrapped"
+    "xembedsniproxy"
+    ".xembedsniproxy-wrapped"
+    "gmenudbusmenuproxy"
+    ".gmenudbusmenuproxy-wrapped"
+    "kactivitymanagerd"
+    ".kactivitymanagerd-wrapped"
+    "kaccess"
+    ".kaccess-wrapped"
+    "xdg-desktop-portal-kde"
+    ".xdg-desktop-portal-kde-wrapped"
+    "kscreen_backend_launcher"
+    ".kscreen_backend_launcher-wrapped"
     "ocimum-greeter"
     ".ocimum-greeter-wrapped"
     "slstatus"
@@ -89,8 +113,14 @@ let
     allow_share_object = false
 
     # Trusted desktop session components (WMs, panels, status, notifications, xstans-ctl)
-    ${lib.concatMapStringsSep "
-" (exe: mkRule exe "*") wmExes}
+    ${lib.concatMapStringsSep "\n" (exe: mkRule exe "*") wmExes}
+
+    # Least-privilege screen locker capability grant (XSTANS-LOCK v1.0, Phase 8 Wave 8B)
+    ${lib.concatMapStringsSep "\n" (exe: ''
+      ${mkRule exe "session.lock"}
+      ${mkRule exe "window.manage"}
+      ${mkRule exe "input.global"}
+    '') [ "kscreenlocker_greet" ".kscreenlocker_greet-wrapped" ]}
 
     ${xcfg.extraPolicyRules}
   '';
