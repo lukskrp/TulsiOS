@@ -18,6 +18,9 @@ let
   cfg = config.ocimum.greeter;
   dispCfg = config.tulsi.display;
   useXstans = dispCfg.server == "xstans";
+  nvCfg = config.tulsi.drivers.nvidia;
+  nvEnabled = nvCfg.enable;
+  nvPrimeMode = nvCfg.prime.mode;
   dm = config.services.displayManager;
   xdm = config.services.xserver.displayManager;
 
@@ -27,11 +30,13 @@ let
     Section "ServerFlags"
       Option "AutoAddDevices" "on"
       Option "AutoEnableDevices" "on"
+      ${lib.optionalString nvEnabled ''Option "AutoAddGPU" "true"''}
     EndSection
 
     Section "Device"
       Identifier "xstans-kms"
       Driver "modesetting"
+      ${lib.optionalString (nvEnabled && nvPrimeMode != "offload") ''Option "GlxVendorLibrary" "nvidia"''}
     EndSection
 
     Section "InputClass"
@@ -90,7 +95,7 @@ let
     x_server() {
       ${
         if useXstans then
-          ''echo "${dispCfg.xstans.package}/bin/xstans" :0 "vt''${XDG_VTNR:-1}" -keeptty -auth "$XAUTHORITY" ${lib.escapeShellArgs xstansServerArgs}''
+          ''echo "${dispCfg.xstans.package}/bin/xstans" :0 "vt''${XDG_VTNR:-1}" -keeptty -logfile "$runtime/xstans.log" -auth "$XAUTHORITY" ${lib.escapeShellArgs xstansServerArgs}''
         else
           ''echo "${pkgs.xorg-server}/bin/X" :0 "vt''${XDG_VTNR:-1}" -keeptty -auth "$XAUTHORITY" ${lib.escapeShellArgs xserverArgs}''
       }

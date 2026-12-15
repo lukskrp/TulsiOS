@@ -20,6 +20,7 @@
 let
   cfg = config.tulsi.drivers;
   nv = cfg.nvidia;
+  useXstans = config.tulsi.display.server == "xstans";
   kp = config.boot.kernelPackages;
   nvPackage = kp.nvidiaPackages.${nv.branch};
   allowsUnfree = config.nixpkgs.config.allowUnfree or false;
@@ -142,10 +143,13 @@ in
     unsupportedBranches = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = {
-        # XLibre's log (checks.drivers-nvidia): the legacy X drivers (470 and
-        # older) crash on XLibre's ABI unless XLibre is built with
-        # -Dlegacy_nvidia_padding=true. The 470 kernel modules do build.
-        legacy_470 = "NVIDIA's 470 X driver crashes with XLibre, TulsiOS's display server.";
+        # Kepler (470) lacks modern nvidia-gbm / DRM_SYNCOBJ explicit sync required by
+        # xstans built-in modesetting, and crashes on XLibre without legacy ABI padding.
+        legacy_470 =
+          if useXstans then
+            "NVIDIA's 470 (Kepler) driver lacks nvidia-gbm for xstans; use Nouveau or tulsi.display.server = \"xlibre\"."
+          else
+            "NVIDIA's 470 X driver crashes with XLibre, TulsiOS's fallback display server; use Nouveau instead.";
       };
       description = ''
         NVIDIA series that can't be used although nixpkgs builds them, with the
@@ -226,7 +230,19 @@ in
       # choosing it in the app (with its licence shown) is that acceptance.
       # (nixpkgs.config is untyped below its top: the condition goes around it.)
       nixpkgs.config = lib.mkIf (nv.branch == "legacy_470") { nvidia.acceptLicense = true; };
+      # Keeping "nvidia" in services.xserver.videoDrivers enables NixOS's
+      # hardware.nvidia stack (kernel modules, nvidia-drm_gbm.so, libGLX_nvidia,
+      # Vulkan/EGL ICDs, nvidia-offload). Under xstans, xstans uses its own
+      # self-contained modesetting xstans.conf and never loads legacy nvidia_drv.so.
       services.xserver.videoDrivers = [ "nvidia" ];
+      boot.kernelParams = lib.mkIf useXstans [
+        "nvidia-drm.modeset=1"
+        "nvidia-drm.fbdev=1"
+      ];
+      environment.sessionVariables = lib.mkIf (useXstans && nv.prime.mode != "offload") {
+        GBM_BACKEND = lib.mkDefault "nvidia-drm";
+        __GLX_VENDOR_LIBRARY_NAME = lib.mkDefault "nvidia";
+      };
       hardware.graphics.enable = true;
       hardware.nvidia = {
         package = nvPackage;
