@@ -320,5 +320,38 @@
           machine.sleep(4)
           machine.succeed("pgrep -u alice -f konsole")
           machine.screenshot("xstans_sonic_native")
+
+      with subtest("SonicDE kscreenlocker_greet drives fail-closed XSTANS-LOCK v1.0 & DEAD_LOCKED crash safety"):
+          su("qdbus org.freedesktop.ScreenSaver /ScreenSaver Lock")
+          machine.wait_until_succeeds(
+              "su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 DISPLAY=:0 XAUTHORITY=/run/user/1000/ocimum-xauthority "
+              "xstans-ctl lock-status' | grep -q 'state=locked'",
+              timeout=timedelta(seconds=45),
+          )
+          lstatus = su("xstans-ctl lock-status").strip()
+          assert "state=locked" in lstatus and "window=0x0" not in lstatus, lstatus
+          owner_pid = [tok.split("=", 1)[1] for tok in lstatus.split() if tok.startswith("owner_pid=")][0]
+          owner_exe = machine.succeed(f"readlink /proc/{owner_pid}/exe").strip()
+          assert "kscreenlocker_greet" in owner_exe, owner_exe
+
+          # Even display.capture-authorized xstans-screencast MUST be hard-denied while locked
+          machine.fail(
+              "su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
+              "DISPLAY=:0 XAUTHORITY=/run/user/1000/ocimum-xauthority xstans-screencast --capture-once'"
+          )
+
+          # SIGKILL kscreenlocker_greet -> xstans MUST NOT reveal desktop (enters dead-locked, then ksmserver respawns greeter -> locked!)
+          machine.succeed(f"kill -9 {owner_pid}")
+          machine.wait_until_succeeds(
+              "su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 DISPLAY=:0 XAUTHORITY=/run/user/1000/ocimum-xauthority "
+              "xstans-ctl lock-status' | grep -qE 'state=(dead-locked|locked)'",
+              timeout=timedelta(seconds=15),
+          )
+          post_crash = su("xstans-ctl lock-status").strip()
+          assert "state=unlocked" not in post_crash, f"FAIL-OPEN REGRESSION! {post_crash}"
+          machine.fail(
+              "su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
+              "DISPLAY=:0 XAUTHORITY=/run/user/1000/ocimum-xauthority xstans-screencast --capture-once'"
+          )
     '';
 }

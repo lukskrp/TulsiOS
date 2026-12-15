@@ -307,6 +307,11 @@ in
       # first session, then marks it DEPRECATED (Cinnamon's upgrade path from the
       # old key): a default for new users that never replaces a user's own list.
       panel-launchers=[${lib.concatMapStringsSep ", " (l: "'${l}'") cfg.panelLaunchers}]
+      ${lib.optionalString (config.tulsi.display.server == "xstans") ''
+        # Under xstans, delegate locking to out-of-process cinnamon-screensaver-bin
+        # so the locker holds least-privilege fail-closed XSTANS-LOCK v1.0 isolated from the shell.
+        internal-screensaver-enabled=false
+      ''}
 
       [org.nemo.desktop]
       show-desktop-icons=true

@@ -194,5 +194,35 @@
     with subtest("Ocimum Desktop renders on xstans -compositor native (screenshot)"):
         machine.sleep(6)
         machine.screenshot("xstans_ocimum_native")
+
+    with subtest("Ocimum cinnamon-screensaver-bin drives fail-closed XSTANS-LOCK v1.0"):
+        machine.succeed("grep -q 'exe_basename = .cinnamon-screensaver-bin-wrapped' /etc/xstans/cap-policy.conf")
+        machine.fail("grep -q 'exe_basename = python3' /etc/xstans/cap-policy.conf")
+
+        su("gdbus call --session -d org.cinnamon.ScreenSaver -o /org/cinnamon/ScreenSaver -m org.cinnamon.ScreenSaver.Lock \"\"")
+        machine.wait_until_succeeds(
+            "su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 DISPLAY=:0 XAUTHORITY=/run/user/1000/ocimum-xauthority "
+            "xstans-ctl lock-status' | grep -q 'state=locked'",
+            timeout=30,
+        )
+        lstatus = su("xstans-ctl lock-status").strip()
+        assert "state=locked" in lstatus and "window=0x0" not in lstatus, lstatus
+        owner_pid = [tok.split("=", 1)[1] for tok in lstatus.split() if tok.startswith("owner_pid=")][0]
+        owner_exe = machine.succeed(f"readlink /proc/{owner_pid}/exe").strip()
+        assert owner_exe.endswith("/.cinnamon-screensaver-bin-wrapped") or owner_exe.endswith("/cinnamon-screensaver-bin"), owner_exe
+
+        # Capture MUST be hard-denied while locked (even for display.capture-authorized xstans-screencast)
+        machine.fail(
+            "su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
+            "DISPLAY=:0 XAUTHORITY=/run/user/1000/ocimum-xauthority xstans-screencast --capture-once'"
+        )
+
+        # Clean unlock returns XSTANS-LOCK to unlocked
+        su("gdbus call --session -d org.cinnamon.ScreenSaver -o /org/cinnamon/ScreenSaver -m org.cinnamon.ScreenSaver.SetActive false")
+        machine.wait_until_succeeds(
+            "su - alice -c 'XDG_RUNTIME_DIR=/run/user/1000 DISPLAY=:0 XAUTHORITY=/run/user/1000/ocimum-xauthority "
+            "xstans-ctl lock-status' | grep -q 'state=unlocked'",
+            timeout=30,
+        )
   '';
 }

@@ -115,12 +115,19 @@ let
     # Trusted desktop session components (WMs, panels, status, notifications, xstans-ctl)
     ${lib.concatMapStringsSep "\n" (exe: mkRule exe "*") wmExes}
 
-    # Least-privilege screen locker capability grant (XSTANS-LOCK v1.0, Phase 8 Wave 8B)
+    # Least-privilege screen locker capability grant (XSTANS-LOCK v1.0, Phase 8 Wave 8B / Phase 11 Wave 11A).
+    # Note: cinnamon-screensaver runs via a dedicated C Python-embedder (cinnamon-screensaver-bin)
+    # so generic python3 is NEVER granted session.lock.
     ${lib.concatMapStringsSep "\n" (exe: ''
       ${mkRule exe "session.lock"}
       ${mkRule exe "window.manage"}
       ${mkRule exe "input.global"}
-    '') [ "kscreenlocker_greet" ".kscreenlocker_greet-wrapped" ]}
+    '') [
+      "kscreenlocker_greet"
+      ".kscreenlocker_greet-wrapped"
+      "cinnamon-screensaver-bin"
+      ".cinnamon-screensaver-bin-wrapped"
+    ]}
 
     # Least-privilege PipeWire / xdg-desktop-portal screencast bridge (Phase 9 Wave 9D).
     # Granted ONLY display.capture + display.introspect (zero window.manage).
