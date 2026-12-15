@@ -256,19 +256,18 @@
         machine.screenshot("velocitty")
         machine.succeed("pkill -u alice -f velocitty || true")
 
-    with subtest("the display server is XLibre, with XLibre's drivers"):
-        version = machine.succeed("X -version 2>&1")
-        assert "XLibre X Server" in version, version
-        pid = machine.succeed("pgrep -o -x X || pgrep -o -x Xorg").strip()
+    with subtest("the display server is xstans -compositor native with built-in KMS & libinput"):
+        pid = machine.succeed("pgrep -o -u alice -x xstans").strip()
         exe = machine.succeed(f"readlink /proc/{pid}/exe").strip()
-        assert "-xlibre-xserver-" in exe, exe
+        cmdline = machine.succeed(f"tr '\\0' ' ' < /proc/{pid}/cmdline").strip()
+        assert "-xstans-" in exe and exe.endswith("/bin/xstans"), exe
+        assert "-compositor native" in cmdline, cmdline
+        machine.fail("pgrep -x Xlibre || pgrep -x Xorg || pgrep -x picom")
+        # Built-in modesetting + libinput: zero external legacy *_drv.so modules loaded.
         maps = machine.succeed(f"cat /proc/{pid}/maps")
         drivers = sorted(set(re.findall(r"/nix/store/[a-z0-9]{32}-([^/]+)/lib/xorg/modules/(\S+_drv\.so)", maps)))
-        machine.log(f"X drivers: {drivers}")
-        # modesetting is built into the server; input goes through XLibre's
-        # libinput fork, from its per-ABI module directory.
-        assert any(p.startswith("xlibre-xserver-") and m.endswith("/modesetting_drv.so") for p, m in drivers), drivers
-        assert any(p.startswith("xf86-input-libinput-") and m == "xlibre-25/input/libinput_drv.so" for p, m in drivers), drivers
+        machine.log(f"Loaded external DDX drivers (must be empty): {drivers}")
+        assert drivers == [], drivers
 
     with subtest("the background daemon runs on OTK, not GTK 4"):
         machine.wait_until_succeeds("pgrep -f libexec/cinnamon-background-daemon")

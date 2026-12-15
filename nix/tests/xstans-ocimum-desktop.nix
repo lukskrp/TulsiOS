@@ -13,7 +13,10 @@
       ];
       tulsi.display = {
         server = "xstans";
-        xstans.capMode = "enforce";
+        xstans = {
+          capMode = "enforce";
+          compositorMode = "external";
+        };
       };
       ocimum.desktop = {
         enable = true;

@@ -46,14 +46,47 @@ let
     EndSection
   '';
 
-  xstansServerArgs =
+  # Dedicated least-privilege capability policy for the isolated greeter-user
+  # VT1 login screen (where ocimum-greeter runs via Python + OTK with no WM and
+  # grabs keyboard focus via XI2). User sessions always use /etc/xstans/cap-policy.conf.
+  greeterCapPolicy = pkgs.writeText "xstans-greeter-cap-policy.conf" ''
+    default = deny
+
+    [[rule]]
+    exe_basename = ${pkgs.python3.executable}
+    capability = window.manage
+    verdict = allow
+
+    [[rule]]
+    exe_basename = ${pkgs.python3.executable}
+    capability = input.hotkey
+    verdict = allow
+
+    [[rule]]
+    exe_basename = ${pkgs.python3.executable}
+    capability = display.introspect
+    verdict = allow
+
+    [[rule]]
+    exe_basename = xwininfo
+    capability = display.introspect
+    verdict = allow
+
+    [[rule]]
+    exe_basename = xprop
+    capability = display.introspect
+    verdict = allow
+  '';
+
+  mkXstansServerArgs =
+    policyPath:
     [
       "-config"
       "${xstansConf}"
       "-xkbdir"
       "${pkgs.xkeyboard-config}/share/X11/xkb"
       "-cap-policy"
-      "/etc/xstans/cap-policy.conf"
+      policyPath
       "-cap-mode"
       dispCfg.xstans.capMode
       "-compositor"
@@ -63,6 +96,9 @@ let
       "-cap-delegate"
       dispCfg.xstans.starahBridge.socketPath
     ];
+
+  xstansServerArgs = mkXstansServerArgs "/etc/xstans/cap-policy.conf";
+  xstansGreeterServerArgs = mkXstansServerArgs "${greeterCapPolicy}";
 
   sessionsDir = "${dm.sessionData.desktops}/share/xsessions";
   defaultSession = if dm.defaultSession != null then dm.defaultSession else dm.sessionData.autologinSession;
@@ -84,23 +120,27 @@ let
 
   # Creates an X cookie in the session's runtime directory and runs `xinit CLIENT…`
   # with an XLibre server on VT `vt` (the logind session's), as the calling user.
-  startX = ''
-    runtime="''${XDG_RUNTIME_DIR:-}"
-    if [ -z "$runtime" ] || [ ! -w "$runtime" ]; then runtime=$(mktemp -d); fi
-    export XAUTHORITY="$runtime/ocimum-xauthority"
-    rm -f "$XAUTHORITY"
-    touch "$XAUTHORITY"
-    chmod 600 "$XAUTHORITY"
-    xauth -q -f "$XAUTHORITY" add :0 . "$(mcookie)"
-    x_server() {
-      ${
-        if useXstans then
-          ''echo "${dispCfg.xstans.package}/bin/xstans" :0 "vt''${XDG_VTNR:-1}" -keeptty -logfile "$runtime/xstans.log" -auth "$XAUTHORITY" ${lib.escapeShellArgs xstansServerArgs}''
-        else
-          ''echo "${pkgs.xorg-server}/bin/X" :0 "vt''${XDG_VTNR:-1}" -keeptty -auth "$XAUTHORITY" ${lib.escapeShellArgs xserverArgs}''
+  mkStartX =
+    xstansArgs: ''
+      runtime="''${XDG_RUNTIME_DIR:-}"
+      if [ -z "$runtime" ] || [ ! -w "$runtime" ]; then runtime=$(mktemp -d); fi
+      export XAUTHORITY="$runtime/ocimum-xauthority"
+      rm -f "$XAUTHORITY"
+      touch "$XAUTHORITY"
+      chmod 600 "$XAUTHORITY"
+      xauth -q -f "$XAUTHORITY" add :0 . "$(mcookie)"
+      x_server() {
+        ${
+          if useXstans then
+            ''echo "${dispCfg.xstans.package}/bin/xstans" :0 "vt''${XDG_VTNR:-1}" -keeptty -logfile "$runtime/xstans.log" -auth "$XAUTHORITY" ${lib.escapeShellArgs xstansArgs}''
+          else
+            ''echo "${pkgs.xorg-server}/bin/X" :0 "vt''${XDG_VTNR:-1}" -keeptty -auth "$XAUTHORITY" ${lib.escapeShellArgs xserverArgs}''
+        }
       }
-    }
-  '';
+    '';
+
+  startX = mkStartX xstansServerArgs;
+  startGreeterX = mkStartX xstansGreeterServerArgs;
 
   greeterConfig = pkgs.writeText "ocimum-greeter.json" (
     builtins.toJSON {
@@ -117,7 +157,7 @@ let
   greeterLauncher = pkgs.writeShellScript "ocimum-greeter-x" ''
     set -eu
     export PATH=${toolPath}:/run/current-system/sw/bin
-    ${startX}
+    ${startGreeterX}
     export GTK_THEME=${lib.escapeShellArg cfg.theme}
     export XDG_DATA_DIRS=${lib.makeSearchPath "share" cfg.themePackages}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}
     # greetd does not keep the greeter's output: send it (and X's) to the journal.

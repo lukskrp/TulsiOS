@@ -18,9 +18,11 @@
 
   testScript = ''
       def x_server(user):
-          """The X server process of `user`: (pid, executable)."""
-          pid = machine.succeed(f"pgrep -o -u {user} -x X || pgrep -o -u {user} -x Xorg").strip()
-          return pid, machine.succeed(f"readlink /proc/{pid}/exe").strip()
+          """The xstans display server process of `user`: (pid, executable, cmdline)."""
+          pid = machine.succeed(f"pgrep -o -u {user} -x xstans").strip()
+          exe = machine.succeed(f"readlink /proc/{pid}/exe").strip()
+          cmdline = machine.succeed(f"tr '\\0' ' ' < /proc/{pid}/cmdline").strip()
+          return pid, exe, cmdline
 
       def cinnamon_running():
           machine.wait_until_succeeds(
@@ -38,14 +40,15 @@
           machine.fail("systemctl cat sddm.service")
           machine.fail("systemctl cat gdm.service")
 
-      with subtest("the greeter runs on XLibre as the unprivileged greeter user"):
+      with subtest("the greeter runs on xstans -compositor native as the unprivileged greeter user"):
           machine.wait_until_succeeds("pgrep -u greeter -f 'ocimum-greeter --config'", timeout=120)
-          machine.wait_until_succeeds("pgrep -u greeter -x X || pgrep -u greeter -x Xorg")
-          pid, exe = x_server("greeter")
-          assert "-xlibre-xserver-" in exe, exe
-          machine.fail("pgrep -u root -x X")
-          machine.wait_until_succeeds("XAUTHORITY=/run/user/$(id -u greeter)/ocimum-xauthority DISPLAY=:0 "
-                                      "xwininfo -root -tree | grep -q 'Ocimum Greeter'")
+          machine.wait_until_succeeds("pgrep -u greeter -x xstans")
+          pid, exe, cmdline = x_server("greeter")
+          assert "-xstans-" in exe and exe.endswith("/bin/xstans"), exe
+          assert "-compositor native" in cmdline, cmdline
+          machine.fail("pgrep -u root -x xstans")
+          machine.wait_until_succeeds("su -s /bin/sh greeter -c 'XAUTHORITY=/run/user/$(id -u greeter)/ocimum-xauthority DISPLAY=:0 "
+                                      "xwininfo -root -tree' | grep -q 'Ocimum Greeter'", timeout=60)
           machine.sleep(2)
           machine.screenshot("greeter")
 
@@ -59,11 +62,12 @@
           machine.fail("loginctl list-sessions --no-legend | grep -w alice")
           machine.screenshot("greeter_wrong_password")
 
-      with subtest("the right password starts Ocimum on XLibre, as the user"):
+      with subtest("the right password starts Ocimum on xstans -compositor native, as the user"):
           machine.send_chars("foobar\n")
           cinnamon_running()
-          pid, exe = x_server("alice")
-          assert "-xlibre-xserver-" in exe, exe
+          pid, exe, cmdline = x_server("alice")
+          assert "-xstans-" in exe and exe.endswith("/bin/xstans"), exe
+          assert "-compositor native" in cmdline, cmdline
           machine.fail("pgrep -u greeter -f 'ocimum-greeter --config'")
           session_type = machine.succeed(
               "loginctl show-session $(loginctl list-sessions --no-legend | awk '$3 == \"alice\" {print $1}' | head -1) -p Type --value"
@@ -81,8 +85,8 @@
           )
           machine.wait_until_succeeds("pgrep -u greeter -f 'ocimum-greeter --config'", timeout=120)
           machine.succeed("grep -x alice /var/cache/ocimum-greeter/last-user")
-          machine.wait_until_succeeds("XAUTHORITY=/run/user/$(id -u greeter)/ocimum-xauthority DISPLAY=:0 "
-                                      "xwininfo -root -tree | grep -q 'Ocimum Greeter'")
+          machine.wait_until_succeeds("su -s /bin/sh greeter -c 'XAUTHORITY=/run/user/$(id -u greeter)/ocimum-xauthority DISPLAY=:0 "
+                                      "xwininfo -root -tree' | grep -q 'Ocimum Greeter'", timeout=60)
           machine.screenshot("greeter_after_logout")
     '';
 }

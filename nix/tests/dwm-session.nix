@@ -55,11 +55,14 @@
 
     machine.wait_for_unit("greetd.service")
 
-    with subtest("autologin starts dwm on XLibre, as the user"):
+    with subtest("autologin starts dwm on xstans -compositor native, as the user"):
         machine.wait_until_succeeds("pgrep -u alice -x dwm", timeout=180)
-        pid = machine.succeed("pgrep -o -u alice -x X || pgrep -o -u alice -x Xorg").strip()
+        pid = machine.succeed("pgrep -o -u alice -x xstans").strip()
         exe = machine.succeed(f"readlink /proc/{pid}/exe").strip()
-        assert "-xlibre-xserver-" in exe, exe
+        cmdline = machine.succeed(f"tr '\\0' ' ' < /proc/{pid}/cmdline").strip()
+        assert "-xstans-" in exe and exe.endswith("/bin/xstans"), exe
+        assert "-compositor native" in cmdline, cmdline
+        machine.fail("pgrep -x Xlibre || pgrep -x Xorg || pgrep -x picom")
 
     with subtest("the bar shows slstatus' text"):
         machine.wait_until_succeeds("pgrep -u alice -x slstatus")

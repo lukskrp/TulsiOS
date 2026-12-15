@@ -337,6 +337,8 @@
           xstans-sonic-native = test ./nix/tests/xstans-sonic-native.nix;
           xstans-ocimum-desktop = test ./nix/tests/xstans-ocimum-desktop.nix;
           xstans-ocimum-native = test ./nix/tests/xstans-ocimum-native.nix;
+          # Phase 11 Wave 11C: side-by-side XLibre opt-out fallback verification.
+          xlibre-fallback = test ./nix/tests/xlibre-fallback.nix;
           install-dwm = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {
               inherit self;

@@ -1,9 +1,8 @@
-# tulsi.display — opt-in display server selection (ADR 0072).
+# tulsi.display: selectable display server ("xstans" | "xlibre") — ADR 0072 / TulsiOS 1.0.
 #
-# Defaults to "xlibre" (production TulsiOS track) so existing installations are
-# unchanged. Setting `tulsi.display.server = "xstans";` switches greetd and user
-# sessions to xstans side-by-side with default-deny capability isolation
-# (/etc/xstans/cap-policy.conf) and optional Starah ASK delegation.
+# Defaults to "xstans" with native scene compositing ("native") and default-deny
+# xstans-cap capability enforcement. Setting `tulsi.display.server = "xlibre";`
+# cleanly opts back into XLibre side-by-side with zero file collisions.
 {
   config,
   lib,
@@ -136,6 +135,25 @@ let
       ${mkRule exe "display.introspect"}
     '') [ "xstans-screencast" ".xstans-screencast-wrapped" ]}
 
+    # Least-privilege root-property/wallpaper session tools (dwm startup & tulsi-theme).
+    # Granted ONLY window.manage + display.introspect (zero display.capture, input.inject, or session.lock).
+    ${lib.concatMapStringsSep "\n" (exe: ''
+      ${mkRule exe "window.manage"}
+      ${mkRule exe "display.introspect"}
+    '') [
+      "xrdb"
+      ".xrdb-wrapped"
+      "xsetroot"
+      "xwallpaper"
+    ]}
+
+    # Least-privilege read-only window inspection CLI tools (after Starah ask rule).
+    # Granted ONLY display.introspect (zero capture, input, or window management).
+    ${lib.concatMapStringsSep "\n" (exe: mkRule exe "display.introspect") [
+      "xwininfo"
+      "xprop"
+    ]}
+
     ${xcfg.extraPolicyRules}
   '';
 
@@ -150,16 +168,17 @@ in
   options.tulsi.display = {
     server = lib.mkOption {
       type = lib.types.enum [
-        "xlibre"
         "xstans"
+        "xlibre"
       ];
-      default = "xlibre";
-      example = "xstans";
+      default = "xstans";
+      example = "xlibre";
       description = ''
         Display server used by TulsiOS graphical sessions.
-        "xlibre" is the production default; "xstans" opts into the modular
-        Linux-first display server with default-deny capability isolation and
-        XSTANS-DISPLAY fractional scaling / HDR support (ADR 0072).
+        "xstans" is the TulsiOS 1.0 production default (modular Linux-first
+        display server with native scene compositing, default-deny capability
+        isolation, fail-closed XSTANS-LOCK, and fractional scaling / HDR).
+        "xlibre" remains supported as a zero-collision side-by-side fallback.
       '';
     };
 
@@ -183,16 +202,15 @@ in
 
       compositorMode = lib.mkOption {
         type = lib.types.enum [
-          "external"
           "native"
+          "external"
         ];
-        default = "external";
+        default = "native";
         description = ''
           xstans compositor ownership mode (ADR-005).
-          "external" (default in v0.7.0) preserves compatibility with external
-          compositing window managers such as Ocimum/Muffin and SonicDE/KWin.
-          "native" activates xstans's built-in scene compositor and strictly blocks
-          conflicting external root Composite manual redirection.
+          "native" (TulsiOS 1.0 default) activates xstans's built-in scene
+          compositor and blocks split-brain external Composite redirection.
+          "external" opts out to legacy external compositors (picom, etc.).
         '';
       };
 
