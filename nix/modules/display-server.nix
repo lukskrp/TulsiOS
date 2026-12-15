@@ -122,7 +122,21 @@ let
       ${mkRule exe "input.global"}
     '') [ "kscreenlocker_greet" ".kscreenlocker_greet-wrapped" ]}
 
+    # Least-privilege PipeWire / xdg-desktop-portal screencast bridge (Phase 9 Wave 9D).
+    # Granted ONLY display.capture + display.introspect (zero window.manage).
+    ${lib.concatMapStringsSep "\n" (exe: ''
+      ${mkRule exe "display.capture"}
+      ${mkRule exe "display.introspect"}
+    '') [ "xstans-screencast" ".xstans-screencast-wrapped" ]}
+
     ${xcfg.extraPolicyRules}
+  '';
+
+  screencastDbusService = pkgs.writeTextDir "share/dbus-1/services/org.freedesktop.impl.portal.desktop.xstans.service" ''
+    [D-BUS Service]
+    Name=org.freedesktop.impl.portal.desktop.xstans
+    Exec=${xcfg.package}/bin/xstans-screencast --portal-daemon
+    SystemdService=xstans-screencast.service
   '';
 in
 {
@@ -217,11 +231,69 @@ in
           description = "AF_UNIX socket path listened on by xstans-starah-bridge.";
         };
       };
+
+      qt6Scale = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Load the zero-rebuild xstans-qt6-scale QGenericPlugin for live XSTANS-DISPLAY fractional scaling in Qt 6 apps.";
+        };
+
+        package = lib.mkOption {
+          type = lib.types.package;
+          default = pkgs.xstans-qt6-scale;
+          defaultText = lib.literalExpression "pkgs.xstans-qt6-scale";
+          description = "The xstans-qt6-scale Qt 6 QGenericPlugin package.";
+        };
+      };
+
+      screencast = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Enable the least-privilege xstans-screencast PipeWire / xdg-desktop-portal ScreenCast v4 backend.";
+        };
+      };
     };
   };
 
   config = lib.mkIf (cfg.server == "xstans") {
-    environment.systemPackages = [ xcfg.package ];
+    environment.systemPackages =
+      [ xcfg.package ]
+      ++ lib.optional xcfg.qt6Scale.enable xcfg.qt6Scale.package;
+
+    environment.sessionVariables = lib.mkIf xcfg.qt6Scale.enable {
+      QT_QPA_GENERIC_PLUGINS = "xstansscale";
+      QT_PLUGIN_PATH = [ "${xcfg.qt6Scale.package}/lib/qt-6/plugins" ];
+    };
+
+    services.dbus.packages = lib.mkIf xcfg.screencast.enable [ screencastDbusService ];
+
+    xdg.portal.extraPortals = lib.mkIf (xcfg.screencast.enable && config.xdg.portal.enable) [
+      xcfg.package
+    ];
+
+    xdg.portal.config.common."org.freedesktop.impl.portal.ScreenCast" =
+      lib.mkIf (xcfg.screencast.enable && config.xdg.portal.enable) (lib.mkDefault [ "xstans" ]);
+
+    systemd.user.services.xstans-screencast = lib.mkIf xcfg.screencast.enable {
+      description = "xstans least-privilege PipeWire / xdg-desktop-portal ScreenCast backend";
+      after = [
+        "graphical-session.target"
+        "pipewire.service"
+      ];
+      partOf = [ "graphical-session.target" ];
+      wantedBy = [ "graphical-session.target" ];
+      unitConfig = {
+        ConditionEnvironment = "DISPLAY";
+      };
+      serviceConfig = {
+        Type = "simple";
+        ExecStart = "${xcfg.package}/bin/xstans-screencast --portal-daemon";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+    };
 
     environment.etc."xstans/cap-policy.conf".text = generatedPolicy;
 

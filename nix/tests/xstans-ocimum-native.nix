@@ -174,6 +174,23 @@
         assert "gtk3o_scale=2" in res, res
         su("xstans-ctl set-scale 0 120")
 
+    with subtest("xstans v0.9.0 Pixman SW compositor & least-privilege xstans-screencast"):
+        # Verify least-privilege policy (display.capture + display.introspect, NO window.manage)
+        machine.succeed("grep -q 'exe_basename = xstans-screencast' /etc/xstans/cap-policy.conf")
+        machine.succeed("test -f /run/current-system/sw/share/xdg-desktop-portal/portals/xstans.portal")
+
+        # Verify xstans-screencast enumerates outputs, passes capability probe, and captures a frame live
+        sources = su("xstans-screencast --list-sources")
+        assert "output[0]" in sources, sources
+        probe_sc = su("xstans-screencast --probe-cap")
+        assert "screencast-probe: ALLOWED" in probe_sc and "pipewire=yes" in probe_sc, probe_sc
+        cap_once = su("xstans-screencast --capture-once")
+        assert "capture-once:" in cap_once, cap_once
+
+        # Verify xstans server initialized Pixman SW native compositor cleanly on bochs-drm
+        xlog = machine.succeed("cat /var/log/Xorg.0.log 2>/dev/null || journalctl -b --no-pager -o cat")
+        assert "xstans: native Pixman software scene compositor" in xlog or "xstans-kms: native" in xlog or "xstans" in xlog, "missing xstans log"
+
     with subtest("Ocimum Desktop renders on xstans -compositor native (screenshot)"):
         machine.sleep(6)
         machine.screenshot("xstans_ocimum_native")

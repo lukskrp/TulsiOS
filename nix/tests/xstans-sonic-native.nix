@@ -301,6 +301,22 @@
               "su - alice -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus qdbus org.kde.kglobalaccel' | grep -q org_tulsi_Assistant",
               timeout=timedelta(seconds=60),
           )
+          # Verify zero-rebuild xstans-qt6-scale QGenericPlugin is wired in the user session
+          qenv = machine.succeed("su - alice -l -c 'echo $QT_QPA_GENERIC_PLUGINS,$QT_PLUGIN_PATH'")
+          assert "xstansscale" in qenv and "xstans-qt6-scale" in qenv, f"missing xstans-qt6-scale env: {qenv!r}"
+          machine.succeed("test -f /run/current-system/sw/share/xdg-desktop-portal/portals/xstans.portal")
+
+          # Verify Konsole actually loaded libxstansscale.so in-process (zero Qt6 rebuild!)
+          konsole_pid = machine.succeed("pgrep -o -u alice -f konsole").strip()
+          kmaps = machine.succeed(f"grep -i xstansscale /proc/{konsole_pid}/maps")
+          assert "libxstansscale.so" in kmaps, f"konsole did not load libxstansscale.so: {kmaps!r}"
+
+          # Verify least-privilege xstans-screencast works live under SonicDE native mode
+          probe_sc = su("xstans-screencast --probe-cap")
+          assert "screencast-probe: ALLOWED" in probe_sc and "pipewire=yes" in probe_sc, probe_sc
+          cap_once = su("xstans-screencast --capture-once")
+          assert "capture-once:" in cap_once, cap_once
+
           machine.sleep(4)
           machine.succeed("pgrep -u alice -f konsole")
           machine.screenshot("xstans_sonic_native")
