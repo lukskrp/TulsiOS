@@ -12,7 +12,7 @@
 | 6a | tulsipkgs + TulsiOS cache | flake on tulsipkgs; CI builds TulsiOS-owned packages and pushes them to cache.skarptech.org | done |
 | 6b | Ocimum Desktop | hard fork of Cinnamon 6.8 built by tulsipkgs; branding, TulsiOS defaults, Tulsi applets | in progress |
 | 7 | Installer ISO + release | Calamares ISO installs TulsiOS (Ocimum, SonicDE or dwm) on Hyper-V / bare metal | in progress |
-| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.4.0 released (2026-12-02) |
+| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.5.0 released (2026-12-16) |
 
 ## Phase 3 (done)
 - [x] Toolkit decision: GTK 3 via GTK3-O, GUI apps in Python + PyGObject (ADR 0005)
@@ -349,7 +349,7 @@ Each one is a release people can test.
       - Express (ADR 0061): the newest agents and tools right away, in ~/Express;
       - Steam (Unfree, turning on `programs.steam`) and Heroic in the Software Center;
       - Starah: read-only home folders in sessions, a Setup window for small screens.
-- [ ] **0.5.0** (next), what was done after 0.4.0, with a new ISO:
+- [x] **0.5.0** (2026-12-16), what was done after 0.4.0, with a new ISO:
       - [x] compressed swap in RAM (zram), opt-in: an installer page or one line (ADR 0062);
       - [x] the Secure Boot decision: own keys, opt-in from Drivers (ADR 0063);
       - the home system (ADR 0064): software just for one person, from Arch Linux and
@@ -385,6 +385,11 @@ Each one is a release people can test.
         - [x] milestone 2: AI Agents, Express, My Home System, Try, Approve;
         - [x] milestone 3: the install wizard ("Install the TulsiOS Way"); SonicDE
           now gets only the Qt one;
+      - [x] `xstans v1.0.0` default native Linux display server (`tulsi.display.server = "xstans"`,
+        `compositorMode = "native"`): modular KMS/DRM + built-in `modesetting`/`libinput`,
+        capability-enforced `XSTANS-CAP` + `XSTANS-DISPLAY` + `XSTANS-INPUT`, fail-closed
+        `XSTANS-LOCK` v1.0 for `cinnamon-screensaver` and `kscreenlocker_greet`, PipeWire
+        screencast bridge, NVIDIA `nvidia-gbm` standardization, and opt-out `xlibre` fallback;
 - [ ] **0.6 "Trust":**
       - signed checksums and a hosted ISO;
       - a scripted release pipeline;
