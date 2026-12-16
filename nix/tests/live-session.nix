@@ -44,6 +44,29 @@
         pkgs.xwininfo
         pkgs.xdotool
       ];
+      # Test-only xstans-cap rules so xdotool can click Calamares' sidebar switch
+      # while keeping production sessions default-deny for input.inject.
+      tulsi.display.xstans.extraPolicyRules = ''
+        [[rule]]
+        exe_basename = xdotool
+        capability = input.inject
+        verdict = allow
+
+        [[rule]]
+        exe_basename = xdotool
+        capability = input.hotkey
+        verdict = allow
+
+        [[rule]]
+        exe_basename = xdotool
+        capability = display.introspect
+        verdict = allow
+
+        [[rule]]
+        exe_basename = xdotool
+        capability = window.manage
+        verdict = allow
+      '';
     };
 
   testScript = ''
