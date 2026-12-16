@@ -331,14 +331,6 @@
           nix-guide = pkgs.callPackage ./nix/tests/nix-guide.nix { };
           # ADR 0016: the dwm session, and installing each desktop onto an empty disk.
           dwm-session = test ./nix/tests/dwm-session.nix;
-          # ADR 0072: side-by-side xstans display server VM evaluation tests.
-          xstans-dwm-session = test ./nix/tests/xstans-dwm-session.nix;
-          xstans-dwm-native = test ./nix/tests/xstans-dwm-native.nix;
-          xstans-sonic-native = test ./nix/tests/xstans-sonic-native.nix;
-          xstans-ocimum-desktop = test ./nix/tests/xstans-ocimum-desktop.nix;
-          xstans-ocimum-native = test ./nix/tests/xstans-ocimum-native.nix;
-          # Phase 11 Wave 11C: side-by-side XLibre opt-out fallback verification.
-          xlibre-fallback = test ./nix/tests/xlibre-fallback.nix;
           install-dwm = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {
               inherit self;
