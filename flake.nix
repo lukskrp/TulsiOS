@@ -150,6 +150,8 @@
           iso = self.nixosConfigurations.tulsi-iso.config.system.build.isoImage;
           # SonicDE installs online: each release pushes this closure to the cache (ADR 0020).
           sonic-cache = import ./nix/lib/sonic-cache.nix { inherit self pkgs; };
+          cosmic-cache = import ./nix/lib/cosmic-cache.nix { inherit self pkgs; };
+          kde-cache = import ./nix/lib/kde-cache.nix { inherit self pkgs; };
           # The installer's extra software (LibreOffice), downloaded when ticked (ADR 0032).
           extras-cache = import ./nix/lib/extras-cache.nix { inherit self pkgs; };
           # The ISO's installer: Calamares with TulsiOS's patch (ADR 0069), which no other
@@ -332,6 +334,8 @@
           # ADR 0016: the dwm session, and installing each desktop onto an empty disk.
           dwm-session = test ./nix/tests/dwm-session.nix;
           hyprland-session = test ./nix/tests/hyprland-session.nix;
+          cosmic-desktop = test ./nix/tests/cosmic-desktop.nix;
+          kde-desktop = test ./nix/tests/kde-desktop.nix;
           install-dwm = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {
               inherit self;

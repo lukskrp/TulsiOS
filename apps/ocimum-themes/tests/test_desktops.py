@@ -175,3 +175,18 @@ def test_hyprland_theme(commands, monkeypatch):
     assert "3f8a4f" in hyprland.theme_conf_file().read_text()
     assert ("hyprctl", "reload") in commands
     assert ("dconf", "reset", "/org/x/velocitty/palette") in commands
+
+
+def test_cosmic_and_kde_detection(commands, monkeypatch):
+    from tulsi_theme import mint
+
+    monkeypatch.setattr(mint, "generate", lambda p, name, d: d / name)
+    monkeypatch.delenv("HYPRLAND_INSTANCE_SIGNATURE", raising=False)
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "COSMIC")
+    assert apply.desktop() == "cosmic"
+    apply.switch(store.get("nord"), which="cosmic")
+    assert "Tulsi-nord" in xres.gtk_settings_file().read_text()
+    apply.restore_default(which="cosmic")
+
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
+    assert apply.desktop() == "sonic"

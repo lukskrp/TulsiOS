@@ -29,6 +29,7 @@ writeShellApplication {
     case "''${XDG_CURRENT_DESKTOP:-}" in
       *[Cc]innamon* | *[Hh]yprland*) order="velocitty gnome-terminal konsole st xterm" ;;
       *KDE* | *[Ss]onic*) order="konsole velocitty gnome-terminal st xterm" ;;
+      *[Cc][Oo][Ss][Mm][Ii][Cc]*) order="cosmic-term velocitty gnome-terminal st xterm" ;;
       *) order="st velocitty gnome-terminal konsole xterm" ;;
     esac
     for terminal in $order; do
@@ -37,6 +38,7 @@ writeShellApplication {
         velocitty) exec velocitty --new-window -- "$@" ;;
         gnome-terminal) exec gnome-terminal --wait -- "$@" ;;
         konsole) exec konsole -e "$@" ;;
+        cosmic-term) exec cosmic-term -- "$@" ;;
         *) exec "$terminal" -e "$@" ;;
       esac
     done

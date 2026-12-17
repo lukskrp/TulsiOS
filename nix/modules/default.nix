@@ -19,6 +19,8 @@
     ./desktop.nix
     ./dwm.nix
     ./hyprland.nix
+    ./cosmic-desktop.nix
+    ./kde-desktop.nix
     ./installer.nix
     ./gtk3-o.nix
     ./cache.nix

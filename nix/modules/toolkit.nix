@@ -39,7 +39,7 @@ in
         "qt"
       ];
       readOnly = true;
-      default = if config.sonic.desktop.enable then "qt" else "gtk";
+      default = if config.sonic.desktop.enable || config.tulsi.kde.enable then "qt" else "gtk";
       defaultText = lib.literalMD ''"qt" on SonicDE, otherwise "gtk"'';
       description = "The toolkit family of the desktop's own apps.";
     };

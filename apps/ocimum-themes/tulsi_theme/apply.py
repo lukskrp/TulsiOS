@@ -10,12 +10,14 @@ from .store import Theme
 
 
 def desktop() -> str:
-    """"ocimum", "hyprland", "sonic", "dwm", or "" when there is no session to theme."""
+    """"ocimum", "hyprland", "cosmic", "sonic", "dwm", or "" when there is no session to theme."""
     d = (os.environ.get("TULSI_THEME_DESKTOP") or os.environ.get("XDG_CURRENT_DESKTOP") or "").lower()
     if "cinnamon" in d:
         return "ocimum"
     if "hyprland" in d or os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or (not d and _runs("Hyprland")):
         return "hyprland"
+    if "cosmic" in d:
+        return "cosmic"
     if "kde" in d or "sonic" in d:
         return "sonic"
     if "dwm" in d or (not d and _runs("dwm")):
@@ -59,7 +61,13 @@ def switch(theme: Theme, background: int = 0, record: bool = True, which: str | 
         ocimum.apply(p, name, bg, reload=previous == theme.slug)
         terminal.apply(p, theme.name)
         velocitty.apply(p, theme.name)
-    elif which == "sonic":
+    elif which == "cosmic":
+        xres._gtk_settings({
+            "gtk-theme-name": name,
+            "gtk-icon-theme-name": ocimum.icon_theme(p["accent"]),
+            "gtk-application-prefer-dark-theme": "1" if p.dark else "0",
+        })
+    elif which in ("sonic", "kde"):
         kde.apply(p, name, bg, gtk_theme=name)
     elif which == "hyprland":
         hyprland.apply(p, bg, gtk_theme=name, icon_theme=ocimum.icon_theme(p["accent"]))
@@ -78,7 +86,10 @@ def restore_default(which: str | None = None) -> None:
         ocimum.reset()
         terminal.reset()
         velocitty.reset()
-    elif which == "sonic":
+    elif which == "cosmic":
+        if xres.gtk_settings_file().exists():
+            xres._gtk_settings(None)
+    elif which in ("sonic", "kde"):
         kde.reset()
     elif which == "hyprland":
         hyprland.reset()

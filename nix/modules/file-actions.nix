@@ -19,7 +19,7 @@
     enable = lib.mkOption {
       type = lib.types.bool;
       default =
-        (config.ocimum.desktop.enable || config.tulsi.hyprland.enable || config.sonic.desktop.enable || config.tulsi.dwm.enable)
+        (config.ocimum.desktop.enable || config.tulsi.hyprland.enable || config.tulsi.cosmic.enable || config.tulsi.kde.enable || config.sonic.desktop.enable || config.tulsi.dwm.enable)
         && !config.tulsi.installer.enable;
       defaultText = lib.literalMD "on with any TulsiOS desktop, except the live installer";
       description = "Right-click actions in the file manager: explain, send, resize and convert.";

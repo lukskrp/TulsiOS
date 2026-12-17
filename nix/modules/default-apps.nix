@@ -87,7 +87,7 @@ let
   sonic = config.sonic.desktop.enable;
   kde = pkgs.kdePackages;
   cfg = config.tulsi.defaultApps;
-  anyDesktop = config.ocimum.desktop.enable || config.tulsi.hyprland.enable || sonic || config.tulsi.dwm.enable;
+  anyDesktop = config.ocimum.desktop.enable || config.tulsi.hyprland.enable || config.tulsi.cosmic.enable || config.tulsi.kde.enable || sonic || config.tulsi.dwm.enable;
 in
 {
   options.tulsi.defaultApps = {
@@ -134,7 +134,7 @@ in
       ];
     })
 
-    (lib.mkIf sonic {
+    (lib.mkIf (sonic || config.tulsi.kde.enable) {
       environment.systemPackages = [
         kde.okular
         kde.gwenview
@@ -148,6 +148,13 @@ in
         { types = audio; app = "org.kde.elisa.desktop"; }
         { types = video; app = "io.github.celluloid_player.Celluloid.desktop"; }
         { types = archives; app = "org.kde.ark.desktop"; }
+      ];
+    })
+
+    (lib.mkIf config.tulsi.cosmic.enable {
+      environment.systemPackages = [ pkgs.xarchiver ];
+      xdg.mime.defaultApplications = assign [
+        { types = archives; app = "xarchiver.desktop"; }
       ];
     })
 

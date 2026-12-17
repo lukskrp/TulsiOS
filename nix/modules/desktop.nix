@@ -23,13 +23,15 @@ in
         lib.types.enum [
           "ocimum"
           "hyprland"
+          "cosmic"
+          "kde"
           "sonic"
           "dwm"
         ]
       );
       default = null;
       example = "dwm";
-      description = "The desktop of this machine: Ocimum Desktop, Hyprland, SonicDE or dwm (null: set up none here).";
+      description = "The desktop of this machine: Ocimum Desktop, Hyprland, COSMIC DE, KDE Plasma 6, SonicDE or dwm (null: set up none here).";
     };
 
     autoLoginUser = lib.mkOption {
@@ -42,6 +44,20 @@ in
   config = lib.mkMerge [
     (lib.mkIf (cfg.session == "ocimum") {
       ocimum.desktop = {
+        enable = true;
+        autoLoginUser = lib.mkDefault cfg.autoLoginUser;
+      };
+    })
+
+    (lib.mkIf (cfg.session == "cosmic") {
+      tulsi.cosmic = {
+        enable = true;
+        autoLoginUser = lib.mkDefault cfg.autoLoginUser;
+      };
+    })
+
+    (lib.mkIf (cfg.session == "kde") {
+      tulsi.kde = {
         enable = true;
         autoLoginUser = lib.mkDefault cfg.autoLoginUser;
       };

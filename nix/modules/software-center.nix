@@ -28,8 +28,8 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default =
-          config.sonic.desktop.enable && !config.ocimum.desktop.enable && !config.tulsi.hyprland.enable && !config.tulsi.dwm.enable;
-        defaultText = lib.literalExpression "config.sonic.desktop.enable && !config.ocimum.desktop.enable && !config.tulsi.hyprland.enable && !config.tulsi.dwm.enable";
+          (config.sonic.desktop.enable || config.tulsi.kde.enable) && !config.ocimum.desktop.enable && !config.tulsi.hyprland.enable && !config.tulsi.cosmic.enable && !config.tulsi.dwm.enable;
+        defaultText = lib.literalExpression "(config.sonic.desktop.enable || config.tulsi.kde.enable) && !config.ocimum.desktop.enable && !config.tulsi.hyprland.enable && !config.tulsi.cosmic.enable && !config.tulsi.dwm.enable";
         description = ''
           Whether the Software Center and its windows (the install wizard, Try, Approve)
           are the Qt and Kirigami ones, which look like the rest of SonicDE and bring no
@@ -72,7 +72,7 @@ in
       }
       {
         # Ocimum Desktop and dwm keep the GTK one (ADR 0066).
-        assertion = cfg.qt.enable -> config.sonic.desktop.enable;
+        assertion = cfg.qt.enable -> (config.sonic.desktop.enable || config.tulsi.kde.enable);
         message = "ocimum.softwareCenter.qt is the Software Center for SonicDE; Ocimum Desktop and dwm use the GTK one.";
       }
     ];
