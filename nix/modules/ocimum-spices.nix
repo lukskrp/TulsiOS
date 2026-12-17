@@ -116,6 +116,7 @@ in
     ++ (with pkgs; [
       libnotify # notify-send
       xclip
+      wl-clipboard
       sox # play
       playerctl
       lm_sensors

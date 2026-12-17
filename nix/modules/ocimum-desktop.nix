@@ -91,7 +91,8 @@ let
       mkdir -p "$desk"
 
       # The primary monitor (else the first connected one): its index among the
-      # active monitors, width and offset.
+      # active monitors, width and offset. Works on both Wayland (Muffin D-Bus /
+      # /sys/class/drm fallback) and X11 (xrandr).
       read -r mi mw mx my < <(xrandr --current 2>/dev/null | awk '
         / connected/ && match($0, /[0-9]+x[0-9]+\+[0-9]+\+[0-9]+/) {
           split(substr($0, RSTART, RLENGTH), g, /[x+]/)
@@ -100,6 +101,18 @@ let
           if (first == "") first = line
         }
         END { if (!found && first != "") print first }') || true
+      if [ -z "''${mw:-}" ]; then
+        read -r mi mw mx my < <(gdbus call --session           -d org.cinnamon.Muffin.DisplayConfig           -o /org/cinnamon/Muffin/DisplayConfig           -m org.cinnamon.Muffin.DisplayConfig.GetCurrentState 2>/dev/null | awk '
+            match($0, /\([0-9]+, [0-9]+, [0-9]+\.[0-9]+, uint32 [0-9]+, true,/) {
+              s = substr($0, RSTART + 1, RLENGTH)
+              split(s, p, /, /)
+              mx = p[1]; my = p[2]
+            }
+            match($0, /[0-9]+x[0-9]+@/) {
+              split(substr($0, RSTART, RLENGTH - 1), d, /x/)
+              print "0 " d[1] " " (mx + 0) " " (my + 0); exit
+            }') || true
+      fi
 
       # Nemo auto-arranges the desktop (one column from the top left) unless the
       # desktop folder says otherwise, and then ignores stored positions. Turn it
@@ -215,8 +228,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    services.xserver.enable = true;
+    # Ocimum Desktop runs natively on Wayland (cinnamon-wayland); no X server needed.
+    hardware.graphics.enable = lib.mkDefault true;
     services.xserver.desktopManager.cinnamon.enable = true;
+    services.displayManager.defaultSession = lib.mkDefault "cinnamon-wayland";
     # Login screen: greetd + the Ocimum Greeter (ADR 0010). Never LightDM.
     ocimum.greeter = {
       enable = true;

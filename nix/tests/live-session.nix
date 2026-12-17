@@ -1,6 +1,6 @@
 # The ISO's live session (nix/hosts/iso/live.nix) in an ordinary VM, without
-# building an ISO: Ocimum Desktop logs in as `nixos` and Calamares starts, as
-# root through pkexec, showing TulsiOS's pages. Screenshots of each page.
+# building an ISO: Ocimum Desktop (Wayland) logs in as `nixos` and Calamares
+# starts, as root through pkexec, showing TulsiOS's pages. Screenshots of each page.
 { self }:
 {
   name = "live-session";
@@ -39,15 +39,16 @@
         x = 1280;
         y = 800;
       };
-      # The test finds Calamares' window and clicks its sidebar switch.
-      environment.systemPackages = [
-        pkgs.xwininfo
-        pkgs.xdotool
-      ];
+      # Simulate real pointer clicks via kernel uinput (works natively on Wayland).
+      boot.kernelModules = [ "uinput" ];
+      environment.systemPackages = [ pkgs.dotool ];
     };
 
   testScript = ''
+    import json
     import re
+    import shlex
+    import time
 
     def pixel(x, y):
         # QEMU's screendump writes a binary PPM (P6) on the host.
@@ -60,35 +61,55 @@
         offset = header.end() + (y * width + x) * 3
         return tuple(data[offset:offset + 3])
 
-    def as_session(command):
-        # As the live user, in the session's X display (its XAUTHORITY).
-        xauth = machine.succeed(
-            "tr '\\0' '\\n' < /proc/$(pgrep -u nixos -o -f bin/.*nemo-desktop)/environ "
-            "| sed -n 's/^XAUTHORITY=//p'"
-        ).strip()
-        return machine.succeed(f"su - nixos -c 'DISPLAY=:0 XAUTHORITY={xauth} {command}'")
+    def cinnamon_eval(js):
+        env = "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0"
+        cmd = f"{env} gdbus call --session -d org.Cinnamon -o /org/Cinnamon -m org.Cinnamon.Eval " + shlex.quote(js)
+        out = machine.succeed("su - nixos -c " + shlex.quote(cmd)).strip()
+        assert out.startswith("(true, "), f"Cinnamon.Eval failed: {out}"
+        # Strip outer GVariant tuple `(true, '...')` and unescape GVariant string
+        import ast
+        val = ast.literal_eval(out[len("(true, "):-1])
+        return val
 
     def calamares_window():
-        # (x, y, width, height) of Calamares' main window, from the X server.
-        tree = as_session("xwininfo -root -tree 2>/dev/null")
-        for line in tree.splitlines():
-            if "alamares" not in line and "TulsiOS" not in line:
-                continue
-            print(line)
-            found = re.search(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)\s+\+(-?\d+)\+(-?\d+)", line)
-            if found and int(found.group(1)) >= 700:
-                w, h, _, _, x, y = map(int, found.groups())
-                return x, y, w, h
+        js = (
+            "global.get_window_actors().map(a => {"
+            " const w = a.meta_window; const r = w.get_frame_rect();"
+            " return {title: String(w.get_title() || String()), cls: String(w.get_wm_class() || String()),"
+            " x: r.x, y: r.y, w: r.width, h: r.height};"
+            "})"
+        )
+        wins = json.loads(cinnamon_eval(js))
+        print("Open windows:", wins)
+        for w in wins:
+            if ("TulsiOS" in w["title"] or "alamares" in w["title"] or "calamares" in w["cls"].lower()) and w["w"] >= 700:
+                return w["x"], w["y"], w["w"], w["h"]
         return None
 
+    def start_dotool():
+        machine.succeed("DOTOOL_PIPE=/run/dotool-pipe dotoold >/tmp/dotoold.log 2>&1 &")
+        machine.wait_until_succeeds("test -p /run/dotool-pipe", timeout=30)
+
+    def wayland_click(x, y):
+        # Approach from slightly offset so pointer enter/motion events reach Qt cleanly.
+        for tx, ty in [(x - 10, y - 10), (x, y)]:
+            fx, fy = tx / 1280.0, ty / 800.0
+            machine.succeed(
+                f"printf 'mouseto {fx:.6f} {fy:.6f}\n' | DOTOOL_PIPE=/run/dotool-pipe dotoolc"
+            )
+            time.sleep(0.25)
+        machine.succeed("printf 'buttondown left\n' | DOTOOL_PIPE=/run/dotool-pipe dotoolc")
+        time.sleep(0.15)
+        machine.succeed("printf 'buttonup left\n' | DOTOOL_PIPE=/run/dotool-pipe dotoolc")
     machine.start()
     machine.wait_for_unit("graphical.target", timeout=300)
+    start_dotool()
 
-    with subtest("Ocimum Desktop logs in as nixos"):
+    with subtest("Ocimum Desktop (Wayland) logs in as nixos"):
         machine.wait_until_succeeds("pgrep -u nixos -f cinnamon-session", timeout=300)
+        machine.wait_until_succeeds("test -S /run/user/1000/wayland-0", timeout=180)
+        machine.fail("pgrep -x X || pgrep -x Xorg")
         machine.succeed("grep -qx 'ID=tulsios' /etc/os-release")
-        # The greeter's launcher once replaced the session's PATH, which hid the
-        # setuid wrappers ("pkexec must be setuid root").
         session_path = machine.succeed(
             "tr '\\0' '\\n' < /proc/$(pgrep -u nixos -o -f cinnamon-session)/environ | grep '^PATH='"
         )
@@ -102,8 +123,6 @@
             "ps -u root -o args= | grep -v -e pkexec -e grep | grep -q calamares", timeout=300
         )
         print(machine.succeed("ps -eo user,pid,args | grep -i [c]alamares"))
-        # The welcome page's checks (the internet one waits for its timeout, offline).
-        # Clicking through the pages is the manual Hyper-V run's job (ADR 0016).
         machine.sleep(45)
         machine.screenshot("calamares_welcome")
         machine.succeed("ps -u root -o args= | grep -v -e pkexec -e grep | grep -q calamares")
@@ -119,18 +138,22 @@
         print(f"page pixel, dark: {dark}")
         machine.screenshot("calamares_dark")
         assert sum(dark) < 3 * 90, dark
-        # "Light mode", at the bottom of the sidebar, right of About.
-        def click_switch():
-            as_session(f"xdotool mousemove {x + 126} {y + h - 13} click 1")
-            machine.sleep(2)
-        click_switch()
-        light = pixel(*page)
+        # "Light mode", at the bottom of the sidebar, right of About (in frame coords).
+        def click_switch(expect_light):
+            for _ in range(3):
+                wayland_click(x + 125, y + h - 16)
+                machine.sleep(2)
+                c = pixel(*page)
+                if (min(c) > 200) if expect_light else (sum(c) < 3 * 90):
+                    return c
+            return pixel(*page)
+        light = click_switch(True)
         print(f"page pixel, light: {light}")
         machine.screenshot("calamares_light")
         assert min(light) > 200, light
         # And back.
-        click_switch()
-        again = pixel(*page)
+        again = click_switch(False)
+        print(f"page pixel, dark again: {again}")
         assert sum(again) < 3 * 90, again
 
     with subtest("the installer's logo is sharp: a 512 px PNG and the vector"):

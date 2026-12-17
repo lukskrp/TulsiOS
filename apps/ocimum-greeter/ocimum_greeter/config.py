@@ -10,8 +10,12 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Config:
-    sessions_dir: str
-    launcher: str
+    sessions_dir: str | None = None
+    launcher: str | None = None
+    wayland_sessions_dir: str | None = None
+    wayland_launcher: str | None = None
+    x11_sessions_dir: str | None = None
+    x11_launcher: str | None = None
     default_session: str | None = None
     wallpaper: str | None = None
     # Remembers the last user who logged in (a directory the greeter user owns).

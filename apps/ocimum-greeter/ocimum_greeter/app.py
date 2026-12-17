@@ -48,8 +48,18 @@ button.suggested-action { min-height: 34px; }
 class GreeterWindow:
     def __init__(self, config: Config, greetd: Greetd):
         self.config = config
-        self.login = Login(greetd, config.launcher)
-        self.sessions = find_sessions(config.sessions_dir, config.default_session)
+        self.login = Login(
+            greetd,
+            config.launcher,
+            wayland_launcher=config.wayland_launcher,
+            x11_launcher=config.x11_launcher,
+        )
+        self.sessions = find_sessions(
+            config.sessions_dir,
+            config.default_session,
+            wayland_dir=config.wayland_sessions_dir,
+            x11_dir=config.x11_sessions_dir,
+        )
         self.busy = False
         self.awaiting_answer = False  # a later PAM prompt (after the password) is shown
 
@@ -135,19 +145,25 @@ class GreeterWindow:
         )
 
     def show(self) -> None:
-        # No window manager: cover the primary monitor ourselves.
+        # Under cage (Wayland) fullscreen fills the output; on bare X11 move/size to primary monitor.
         display = Gdk.Display.get_default()
-        monitor = display.get_primary_monitor() or display.get_monitor(0)
-        area = monitor.get_geometry()
-        self.window.move(area.x, area.y)
-        self.window.set_default_size(area.width, area.height)
+        monitor = (display.get_primary_monitor() or display.get_monitor(0)) if display else None
+        if monitor is not None:
+            area = monitor.get_geometry()
+            self.window.move(area.x, area.y)
+            self.window.set_default_size(area.width, area.height)
         root = Gdk.get_default_root_window()
-        root.set_cursor(Gdk.Cursor.new_for_display(display, Gdk.CursorType.LEFT_PTR))
+        if root is not None and display is not None:
+            root.set_cursor(Gdk.Cursor.new_for_display(display, Gdk.CursorType.LEFT_PTR))
+        self.window.fullscreen()
         self.window.show_all()
 
     def _on_mapped(self, *_):
-        self.window.get_window().focus(Gdk.CURRENT_TIME)
+        win = self.window.get_window()
+        if win is not None:
+            win.focus(Gdk.CURRENT_TIME)
         (self.password_entry if self.user_entry.get_text() else self.user_entry).grab_focus()
+        print("ocimum-greeter: ready", flush=True)
         return False
 
     def _update_clock(self) -> bool:

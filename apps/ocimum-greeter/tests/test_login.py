@@ -63,3 +63,31 @@ def test_failed_session_start_is_reported():
     assert isinstance(step, Failed) and "no such command" in step.text
     assert fake.requests[-1]["type"] == "cancel_session"
     fake.close()
+
+
+def test_dual_mode_wayland_and_x11_launchers():
+    wl_session = Session(
+        "cinnamon-wayland",
+        "Ocimum Desktop (Wayland)",
+        "cinnamon-session-cinnamon --wayland",
+        ("X-Cinnamon",),
+        session_type="wayland",
+    )
+    fake = FakeGreetd(password="foobar")
+    login = Login(
+        fake.client,
+        wayland_launcher="/run/current-system/sw/bin/ocimum-wayland-session",
+        x11_launcher="/run/current-system/sw/bin/ocimum-x-session",
+    )
+    assert login.begin("alice", wl_session) == Prompt("Password:", secret=True)
+    assert login.respond("foobar") == Started()
+    assert fake.requests[-1] == {
+        "type": "start_session",
+        "cmd": ["/run/current-system/sw/bin/ocimum-wayland-session", "cinnamon-session-cinnamon --wayland"],
+        "env": [
+            "XDG_SESSION_TYPE=wayland",
+            "XDG_SESSION_DESKTOP=cinnamon-wayland",
+            "XDG_CURRENT_DESKTOP=X-Cinnamon",
+        ],
+    }
+    fake.close()

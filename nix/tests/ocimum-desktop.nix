@@ -1,7 +1,7 @@
 # Ocimum Desktop: the tulsipkgs Cinnamon fork is what gets installed, the
 # TulsiOS defaults (theme, wallpaper, menu icon, Assistant shortcut) apply, the
-# session runs on XLibre with XLibre's drivers, and the session's wallpaper is
-# painted by the OTK background daemon.
+# session runs natively on Wayland (cinnamon-wayland / Muffin 6.8.1), and the
+# session's wallpaper is painted by the Wayland layer-shell background daemon.
 { self }:
 {
   name = "ocimum-desktop";
@@ -43,7 +43,7 @@
     import re
 
     def su(command):
-        env = "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus DISPLAY=:0"
+        env = "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0"
         return machine.succeed(f"su - alice -c '{env} {command}'")
 
     def desktop_pixel():
@@ -67,8 +67,8 @@
     machine.wait_for_unit("multi-user.target")
 
     with subtest("the installed desktop is the Ocimum fork"):
-        names = machine.succeed("grep -h '^Name=' /run/current-system/sw/share/xsessions/*.desktop || "
-                                "grep -rh '^Name=' /nix/store/*-cinnamon-*-ocimum*/share/xsessions/")
+        names = machine.succeed("grep -h '^Name=' /run/current-system/sw/share/wayland-sessions/*.desktop || "
+                                "grep -rh '^Name=' /nix/store/*-cinnamon-*-ocimum*/share/wayland-sessions/")
         assert "Ocimum Desktop" in names, names
         share = "/run/current-system/sw/share"
         for icon in ["ocimum-symbolic", "tulsi-start", "tulsi-start-white"]:
@@ -114,7 +114,7 @@
         assert read(base + "binding") == "['<Super>a']"
 
     with subtest("the Cinnamon session starts"):
-        machine.wait_for_x()
+        machine.wait_until_succeeds("test -S /run/user/1000/wayland-0", timeout=180)
         machine.wait_until_succeeds(
             "su - alice -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
             "gdbus call --session -d org.Cinnamon -o /org/Cinnamon -m org.Cinnamon.Eval Main.runState' "
@@ -234,13 +234,9 @@
                                     "systemctl --user is-active clockenstein-daemon.service'",
                                     timeout=60)
         machine.wait_until_succeeds("pgrep -u alice -f cinnamon-calendar-server", timeout=60)
-        machine.fail("grep -q 'Evolution Data Server isn' /home/alice/.xsession-errors")
-        # Velocitty, the panel's terminal, opens a window.
-        xauth = machine.succeed(
-            "tr '\\0' '\\n' < /proc/$(pgrep -u alice -o -f bin/.*nemo-desktop)/environ "
-            "| sed -n 's/^XAUTHORITY=//p'"
-        ).strip()
-        su(f"XAUTHORITY={xauth} velocitty >/dev/null 2>&1 &")
+        machine.fail("journalctl -b --no-pager | grep -q 'Evolution Data Server isn'")
+        # Velocitty, the panel's terminal, opens a window natively on Wayland.
+        su("velocitty >/dev/null 2>&1 &")
         machine.succeed(
             "cat > /tmp/classes.js <<'EOF'\n"
             "global.get_window_actors().map(a => a.meta_window.get_wm_class()).join(' ')\n"
@@ -256,26 +252,19 @@
         machine.screenshot("velocitty")
         machine.succeed("pkill -u alice -f velocitty || true")
 
-    with subtest("the display server is XLibre, with XLibre's drivers"):
-        version = machine.succeed("X -version 2>&1")
-        assert "XLibre X Server" in version, version
-        pid = machine.succeed("pgrep -o -x X || pgrep -o -x Xorg").strip()
-        exe = machine.succeed(f"readlink /proc/{pid}/exe").strip()
-        assert "-xlibre-xserver-" in exe, exe
-        maps = machine.succeed(f"cat /proc/{pid}/maps")
-        drivers = sorted(set(re.findall(r"/nix/store/[a-z0-9]{32}-([^/]+)/lib/xorg/modules/(\S+_drv\.so)", maps)))
-        machine.log(f"X drivers: {drivers}")
-        # modesetting is built into the server; input goes through XLibre's
-        # libinput fork, from its per-ABI module directory.
-        assert any(p.startswith("xlibre-xserver-") and m.endswith("/modesetting_drv.so") for p, m in drivers), drivers
-        assert any(p.startswith("xf86-input-libinput-") and m == "xlibre-25/input/libinput_drv.so" for p, m in drivers), drivers
+    with subtest("the session runs natively on Wayland with zero XLibre X server"):
+        machine.fail("pgrep -x X || pgrep -x Xorg")
+        cpid = machine.succeed("pgrep -u alice -f 'cinnamon --replace' | head -1").strip()
+        cenv = machine.succeed(f"tr '\\0' '\\n' < /proc/{cpid}/environ")
+        assert "XDG_SESSION_TYPE=wayland" in cenv, cenv
+        machine.succeed("journalctl -b --no-pager | grep -q 'About to start Cinnamon (Wayland backend)'")
+        machine.succeed("test -S /run/user/1000/wayland-0")
 
-    with subtest("the background daemon runs on OTK, not GTK 4"):
+    with subtest("the background daemon runs on Wayland layer-shell"):
         machine.wait_until_succeeds("pgrep -f libexec/cinnamon-background-daemon")
         pid = machine.succeed("pgrep -f libexec/cinnamon-background-daemon | head -1").strip()
         maps = machine.succeed(f"cat /proc/{pid}/maps")
-        assert "libotk-3.so" in maps, "daemon does not use OTK"
-        assert "libgtk-4.so" not in maps, "daemon still loads GTK 4"
+        assert "libgtk4-layer-shell.so" in maps, "daemon does not load gtk4-layer-shell"
 
     with subtest("the daemon paints the configured wallpaper colour, and follows changes"):
         # A plain colour, so a pixel on the empty desktop shows exactly what was
@@ -294,7 +283,6 @@
                 retry(lambda _: close_to(desktop_pixel(), rgb), timeout=datetime.timedelta(seconds=60))
             finally:
                 machine.screenshot(f"wallpaper_{colour[1:]}")
-                machine.execute("su - alice -c 'DISPLAY=:0 xprop -root _XROOTPMAP_ID ESETROOT_PMAP_ID' >&2")
                 machine.execute("journalctl -b --no-pager | grep -i -E 'background|bg-' | tail -30 >&2")
   '';
 }

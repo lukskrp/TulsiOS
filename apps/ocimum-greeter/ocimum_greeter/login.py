@@ -44,11 +44,29 @@ Step = Prompt | Notice | Started | Failed
 
 
 class Login:
-    def __init__(self, greetd: Greetd, launcher: str):
+    def __init__(
+        self,
+        greetd: Greetd,
+        launcher: str | None = None,
+        *,
+        wayland_launcher: str | None = None,
+        x11_launcher: str | None = None,
+    ):
         self._greetd = greetd
-        self._launcher = launcher  # starts an X server and the session (ocimum-x-session)
+        self._launcher = launcher
+        self._wayland_launcher = wayland_launcher
+        self._x11_launcher = x11_launcher
         self._session: Session | None = None
         self._active = False
+
+    def _launcher_for(self, session: Session) -> str:
+        if session.session_type == "wayland" and self._wayland_launcher:
+            return self._wayland_launcher
+        if session.session_type == "x11" and self._x11_launcher:
+            return self._x11_launcher
+        if self._launcher:
+            return self._launcher
+        raise GreetdError("error", f"No session launcher configured for {session.session_type}")
 
     def begin(self, username: str, session: Session) -> Step:
         """Start authenticating `username` for `session`."""
@@ -79,8 +97,9 @@ class Login:
         # Authenticated: start the chosen session.
         assert self._session is not None
         try:
+            launcher = self._launcher_for(self._session)
             self._greetd.start_session(
-                [self._launcher, self._session.exec], self._session.environment()
+                [launcher, self._session.exec], self._session.environment()
             )
         except GreetdError as error:
             self.cancel()
