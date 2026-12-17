@@ -87,7 +87,7 @@ let
   sonic = config.sonic.desktop.enable;
   kde = pkgs.kdePackages;
   cfg = config.tulsi.defaultApps;
-  anyDesktop = config.ocimum.desktop.enable || sonic || config.tulsi.dwm.enable;
+  anyDesktop = config.ocimum.desktop.enable || config.tulsi.hyprland.enable || sonic || config.tulsi.dwm.enable;
 in
 {
   options.tulsi.defaultApps = {
@@ -151,7 +151,7 @@ in
       ];
     })
 
-    (lib.mkIf config.tulsi.dwm.enable {
+    (lib.mkIf (config.tulsi.dwm.enable || config.tulsi.hyprland.enable) {
       environment.systemPackages = [
         pkgs.zathura
         pkgs.xviewer

@@ -331,6 +331,7 @@
           nix-guide = pkgs.callPackage ./nix/tests/nix-guide.nix { };
           # ADR 0016: the dwm session, and installing each desktop onto an empty disk.
           dwm-session = test ./nix/tests/dwm-session.nix;
+          hyprland-session = test ./nix/tests/hyprland-session.nix;
           install-dwm = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {
               inherit self;

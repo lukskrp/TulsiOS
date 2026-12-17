@@ -19,7 +19,7 @@
 
 let
   cfg = config.tulsi.windowsBox;
-  anyDesktop = config.ocimum.desktop.enable || config.sonic.desktop.enable || config.tulsi.dwm.enable;
+  anyDesktop = config.ocimum.desktop.enable || config.tulsi.hyprland.enable || config.sonic.desktop.enable || config.tulsi.dwm.enable;
   app = pkgs.callPackage ../packages/tulsi-windows-box.nix { };
   podman = config.virtualisation.podman.package;
 in

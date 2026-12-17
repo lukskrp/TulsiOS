@@ -25,7 +25,7 @@
 let
   cfg = config.tulsi.firewall;
   fw = config.networking.firewall;
-  anyDesktop = config.ocimum.desktop.enable || config.sonic.desktop.enable || config.tulsi.dwm.enable;
+  anyDesktop = config.ocimum.desktop.enable || config.tulsi.hyprland.enable || config.sonic.desktop.enable || config.tulsi.dwm.enable;
 
   # What TulsiOS's own features opened, as firewalld ports (as nixos-fw-default has them).
   portOf = protocol: port: { inherit protocol port; };

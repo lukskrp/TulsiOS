@@ -5,15 +5,17 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from . import kde, mint, ocimum, store, terminal, velocitty, xres
+from . import hyprland, kde, mint, ocimum, store, terminal, velocitty, xres
 from .store import Theme
 
 
 def desktop() -> str:
-    """"ocimum", "sonic", "dwm", or "" when there is no session to theme."""
+    """"ocimum", "hyprland", "sonic", "dwm", or "" when there is no session to theme."""
     d = (os.environ.get("TULSI_THEME_DESKTOP") or os.environ.get("XDG_CURRENT_DESKTOP") or "").lower()
     if "cinnamon" in d:
         return "ocimum"
+    if "hyprland" in d or os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or (not d and _runs("Hyprland")):
+        return "hyprland"
     if "kde" in d or "sonic" in d:
         return "sonic"
     if "dwm" in d or (not d and _runs("dwm")):
@@ -59,6 +61,9 @@ def switch(theme: Theme, background: int = 0, record: bool = True, which: str | 
         velocitty.apply(p, theme.name)
     elif which == "sonic":
         kde.apply(p, name, bg, gtk_theme=name)
+    elif which == "hyprland":
+        hyprland.apply(p, bg, gtk_theme=name, icon_theme=ocimum.icon_theme(p["accent"]))
+        velocitty.apply(p, theme.name)
     elif which == "dwm":
         xres.apply(p, bg, gtk_theme=name, icon_theme=ocimum.icon_theme(p["accent"]))
     if record:
@@ -75,6 +80,9 @@ def restore_default(which: str | None = None) -> None:
         velocitty.reset()
     elif which == "sonic":
         kde.reset()
+    elif which == "hyprland":
+        hyprland.reset()
+        velocitty.reset()
     elif which == "dwm":
         xres.reset()
 

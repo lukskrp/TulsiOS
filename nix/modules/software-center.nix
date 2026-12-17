@@ -28,8 +28,8 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default =
-          config.sonic.desktop.enable && !config.ocimum.desktop.enable && !config.tulsi.dwm.enable;
-        defaultText = lib.literalExpression "config.sonic.desktop.enable && !config.ocimum.desktop.enable && !config.tulsi.dwm.enable";
+          config.sonic.desktop.enable && !config.ocimum.desktop.enable && !config.tulsi.hyprland.enable && !config.tulsi.dwm.enable;
+        defaultText = lib.literalExpression "config.sonic.desktop.enable && !config.ocimum.desktop.enable && !config.tulsi.hyprland.enable && !config.tulsi.dwm.enable";
         description = ''
           Whether the Software Center and its windows (the install wizard, Try, Approve)
           are the Qt and Kirigami ones, which look like the rest of SonicDE and bring no

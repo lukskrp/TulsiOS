@@ -15,7 +15,6 @@
       ocimum.desktop.enable = true;
       ocimum.desktop.autoLoginUser = "alice";
       services.starah.session.enable = false;
-      environment.systemPackages = [ pkgs.xdotool ];
       virtualisation.memorySize = 2048;
     };
 
@@ -23,8 +22,8 @@
     import datetime
     import re
 
-    ENV = ("DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus DISPLAY=:0 "
-           "XDG_CURRENT_DESKTOP=X-Cinnamon")
+    ENV = ("DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus XDG_RUNTIME_DIR=/run/user/1000 "
+           "WAYLAND_DISPLAY=wayland-0 XDG_CURRENT_DESKTOP=X-Cinnamon")
 
     def su(command, check=True):
         run = machine.succeed if check else machine.execute
@@ -47,7 +46,7 @@
         return rgb
 
     machine.wait_for_unit("multi-user.target")
-    machine.wait_for_x()
+    machine.wait_until_succeeds("test -S /run/user/1000/wayland-0", timeout=180)
     machine.wait_until_succeeds(
         f"su - alice -c '{ENV} gdbus call --session -d org.Cinnamon -o /org/Cinnamon "
         "-m org.Cinnamon.Eval Main.runState' | grep -q 'true,..2'",
@@ -106,36 +105,31 @@
         machine.screenshot("catppuccin-latte")
 
     with subtest("the Themes app opens"):
-        # The session's X authority, from a session program's environment.
-        xauth = machine.succeed(
-            "tr '\\0' '\\n' < /proc/$(pgrep -u alice -o -f bin/.*nemo-desktop)/environ "
-            "| sed -n 's/^XAUTHORITY=//p'"
-        ).strip()
-        machine.log(f"XAUTHORITY={xauth!r}")
-        x = f"XAUTHORITY={xauth} " if xauth else ""
-        su(f"{x}ocimum-themes >/tmp/themes.log 2>&1 &")
-        machine.sleep(10)
-        machine.log(machine.execute("cat /tmp/themes.log; pgrep -af ocimum-themes")[1])
+        su("ocimum-themes >/tmp/themes.log 2>&1 &")
         machine.wait_until_succeeds(
-            f"su - alice -c '{ENV} {x}xdotool search --name \"^Themes$\"'",
+            "su - alice -c '" + ENV + " gdbus call --session -d org.Cinnamon -o /org/Cinnamon -m org.Cinnamon.Eval "
+            "\"global.get_window_actors().some(a => String(a.meta_window.get_title() || String()) === \\\"Themes\\\")\"' "
+            "| grep -q 'true,..true'",
             timeout=datetime.timedelta(seconds=60),
         )
         machine.sleep(3)
+        machine.log(machine.execute("cat /tmp/themes.log")[1])
         machine.fail("grep -q Traceback /tmp/themes.log")
         machine.screenshot("themes-app")
         su("pkill -f ocimum-themes", check=False)
 
     with subtest("the Drivers app opens (ADR 0029)"):
-        su(f"{x}tulsi-drivers-app >/tmp/drivers.log 2>&1 &")
+        su("tulsi-drivers-app >/tmp/drivers.log 2>&1 &")
         try:
             machine.wait_until_succeeds(
-                f"su - alice -c '{ENV} {x}xdotool search --name \"^Drivers$\"'",
+                "su - alice -c '" + ENV + " gdbus call --session -d org.Cinnamon -o /org/Cinnamon -m org.Cinnamon.Eval "
+                "\"global.get_window_actors().some(a => String(a.meta_window.get_title() || String()) === \\\"Drivers\\\")\"' "
+                "| grep -q 'true,..true'",
                 timeout=datetime.timedelta(seconds=60),
             )
         finally:
             machine.log(machine.execute("cat /tmp/drivers.log; pgrep -af tulsi-drivers")[1])
         machine.sleep(3)
-        machine.log(machine.execute("cat /tmp/drivers.log")[1])
         machine.fail("grep -q Traceback /tmp/drivers.log")
         machine.screenshot("drivers-app")
         # The virtual graphics card and the processor are listed.
@@ -157,7 +151,10 @@
         assert value == "Mint-Y-Dark", value
         profile = su("dconf read /org/gnome/terminal/legacy/profiles:/default").strip()
         assert "6f3f5d1e" not in profile, profile
-        machine.sleep(3)
+        for _ in range(15):
+            if sum(panel_pixel()) < 3 * 90:
+                break
+            machine.sleep(1)
         assert sum(panel_pixel()) < 3 * 90
 
     with subtest("themes imported from Omarchy switch too: Matte Black, then White"):
@@ -172,7 +169,10 @@
         assert value == "Tulsi-white", value
         value = get("org.x.apps.portal", "color-scheme")
         assert value == "prefer-light", value
-        machine.sleep(3)
+        for _ in range(15):
+            if sum(panel_pixel()) > 3 * 170:
+                break
+            machine.sleep(1)
         assert sum(panel_pixel()) > 3 * 170
         machine.screenshot("white")
   '';

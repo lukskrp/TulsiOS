@@ -2,7 +2,7 @@
 
 import configparser
 
-from tulsi_theme import apply, kde, ocimum, store, terminal, velocitty, xres
+from tulsi_theme import apply, hyprland, kde, ocimum, store, terminal, velocitty, xres
 
 # Every key Velocitty's own palettes have (its palette.py reads them all).
 VELOCITTY_KEYS = {"Foreground", "Background", "Titlebar", *(f"Color{i}" for i in range(1, 17)),
@@ -152,3 +152,26 @@ def test_desktop_detection(monkeypatch):
         monkeypatch.setenv("XDG_CURRENT_DESKTOP", value)
         monkeypatch.delenv("TULSI_THEME_DESKTOP", raising=False)
         assert apply.desktop() == expected
+
+
+def test_hyprland_theme(commands, monkeypatch):
+    from tulsi_theme import mint
+
+    monkeypatch.setattr(mint, "generate", lambda p, name, d: d / name)
+    monkeypatch.setenv("HYPRLAND_INSTANCE_SIGNATURE", "test-sig")
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "Hyprland")
+    assert apply.desktop() == "hyprland"
+
+    apply.switch(store.get("nord"), which="hyprland")
+    conf = hyprland.theme_conf_file().read_text()
+    css = hyprland.waybar_css_file().read_text()
+    assert 'active_border = "rgb(' in conf
+    assert "@define-color tulsi_accent" in css
+    assert ("hyprctl", "reload") in commands
+    assert ("dconf", "write", "/org/x/velocitty/palette", "'tulsios-theme'") in commands
+
+    commands.clear()
+    apply.restore_default(which="hyprland")
+    assert "3f8a4f" in hyprland.theme_conf_file().read_text()
+    assert ("hyprctl", "reload") in commands
+    assert ("dconf", "reset", "/org/x/velocitty/palette") in commands

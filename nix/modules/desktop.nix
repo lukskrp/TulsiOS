@@ -22,13 +22,14 @@ in
       type = lib.types.nullOr (
         lib.types.enum [
           "ocimum"
+          "hyprland"
           "sonic"
           "dwm"
         ]
       );
       default = null;
       example = "dwm";
-      description = "The desktop of this machine: Ocimum Desktop, SonicDE or dwm (null: set up none here).";
+      description = "The desktop of this machine: Ocimum Desktop, Hyprland, SonicDE or dwm (null: set up none here).";
     };
 
     autoLoginUser = lib.mkOption {
@@ -53,7 +54,20 @@ in
       };
     })
 
-    # What ocimum.desktop turns on besides Cinnamon, for dwm.
+    # What ocimum.desktop turns on besides Cinnamon, for Hyprland (native Wayland).
+    (lib.mkIf (cfg.session == "hyprland") {
+      tulsi.hyprland.enable = true;
+      ocimum.greeter.enable = true;
+      services.displayManager.defaultSession = "hyprland";
+      services.starah.enable = lib.mkDefault true;
+      tulsi.adopt.enable = lib.mkDefault config.ocimum.softwareCenter.enable;
+      services.displayManager.autoLogin = lib.mkIf (cfg.autoLoginUser != null) {
+        enable = true;
+        user = cfg.autoLoginUser;
+      };
+    })
+
+    # What ocimum.desktop turns on besides Cinnamon, for dwm (X11 / XLibre).
     (lib.mkIf (cfg.session == "dwm") {
       tulsi.dwm.enable = true;
       ocimum.greeter.enable = true;

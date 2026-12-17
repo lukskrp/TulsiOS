@@ -18,6 +18,7 @@
     ./ocimum-greeter.nix
     ./desktop.nix
     ./dwm.nix
+    ./hyprland.nix
     ./installer.nix
     ./gtk3-o.nix
     ./cache.nix

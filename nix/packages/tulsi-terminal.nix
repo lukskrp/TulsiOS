@@ -27,7 +27,7 @@ writeShellApplication {
     fi
 
     case "''${XDG_CURRENT_DESKTOP:-}" in
-      *[Cc]innamon*) order="velocitty gnome-terminal konsole st xterm" ;;
+      *[Cc]innamon* | *[Hh]yprland*) order="velocitty gnome-terminal konsole st xterm" ;;
       *KDE* | *[Ss]onic*) order="konsole velocitty gnome-terminal st xterm" ;;
       *) order="st velocitty gnome-terminal konsole xterm" ;;
     esac

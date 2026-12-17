@@ -17,7 +17,7 @@ let
   cfg = config.tulsi.printingScanning;
   isOcimum = config.ocimum.desktop.enable;
   isSonic = config.sonic.desktop.enable;
-  isDwm = config.tulsi.dwm.enable;
+  isDwm = config.tulsi.dwm.enable || config.tulsi.hyprland.enable;
   # GTK only (ADR 0065): HP's driver without its Qt 5 windows (hp-toolbox,
   # hp-setup's GUI); printing and scanning don't need them.
   noQt = p: if config.tulsi.toolkit.gtkOnly then p.override { withQt5 = false; } else p;
