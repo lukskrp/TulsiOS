@@ -120,3 +120,13 @@ def test_one_toolkit_family_leaves_out_the_other_familys_extras():
     assert c.extras == ticked.split(",") + ["lunduke-video"]
     render.validate(c)
     assert "tulsi.toolkit" not in render.configuration_nix(c)
+
+
+def test_kde_ignores_gtk_only():
+    c = choices_from_globalstorage(
+        gs(packagechooser_packagechooser="kde", packagechooser_toolkit="one", packagechooser_extras="vlc,lutris"),
+        "",
+        "25.05",
+    )
+    assert not c.one_toolkit
+    assert "vlc" in c.extras and "lutris" in c.extras

@@ -70,19 +70,33 @@ let
   };
 
   refs = if references == null then [ reference ] else references;
-  online = desktop == "sonic";
+  online = builtins.elem desktop [ "sonic" "cosmic" "kde" "dwm" ];
   rebuildInputs = lib.concatMap (import ../lib/offline-rebuild-inputs.nix) refs;
 
-  sessionCheck =
+  sessionChecks =
     {
-      dwm = ''target.wait_until_succeeds("pgrep -u alice -x dwm", timeout=300)'';
-      ocimum = ''target.wait_until_succeeds("pgrep -u alice -f cinnamon-session", timeout=300)'';
-      sonic = ''target.wait_until_succeeds("pgrep -u alice -f bin/sonicshell", timeout=300)'';
+      dwm = [ ''target.wait_until_succeeds("pgrep -u alice -x dwm", timeout=300)'' ];
+      hyprland = [
+        ''target.wait_until_succeeds("pgrep -u alice -f Hyprland", timeout=300)''
+        ''target.wait_until_succeeds("pgrep -u alice -x .waybar-wrapped || pgrep -u alice -f waybar", timeout=120)''
+        ''target.wait_until_succeeds("pgrep -u alice -x .swaybg-wrapped || pgrep -u alice -x swaybg", timeout=120)''
+      ];
+      ocimum = [
+        ''target.wait_until_succeeds("pgrep -u alice -f cinnamon-session", timeout=300)''
+        ''target.wait_until_succeeds("su - alice -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus gdbus call --session -d org.Cinnamon -o /org/Cinnamon -m org.Cinnamon.Eval Main.runState' | grep -q 'true,..2'", timeout=180)''
+      ];
+      cosmic = [ ''target.wait_until_succeeds("pgrep -u alice -f cosmic-comp", timeout=300)'' ];
+      kde = [ ''target.wait_until_succeeds("pgrep -u alice -f kwin_wayland", timeout=300)'' ];
+      sonic = [ ''target.wait_until_succeeds("pgrep -u alice -f bin/sonicshell", timeout=300)'' ];
     }
     .${desktop};
+  sessionCheck = lib.concatStringsSep "\n    " sessionChecks;
   # A store path only the chosen desktop has, and the other desktops' ones.
   desktopPaths = {
     ocimum = "-cinnamon-[0-9]";
+    hyprland = "-hyprland-[0-9]";
+    cosmic = "-cosmic-comp-[0-9]";
+    kde = "-plasma-workspace-6\\.8\\.3";
     dwm = "-dwm-[0-9]";
     sonic = "-silver-[0-9]";
   };
@@ -267,7 +281,8 @@ in
     with subtest("logs in through the greeter into ${desktop}"):
         target.wait_for_unit("greetd.service")
         target.wait_until_succeeds("pgrep -u greeter -f 'ocimum-greeter --config'", timeout=180)
-        target.sleep(3)
+        target.wait_until_succeeds("journalctl -b -t ocimum-greeter | grep -q 'ocimum-greeter: ready'", timeout=120)
+        target.sleep(2)
         target.send_chars("alice\n")
         target.sleep(1)
         target.send_chars("${password}\n")

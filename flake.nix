@@ -152,6 +152,7 @@
           sonic-cache = import ./nix/lib/sonic-cache.nix { inherit self pkgs; };
           cosmic-cache = import ./nix/lib/cosmic-cache.nix { inherit self pkgs; };
           kde-cache = import ./nix/lib/kde-cache.nix { inherit self pkgs; };
+          dwm-cache = import ./nix/lib/dwm-cache.nix { inherit self pkgs; };
           # The installer's extra software (LibreOffice), downloaded when ticked (ADR 0032).
           extras-cache = import ./nix/lib/extras-cache.nix { inherit self pkgs; };
           # The ISO's installer: Calamares with TulsiOS's patch (ADR 0069), which no other
@@ -342,6 +343,12 @@
               desktop = "dwm";
             }
           );
+          install-hyprland = pkgs.testers.runNixOSTest (
+            import ./nix/tests/install.nix {
+              inherit self;
+              desktop = "hyprland";
+            }
+          );
           install-ocimum = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {
               inherit self;
@@ -360,7 +367,7 @@
           install-iso-references = pkgs.testers.runNixOSTest (
             import ./nix/tests/install.nix {
               inherit self;
-              desktop = "dwm";
+              desktop = "hyprland";
               references = import ./nix/hosts/iso/references.nix {
                 inherit self;
                 testing = true;

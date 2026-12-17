@@ -324,3 +324,18 @@ def test_extras_are_known_and_go_into_the_initial_state():
     assert json.loads(render.initial_state(initial, []))["packages"] == ["firefox"]
     assert json.loads(render.initial_state(initial, ["libreoffice", "libreoffice"]))["packages"] == [
         "firefox", "libreoffice"]
+
+
+@pytest.mark.parametrize("desktop,family", [
+    ("ocimum", "gtk"),
+    ("hyprland", "gtk"),
+    ("cosmic", "gtk"),
+    ("kde", "qt"),
+    ("sonic", "qt"),
+    ("dwm", "gtk"),
+])
+def test_wayland_desktops_render(desktop, family):
+    assert render.toolkit_family(desktop) == family
+    c = Choices(desktop=desktop, hostname="box", users=[User("alice")], state_version="25.05")
+    cfg = render.configuration_nix(c)
+    assert f'tulsi.desktop.session = "{desktop}";' in cfg

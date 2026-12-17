@@ -61,7 +61,7 @@ def test_sonic_without_the_cache_stops_before_the_disk():
     assert UNREACHABLE in message
 
 
-@pytest.mark.parametrize("desktop", ["ocimum", "dwm", None])
+@pytest.mark.parametrize("desktop", ["ocimum", "hyprland", None])
 def test_desktops_on_the_iso_need_no_cache(desktop):
     assert load_job(desktop, UNREACHABLE).run() is None
 
@@ -72,7 +72,7 @@ def test_ocimum_alone_needs_no_connection():
 
 def test_libreoffice_needs_the_cache(cache):
     assert load_job("ocimum", cache, extras="libreoffice").run() is None
-    title, message = load_job("dwm", UNREACHABLE, extras="libreoffice").run()
+    title, message = load_job("hyprland", UNREACHABLE, extras="libreoffice").run()
     assert "LibreOffice" in title and "internet" in title
     assert "Nothing has been written to the disk" in message
 
@@ -165,3 +165,16 @@ def test_without_manifests_only_the_cache_is_checked(narinfo_cache):
     url, _served, _tmp = narinfo_cache
     # No TULSIOS_EXTRA_CLOSURES: the ticked extra passes on the ping alone.
     assert load_job("ocimum", url, extras="gimp").run() is None
+
+
+@pytest.mark.parametrize("desktop,label", [
+    ("cosmic", "COSMIC DE"),
+    ("kde", "KDE Plasma 6"),
+    ("sonic", "SonicDE (X11)"),
+    ("dwm", "dwm (X11)"),
+])
+def test_all_online_desktops_need_cache(cache, desktop, label):
+    assert load_job(desktop, cache).run() is None
+    title, message = load_job(desktop, UNREACHABLE).run()
+    assert label in title and "internet" in title
+    assert "Nothing has been written to the disk" in message

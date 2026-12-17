@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from tulsi_i18n import _
 
-DESKTOPS = ("ocimum", "sonic", "dwm")
+DESKTOPS = ("ocimum", "hyprland", "cosmic", "kde", "sonic", "dwm")
 # Software the person can tick on the installer's "Extra software" page; each is a
 # package downloaded during the installation and kept in tulsi/state.json, so the
 # Software Center can remove it later.
@@ -39,7 +39,7 @@ APPEARANCES = ("dark", "light")
 
 def toolkit_family(desktop: str) -> str:
     """The toolkit family a desktop's own apps use: "qt" for SonicDE, else "gtk"."""
-    return "qt" if desktop == "sonic" else "gtk"
+    return "qt" if desktop in ("sonic", "kde") else "gtk"
 
 
 def gtk_only(desktop: str, chosen: bool) -> bool:

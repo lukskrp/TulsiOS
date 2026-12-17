@@ -30,7 +30,12 @@ _ = gettext.translation(
 ).gettext
 
 # What the ISO does not carry: it comes from the cache.
-ONLINE_DESKTOPS = {"sonic": "SonicDE"}
+ONLINE_DESKTOPS = {
+    "cosmic": "COSMIC DE",
+    "kde": "KDE Plasma 6",
+    "sonic": "SonicDE (X11)",
+    "dwm": "dwm (X11)",
+}
 ONLINE_EXTRAS = {
     "libreoffice": "LibreOffice",
     "bottles": "Bottles",
@@ -61,7 +66,7 @@ def ticked_extras():
     wanted = [t.strip() for t in ticked if t and t.strip()]
     if libcalamares.globalstorage.value("packagechooser_toolkit") == "one":
         desktop = libcalamares.globalstorage.value("packagechooser_packagechooser") or "ocimum"
-        if desktop != "sonic":
+        if desktop not in ("sonic", "kde"):
             if "vlc" in wanted:
                 wanted.append("lunduke-video")
             wanted = [e for e in wanted if e not in NOT_GTK_EXTRAS]

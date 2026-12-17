@@ -42,6 +42,11 @@ map inputsOf (
   ++ unitFiles c.systemd.units
   ++ unitFiles c.systemd.user.units
   ++ unitFiles c.boot.initrd.systemd.units
+  # greetd.toml (and any other pkgs.formats.toml file rebuilt per machine) uses
+  # nixpkgs' internal json2x at build time; keep its build inputs offline.
+  ++ lib.optional c.services.greetd.enable (
+    (pkgs.formats.toml { }).generate "offline-toml-probe" { }
+  )
 )
 ++ [
   pkgs.buildPackages.xkbvalidate
