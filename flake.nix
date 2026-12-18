@@ -405,6 +405,8 @@
               '';
           # The ISO's live session (Ocimum + Calamares), without building an ISO.
           live-session = test ./nix/tests/live-session.nix;
+          # Wave 5.4: forked packagechooser pages (icons, checkboxes, GTK-only guard).
+          calamares-pages = test ./nix/tests/calamares-pages.nix;
           # The live ISO boots (UEFI and BIOS) into the live session with Calamares.
           iso-boot = pkgs.testers.runNixOSTest (import ./nix/tests/iso-boot.nix { inherit self pkgs; });
           # A state with a local package (tulsi/pkgs/<name>/package.nix) installs it.

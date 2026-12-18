@@ -21,3 +21,23 @@ QPushButton:default:disabled {
     background-color: #b9d3be;
     color: #f4f7f4;
 }
+
+/* Checkable package lists (Extra software): make the indicator clearly
+   visible (border when unchecked, filled green when checked, dimmed
+   when disabled), matching the dark stylesheet. */
+QListView::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #5a655c;
+    background-color: #ffffff;
+}
+
+QListView::indicator:checked {
+    background-color: #3f8a4f;
+    border: 1px solid #3f8a4f;
+}
+
+QListView::indicator:disabled {
+    border: 1px solid #b9beb9;
+    background-color: #eceeec;
+}

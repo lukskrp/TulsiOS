@@ -22,3 +22,23 @@ QPushButton:default:disabled {
     background-color: #2c3a2f;
     color: #7d867e;
 }
+
+/* Checkable package lists (Extra software): Fusion's unchecked indicator
+   is a near-black box on the dark base, invisible until ticked. Give it a
+   visible border, a filled green when checked, and a dim disabled state. */
+QListView::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #9aa79c;
+    background-color: #232825;
+}
+
+QListView::indicator:checked {
+    background-color: #3f8a4f;
+    border: 1px solid #3f8a4f;
+}
+
+QListView::indicator:disabled {
+    border: 1px solid #4a504c;
+    background-color: #1b1f1c;
+}
