@@ -18,9 +18,8 @@ let
   # install builds on top of is already in the ISO's store.
   references = import ./references.nix { inherit self; };
 
-  # Artwork from Ocimum Desktop's sources (not its build).
-  art = "${pkgs.cinnamon.src}/files/usr/share";
-  wallpaper = "${art}/backgrounds/ocimum/tulsios-leaf.png";
+  # TulsiOS's own artwork (the leaf vendored in data/wallpapers).
+  wallpaper = "${../../../data/wallpapers/tulsios-leaf.png}";
   image =
     name: size: src:
     pkgs.runCommand name { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
@@ -41,7 +40,11 @@ in
   isoImage = {
     volumeID = "TULSIOS_${lib.replaceStrings [ "." ] [ "_" ] version}";
     appendToMenuLabel = " Live";
-    splashImage = image "tulsios-syslinux.png" "640x480" wallpaper;
+    # vesamenu tiles its background image (it never scales, and rejects
+    # images larger than the mode), and upstream's default syslinuxTheme
+    # pins MENU RESOLUTION 800 600 -- so the splash must be exactly
+    # 800x600 or the leaf repeats along the right/bottom edges.
+    splashImage = image "tulsios-syslinux.png" "800x600" wallpaper;
     # Unused while the theme is set (GRUB's fallback without one).
     efiSplashImage = image "tulsios-grub.png" "1920x1080" wallpaper;
     # The UEFI boot menu: the wallpaper cropped to the screen, not stretched.

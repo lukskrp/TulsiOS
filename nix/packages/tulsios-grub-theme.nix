@@ -7,12 +7,13 @@
   imagemagick,
   librsvg,
   nixos-grub2-theme,
-  cinnamon,
 }:
 
 let
-  # Artwork from Ocimum Desktop's sources (not its build).
-  art = "${cinnamon.src}/files/usr/share";
+  # TulsiOS's own artwork (copies of the Ocimum Desktop leaf and white logo,
+  # vendored in data/ so the boot menu cannot drift from the desktop's).
+  wallpaper = ../../data/wallpapers/tulsios-leaf.png;
+  logo = ../../data/icons/tulsi-start-white.svg;
 in
 runCommand "tulsios-grub-theme"
   {
@@ -25,10 +26,13 @@ runCommand "tulsios-grub-theme"
     cp -r ${nixos-grub2-theme} $out
     chmod -R u+w $out
 
-    # GRUB reads plain 8-bit RGB PNGs.
-    magick ${art}/backgrounds/ocimum/tulsios-leaf.png -strip PNG24:$out/background.png
+    # GRUB reads plain 8-bit RGB PNGs. The leaf is rendered at 1920x1080
+    # (center-cropped, like the ISO's other splash images): the theme's
+    # crop scaling then fills any taller/wider mode from a full-resolution
+    # master instead of upscaling the 1672x941 original.
+    magick ${wallpaper} -resize 1920x1080^ -gravity center -extent 1920x1080 -strip PNG24:$out/background.png
     # The white logo reads on the dark green wallpaper.
-    rsvg-convert -w 100 -h 100 ${art}/icons/hicolor/scalable/apps/tulsi-start-white.svg -o $out/logo.png
+    rsvg-convert -w 100 -h 100 ${logo} -o $out/logo.png
 
     substituteInPlace $out/theme.txt \
       --replace-fail 'width = 319' 'width = 100' \

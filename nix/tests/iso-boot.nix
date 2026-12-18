@@ -54,6 +54,12 @@ in
                     time.sleep(2)
                     live.screenshot("grub_uefi")
                     live.send_key("ret")
+                if boot == "bios":
+                    # The isolinux/vesamenu boot menu with the Tulsi
+                    # Leaf splash (its 10 s timeout is still running).
+                    time.sleep(4)
+                    live.screenshot("bios_menu")
+                    live.send_key("ret")
                 live.wait_for_unit("multi-user.target", timeout=600)
                 live.succeed("grep -qx 'ID=tulsios' /etc/os-release")
                 live.succeed("test -e /run/current-system/sw/bin/tulsi-install-system")
