@@ -12,7 +12,7 @@
 | 6a | tulsipkgs + TulsiOS cache | flake on tulsipkgs; CI builds TulsiOS-owned packages and pushes them to cache.skarptech.org | done |
 | 6b | Ocimum Desktop | hard fork of Cinnamon 6.8 built by tulsipkgs; branding, TulsiOS defaults, Tulsi applets | in progress |
 | 7 | Installer ISO + release | Calamares ISO installs TulsiOS (Ocimum & Hyprland offline; COSMIC, KDE, SonicDE & dwm online) | in progress |
-| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.6.0 Wayland primary (2026-12-17) |
+| 8 | Road to 1.0 | the 1.0 exit criteria below: real hardware, proven upgrades, trusted releases, security baseline, translations and accessibility, a support promise | 0.7.0 forked Calamares installer (2026-12-18) |
 
 ## Phase 3 (done)
 - [x] Toolkit decision: GTK 3 via GTK3-O, GUI apps in Python + PyGObject (ADR 0005)
@@ -173,12 +173,17 @@ Known limits:
       `nixos-install --flake`, offline (`tulsi.installer.offlineSystems`, `nix/lib/install-closure.nix`,
       `nix/lib/offline-rebuild-inputs.nix`)
 - [x] Calamares: `calamares-tulsios-extensions` (desktop page, `tulsios` job, branding, slideshow)
+- [x] Calamares hard fork (`lukskrp/calamares`, branch `tulsios-ui`, ADR 0073): per-item
+      icons, checkable Extra software (none/one/several), exclusive media-player pair,
+      GTK-only greys out Qt extras; boot splash exact-fit (800×600 BIOS, 1920×1080 GRUB);
+      `checks.calamares-pages` drives the choice pages in a VM
 - [x] `checks.install-dwm`, `checks.install-ocimum`: empty disk -> offline install -> boots, greeter
       login, `/etc/nixos` evaluates to the running system
 - [x] Live ISO `nixosConfigurations.tulsi-iso` (hybrid ISO = the dd image), artwork (boot menus);
       `checks.live-session`, `checks.install-iso-references`, `checks.iso-boot`
 - [ ] Calamares run by hand in QEMU (BIOS and UEFI), Hyper-V Gen 2 and one bare-metal machine
-- [ ] Artwork package of its own (wallpaper and logo without Cinnamon), dwm wallpaper
+- [ ] Artwork package of its own for the desktops (boot menus already use TulsiOS's
+      vendored leaf/logo from `data/`, ADR 0073), dwm wallpaper
 - [x] Upgrades (ADR 0017): installed flakes follow `stable`, pinned offline at install;
       `tulsi upgrade [--check]`, tulsid `CheckUpgrade`/`Upgrade` (undoable), daily
       notification, Software Center Updates page; `VERSION`; `docs/RELEASING.md`
@@ -274,7 +279,9 @@ Known limits:
 - [ ] A diff of a changed text file in Agent Activity
 
 Known limits:
-- The Calamares GUI is not covered by automated tests; its install job is (`tulsi-install-system`).
+- The Calamares GUI's choice pages are covered by `checks.calamares-pages` (keyboard-driven
+  VM test with screenshots, trimmed sequence); a full GUI run through partitioning is not
+  covered — its install job is (`tulsi-install-system`, `checks.install-*`).
 
 ## Road to 1.0
 

@@ -42,6 +42,7 @@ ATTRS = {
     "bottles": "bottles",
     "lutris": "lutris-free",
     "vlc": "vlc",
+    "lunduke-video": "lunduke-video",
     "msfonts": "corefonts",
     "xournal": "xournalpp",
     "gimp": "gimp",
@@ -267,7 +268,7 @@ def main() -> int:
     seen = []
     out = [head]
     for block in rest:
-        extra = re.match(r"    - id: (\w+)", block).group(1)
+        extra = re.match(r"    - id: ([\w-]+)", block).group(1)
         if extra in results:
             block, n = re.subn(
                 r"\(download: about [^),]*", f"(download: about {results[extra]}", block,
