@@ -69,6 +69,23 @@ The strings (see `tulsios.pot`):
 5. **Don't edit** `org.tulsi.AIAgents.desktop.in` to add `Name[xx]=` lines by
    hand: the build generates them.
 
+## Calamares fork strings
+
+Two strings from the Calamares fork (`lukskrp/calamares`, the
+packagechooser page's tooltips for greyed-out extra software) are
+registered at the end of `tulsios.pot` and merged into every `.po`
+here, so the translating agent covers them with the rest:
+
+- `Not available with "GTK only"`
+- `Unavailable in the package caches right now`
+
+They are registered here so they are not forgotten; the fork binary
+itself takes its translations from the fork's own `lang/*.ts` (the
+English source strings are registered there too). When these are
+translated here, carry the translations into the fork's language
+files (or the installer's config `unavailable-reason[xx]=` keys) to
+make them live in the installer.
+
 ## Not translated yet
 
 The Software Center's window (page titles such as "AI Agents", the hardware

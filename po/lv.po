@@ -8261,3 +8261,9 @@ msgstr "✔ procesors"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ par lielu"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

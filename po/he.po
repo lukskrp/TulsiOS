@@ -8126,3 +8126,9 @@ msgstr "✔ מעבד"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ גדול מדי"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

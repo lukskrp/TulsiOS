@@ -8401,3 +8401,9 @@ msgstr "✔ processeur"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ trop gros"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

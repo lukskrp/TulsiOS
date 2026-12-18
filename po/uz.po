@@ -8379,3 +8379,9 @@ msgstr "✔ protsessor"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ juda katta"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

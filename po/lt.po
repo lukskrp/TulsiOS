@@ -8295,3 +8295,9 @@ msgstr "✔ procesorius"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ per didelis"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

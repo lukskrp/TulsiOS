@@ -6823,3 +6823,17 @@ msgstr ""
 #: apps/tulsi-software-core/tulsi_software/ai_check.py:331
 msgid "✘ too big"
 msgstr ""
+
+#. Calamares fork (lukskrp/calamares, packagechooser page): tooltip on
+#. extra-software items that are greyed out because the Toolkit page's
+#. "GTK only" choice forbids them.
+#: src/modules/packagechooser/PackageChooserPage.cpp:159 (lukskrp/calamares)
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+#. Calamares fork (lukskrp/calamares, packagechooser page): tooltip on
+#. extra-software items greyed out because no configured package cache
+#. (tulsi/nixos) has them right now (ADR 0073 follow-up).
+#: src/modules/packagechooser/PackageChooserPage.cpp:325 (lukskrp/calamares)
+msgid "Unavailable in the package caches right now"
+msgstr ""

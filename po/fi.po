@@ -8304,3 +8304,9 @@ msgstr "✔ suoritin"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ liian suuri"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

@@ -8420,3 +8420,9 @@ msgstr "✔ επεξεργαστής"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ πολύ μεγάλο"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

@@ -8218,3 +8218,9 @@ msgstr "✔ પ્રોસેસર"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ ખૂબ મોટું"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""

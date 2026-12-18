@@ -8320,3 +8320,9 @@ msgstr "✔ ಪ್ರೊಸೆಸರ್"
 #, fuzzy
 msgid "✘ too big"
 msgstr "✘ ತುಂಬಾ ದೊಡ್ಡದು"
+
+msgid "Not available with \"GTK only\""
+msgstr ""
+
+msgid "Unavailable in the package caches right now"
+msgstr ""
