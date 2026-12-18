@@ -22,3 +22,11 @@ source named below; the artwork remains under its project's licence.
 | `xournal.png` | Xournal++ icon, via the xournalpp package |
 | `gimp.png` | GIMP Wilber icon, via the gimp package |
 | `solitaire.png` | GNOME AisleRiot icon (`gnome-aisleriot`), via the aisleriot package |
+
+## Desktop screenshots (`../screenshots/`)
+
+Shown large on the Desktop page. Each is a real TulsiOS desktop
+screenshot (880px JPEG), from the Wayland Wave verification VM runs:
+Ocimum and Hyprland installed-desktop captures, COSMIC and KDE Plasma
+session captures, a SonicDE session capture, and a dwm session
+capture (tag bar and notifications on the bare desktop).

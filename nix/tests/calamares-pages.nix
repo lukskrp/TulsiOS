@@ -154,6 +154,21 @@
             "sed -i '/^  - welcome$/d; /^  - locale$/d; /^  - keyboard$/d; /^  - users$/d' /tmp/caltest/calamares/settings.conf; "
             "grep -A12 '^- show:' /tmp/caltest/calamares/settings.conf"
         )
+        # The extras' availability probe needs a cache: serve every
+        # manifest hash from a local fake narinfo cache (empty files
+        # are enough -- the probe only asks existence) and point the
+        # copied extras config at it. The VM has no other network.
+        machine.succeed(
+            "ext=$(echo /nix/store/*-calamares-tulsios-extensions-* | cut -d' ' -f1); "
+            "ccd=$ext/share/tulsios/extra-closures; echo manifests $ccd; "
+            "mkdir -p /tmp/narinfo-cache; "
+            "for f in $ccd/*.txt; do while read -r p; do h=$(basename $p | cut -d- -f1); touch /tmp/narinfo-cache/$h.narinfo; done < $f; done; "
+            "ls /tmp/narinfo-cache | wc -l; "
+            "sed -i 's|https://cache.skarptech.org/tulsi|http://127.0.0.1:8377|g; s|https://cache.nixos.org|http://127.0.0.1:8377|g' "
+            "/tmp/caltest/calamares/modules/packagechooser-extras.conf; "
+            "nohup python3 -m http.server 8377 --bind 127.0.0.1 --directory /tmp/narinfo-cache >/tmp/narinfo-server.log 2>&1 & "
+            "sleep 1; curl -s -o /dev/null -w 'fake-cache:%{http_code}\\n' http://127.0.0.1:8377/nonexistent.narinfo"
+        )
         # Relaunch the wrapper directly as root (no pkexec/agent needed
         # under the test driver): -c wins the settings.conf search,
         # -X adds the wrapper's XDG dirs for branding/module configs.
@@ -285,10 +300,45 @@
         keys("down", "spc")
         shot("extras_exclusive")
 
+    with subtest("extras missing from the caches grey out instead of failing later"):
+        # Take lutris's and vlc's unshared hashes off the fake cache,
+        # then revisit Extra software: the probe re-runs on show and
+        # greys those two out (desaturated icons) with a tooltip.
+        machine.succeed(
+            "ext=$(echo /nix/store/*-calamares-tulsios-extensions-* | cut -d' ' -f1); "
+            "ccd=$ext/share/tulsios/extra-closures; "
+            "for id in libreoffice bottles lunduke-video msfonts xournal gimp solitaire; do cat $ccd/$id.txt; done "
+            "| while read -r p; do basename $p | cut -d- -f1; done | sort -u > /tmp/other-hashes.txt; "
+            "for id in lutris vlc; do while read -r p; do h=$(basename $p | cut -d- -f1); "
+            "grep -qx $h /tmp/other-hashes.txt || rm -f /tmp/narinfo-cache/$h.narinfo; done < $ccd/$id.txt; done; "
+            "ls /tmp/narinfo-cache | wc -l"
+        )
+        prev = screendump_ppm()
+        cur = click_back()
+        assert diff_frac(prev, cur) > 0.01, "Back should return to the Toolkit page"
+        cur = click_next()
+        shot("extras_revisit")
+        # Poll until the probe has greyed VLC's cone (row 3 icon zone).
+        sat = -1
+        for _ in range(30):
+            sat = saturated_in_region(
+                x + int(w * 0.21), row_y(3) - int(h * 0.03), x + int(w * 0.29), row_y(3) + int(h * 0.03)
+            )
+            if sat == 0:
+                break
+            time.sleep(1)
+        print("VLC saturated pixels after cache removal:", sat)
+        assert sat == 0, sat
+        # Hover the VLC row: the tooltip explains (screenshot for review).
+        wayland_click(list_cx, row_y(3))
+        machine.sleep(2)
+        shot("extras_unavailable")
+
     with subtest("Nothing ticked still continues to Media"):
-        # Current row is Lunduke (ticked): untick it, then Home to
-        # LibreOffice and untick it and Bottles (ticked earlier).
-        keys("spc", "home", "spc", "down", "spc")
+        # Untick Lunduke (row 4), LibreOffice (row 0) and Bottles
+        # (row 1), ticked earlier and still ticked.
+        focus_list(0)
+        keys("down", "down", "down", "down", "spc", "home", "spc", "down", "spc")
         shot("extras_none")
         prev = screendump_ppm()
         cur = click_next()
