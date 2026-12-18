@@ -27,9 +27,10 @@ EXTRAS = ("libreoffice", "bottles", "lutris", "vlc", "lunduke-video", "msfonts",
 # Each as its package: Lutris without its bundled Steam, which is unfree.
 PACKAGE_EXTRAS = {"libreoffice": "libreoffice", "bottles": "bottles", "lutris": "lutris-free", "xournal": "xournalpp", "gimp": "gimp", "solitaire": "aisleriot"}
 # The "Toolkit" page's "GTK only" (ADR 0065, ADR 0067): on Ocimum Desktop and dwm,
-# nothing made with Qt. The Qt extras are left out at install time (the page can't
-# hide them on the Extra software page); a ticked VLC becomes Lunduke Video, the
-# GTK player. SonicDE uses both toolkits, so there the choice changes nothing.
+# nothing made with Qt. The forked packagechooser greys the Qt extras out on the
+# Extra software page then (not-gtk-only); filtering here is kept as a safeguard,
+# and a ticked VLC becomes Lunduke Video, the GTK player. SonicDE and KDE use
+# both toolkits, so there the choice changes nothing.
 # Keep in step with installer/calamares/modules/tulsios-online/main.py.
 NOT_GTK_EXTRAS = ("vlc", "lutris")
 

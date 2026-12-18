@@ -63,8 +63,9 @@ def choices_from_globalstorage(gs: dict[str, Any], kbd_model_map: str, state_ver
     extras = [t.strip() for t in ticked if t and t.strip()]
     desktop = gs.get("packagechooser_packagechooser") or "ocimum"
     # The "Toolkit" page: "any" (the default) or "one", GTK only (ADR 0065, 0067),
-    # which leaves out the ticked Qt extras. On SonicDE, which uses both toolkits,
-    # it changes nothing (the page can't hide the item there).
+    # which leaves out the ticked Qt extras (the forked packagechooser already
+    # greys them out). On KDE and SonicDE, which use both toolkits, it changes
+    # nothing.
     one_toolkit = gtk_only(desktop, gs.get("packagechooser_toolkit") == "one")
 
     return Choices(
