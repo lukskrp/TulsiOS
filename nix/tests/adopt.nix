@@ -66,11 +66,7 @@ let
       chmod +x frob-1.0/frob
       tar --sort=name --mtime=@1 --owner=0 --group=0 --numeric-owner -cf - frob-1.0 | gzip -n > $out
     '';
-in
-{
-  name = "adopt";
-
-  nodes.machine =
+  machineNode =
     { pkgs, modulesPath, ... }:
     let
       tarball = frobTarball pkgs;
@@ -287,6 +283,19 @@ in
       '';
       environment.etc."assistant/script.json".text = builtins.toJSON script;
     };
+in
+{
+  name = "adopt";
+
+  nodes = {
+    machine = machineNode;
+    # The same system with 32-bit graphics on: there the 32-bit loader
+    # stub exists (it is conditional on enable32Bit, ADR 0073 follow-up).
+    gaming.imports = [
+      machineNode
+      { tulsi.drivers.games32Bit = true; }
+    ];
+  };
 
   testScript = ''
     import json
@@ -433,10 +442,11 @@ in
 
     with subtest("32-bit programs from other distributions"):
         machine.succeed("install -m755 /etc/adopt/foreign-hello32 /home/alice/foreign-hello32")
-        # The 32-bit loader stub explains it too (not the kernel's bare "No such file").
+        # Without 32-bit graphics there is no tulsi 32-bit loader stub
+        # (environment.ldso32 is conditional on it): the bare kernel error,
+        # not the stub's explanation (the gaming node below has the stub).
         rc, out = machine.execute(alice("/home/alice/foreign-hello32 2>&1"), timeout=60)
-        assert rc == 127 and "Could not start dynamically linked executable" in out, (rc, out)
-        close_adopt()
+        assert rc == 127 and "Could not start dynamically linked executable" not in out, (rc, out)
         # Without 32-bit graphics, tulsi-run says where to turn it on.
         rc, out = machine.execute(alice("tulsi-run /home/alice/foreign-hello32 2>&1"))
         assert rc == 126 and "32-bit graphics libraries" in out, (rc, out)
@@ -773,6 +783,16 @@ in
         machine.succeed("systemctl stop tulsid.service")
         rc, out = terminal("apt install hello")
         assert rc == 1 and "could not be asked" in out, (rc, out)
+
+    with subtest("with 32-bit graphics, the 32-bit stub explains and tulsi-run runs it"):
+        gaming.wait_for_unit("multi-user.target", timeout=300)
+        gaming.succeed("install -m755 /etc/adopt/foreign-hello32 /home/alice/foreign-hello32")
+        # The stub is there (nostdlib host-built, no i686 cross toolchain).
+        gaming.succeed("stat -c %s /lib/ld-linux.so.2 | grep -qv '^0$'")
+        rc, out = gaming.execute("su - alice -c '/home/alice/foreign-hello32 2>&1'")
+        assert rc == 127 and "Could not start dynamically linked executable" in out, (rc, out)
+        out = gaming.succeed("su - alice -c 'tulsi-run /home/alice/foreign-hello32'")
+        assert "Hello, world!" in out, out
 
     machine.succeed("cat /tmp/assistant.log /tmp/adopt.log /tmp/adopt-deb.log >&2")
   '';

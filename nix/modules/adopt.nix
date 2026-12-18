@@ -169,7 +169,14 @@ let
     $CC -Os -DADOPT='"${adopt}"' ${runDefine} main.c -o $out
   '';
   stub = mkStub pkgs.pkgsStatic;
-  stub32 = mkStub pkgs.pkgsi686Linux.pkgsStatic;
+  # The 32-bit stub needs no libc and no cross toolchain: built with the
+  # host gcc (-m32 -nostdlib, raw syscalls in tulsi-stub-ld32.c), so an
+  # install never bootstraps pkgsi686Linux.pkgsStatic (its musl gcc
+  # stage-1 build is what used to take ages on slow machines).
+  stub32 = pkgs.runCommand "tulsi-stub-ld32" { nativeBuildInputs = [ pkgs.gcc ]; } ''
+    cp ${../packages/tulsi-stub-ld32.c} stub32.c
+    gcc -m32 -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -DADOPT='"${adopt}"' ${runDefine} stub32.c -o $out
+  '';
 in
 {
   options.tulsi.adopt = {
@@ -275,7 +282,10 @@ in
     xdg.mime.enable = true;
     xdg.mime.defaultApplications = lib.genAttrs cfg.mimeTypes (_: "tulsi-adopt.desktop");
     environment.ldso = lib.mkIf (cfg.foreignBinaries && pkgs.stdenv.hostPlatform.isx86_64) stub;
-    # 32-bit programs from other distributions get the same window / Run Anyway.
-    environment.ldso32 = lib.mkIf (cfg.foreignBinaries && pkgs.stdenv.hostPlatform.isx86_64) stub32;
+    # 32-bit programs from other distributions get the same window / Run Anyway,
+    # but only with 32-bit graphics on (without it they cannot run anyway).
+    environment.ldso32 = lib.mkIf (
+      cfg.foreignBinaries && pkgs.stdenv.hostPlatform.isx86_64 && config.hardware.graphics.enable32Bit
+    ) stub32;
   };
 }
