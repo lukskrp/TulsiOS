@@ -2,10 +2,11 @@
 # -*- coding: utf-8 -*-
 #
 # Runs first, before anything is written to the disk (ADR 0020, 0032, 0047). The ISO
-# installs Ocimum Desktop and dwm from itself; SonicDE, and the extra software
-# ticked on the installer's last page, are downloaded from the TulsiOS cache during
-# the installation. Without a connection to that cache, stop here with a clear
-# message, rather than after partitioning or by compiling for hours.
+# installs Ocimum Desktop, Hyprland, dwm and SonicDE from itself, and carries the
+# extra software ticked on the installer's last page; only COSMIC DE and KDE
+# Plasma 6 are downloaded from the TulsiOS cache during the installation. Without
+# a connection to that cache, stop here with a clear message, rather than after
+# partitioning or by compiling for hours.
 #
 # ADR 0047: when the ISO carries the extras' closure manifests (one <id>.txt per
 # extra, every store path; nix/lib/extras-closures.nix), each ticked extra is also
@@ -29,12 +30,11 @@ _ = gettext.translation(
     fallback=True,
 ).gettext
 
-# What the ISO does not carry: it comes from the cache.
+# What the ISO does not carry: it comes from the cache. SonicDE, dwm and the
+# extras are baked into the ISO, so their store paths are found on it.
 ONLINE_DESKTOPS = {
     "cosmic": "COSMIC DE",
     "kde": "KDE Plasma 6",
-    "sonic": "SonicDE (X11)",
-    "dwm": "dwm (X11)",
 }
 ONLINE_EXTRAS = {
     "libreoffice": "LibreOffice",
@@ -77,7 +77,7 @@ def online_choices():
     """The names of the chosen things that need the cache."""
     desktop = libcalamares.globalstorage.value("packagechooser_packagechooser") or "ocimum"
     names = [ONLINE_DESKTOPS[desktop]] if desktop in ONLINE_DESKTOPS else []
-    return names + [ONLINE_EXTRAS[e] for e in ticked_extras()]
+    return names + [ONLINE_EXTRAS[e] for e in ticked_extras() if not extra_in_store(e)]
 
 
 def pretty_name():
@@ -116,6 +116,15 @@ def manifest(directory, extra):
     return [line.strip() for line in text.splitlines() if line.strip().startswith("/nix/store/")]
 
 
+def extra_in_store(extra):
+    """True when the extra's whole closure is already on this ISO."""
+    directory = closures_dir()
+    if directory is None:
+        return False
+    paths = manifest(directory, extra)
+    return bool(paths) and all(os.path.exists(path) for path in paths)
+
+
 def cache_base(url):
     """https://host/tulsi/nix-cache-info -> https://host/tulsi"""
     return url[: -len("/nix-cache-info")] if url.endswith("/nix-cache-info") else url.rstrip("/")
@@ -131,8 +140,11 @@ def narinfo_present(base, store_path, timeout=15):
 
 
 def first_missing(paths, caches):
-    """The first store path that no cache has, or None when every one is there."""
+    """The first store path that neither this ISO nor a cache has, or None."""
     def missing(path):
+        # The ISO carries the extras, so its own store answers first.
+        if os.path.exists(path):
+            return None
         return None if any(narinfo_present(base, path) for base in caches) else path
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
@@ -170,9 +182,8 @@ def run():
             _("{} needs an internet connection").format(name),
             _("{} is downloaded from the TulsiOS package cache during the installation, and "
               "the cache cannot be reached ({}). Nothing has been written to the disk. Connect "
-              "to the internet and start the installation again, or go back and choose what "
-              "installs from this USB stick: Ocimum Desktop or dwm, without extra "
-              "software.").format(name, url),
+              "to the internet and start the installation again, or go back and choose a desktop "
+              "and software that install from this USB stick.").format(name, url),
         )
     libcalamares.utils.debug("tulsios-online: {} answers".format(url))
     lacking = check_extras(url)

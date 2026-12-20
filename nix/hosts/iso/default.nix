@@ -18,6 +18,11 @@ let
   # install builds on top of is already in the ISO's store.
   references = import ./references.nix { inherit self; };
 
+  # The installer's extra software (LibreOffice, Bottles, Lutris, VLC, fonts,
+  # and the rest), so ticking them needs no download either: this manifest's
+  # closure is every extra's closure.
+  extras = import ../../lib/extras-closures.nix { inherit self pkgs; };
+
   # TulsiOS's own artwork (the leaf vendored in data/wallpapers).
   wallpaper = "${../../../data/wallpapers/tulsios-leaf.png}";
   image =
@@ -65,6 +70,7 @@ in
     offlineSystems = map (r: r.config.system.build.toplevel) references;
     buildDependencies =
       import ../../lib/install-closure.nix pkgs
+      ++ [ extras ]
       ++ lib.concatMap (import ../../lib/offline-rebuild-inputs.nix) references;
   };
 }

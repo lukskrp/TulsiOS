@@ -35,7 +35,16 @@ Through TulsiOS 0.5.0, every TulsiOS desktop ran on X11 via XLibre (`xlibre-xser
 5. **Future display-server path:**
    - `xstans` (`v1.0.3`) remains archived on `origin/xstans`. Any future TulsiOS-native display server or compositor effort should be evaluated in **Rust (Smithay / Wayland)** rather than legacy C17 Xorg internals.
 
+6. **Hyprland runs Omarchy's shell and defaults (added 2026-12-19, extended 2026-12-20):**
+   - Omarchy is the Hyprland distribution people arrive from, so the session now runs the real Omarchy shell on Quickshell: its bar, dock, menus, notifications, lock, idle, OSD and polkit agent, with Omarchy's own keybindings (`Super+Space` menu, `Super+K` keybindings, `Super+Escape` system, `Super+Tab` workspaces, `Super+M` dock, media keys), Left Alt + Right Alt layout switching, and Omarchy's theme engine.
+   - Omarchy is vendored under `data/omarchy` (MIT) and adapted at build time (`data/omarchy/adapt.sh`); its scripts are patched for NixOS paths. The desktop themes TulsiOS already integrated are exposed to Omarchy's theme switcher, and the Hyprland session takes its colours, GTK settings and wallpaper from Omarchy's theme state. `tulsi-theme` stays for the other desktops.
+   - Qt comes into the Hyprland session for Quickshell; the GTK-only promise does not cover the Omarchy-style Hyprland session.
+   - TulsiOS keeps its own apps' shortcuts (`Super+A` Assistant, `Super+S` Software Center) and its PAM-backed lock through Omarchy's lock plugin.
+   - The menu's Arch-specific rows are ported (`data/omarchy/menu-port.py`): software installs and removals open the Software Center, the update row opens its updates page, Windows VM rows open Windows Box, and Omarchy release/setup rows that would rewrite the NixOS system (channels, preinstalls, firmware, config refreshes, PAM/sudo security, DNS, region editions) are hidden.
+   - Calamares shows Omarchy's mark beside Hyprland's and says "Omarchy defaults are included".
+
 ## Consequences
 
 - The live ISO drops XLibre from the default boot and keeps the offline footprint lean (Ocimum Wayland + Hyprland only), while offering 6 total desktops in Calamares (2 offline Wayland, 2 online Wayland, 2 optional online X11/XLibre).
+- Omarchy's shell and defaults (MIT, (c) David Heinemeier Hansson) are vendored and adapted for the Hyprland session, and its icon is used in the installer: Omarchy's LICENSE stays in `data/omarchy/`, the themes are credited in `apps/ocimum-themes/THIRD_PARTY.md`, and the installer icons in their `CREDITS.md`. Quickshell, the Qt shell host, is LGPL-3.0-only.
 - Night Light (`ADR 0043`) continues working natively on Ocimum Wayland via `csd-color` -> `org.cinnamon.Muffin.DisplayConfig.SetCrtcGamma` -> KMS `GAMMA_LUT`.

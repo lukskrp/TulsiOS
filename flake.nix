@@ -379,7 +379,8 @@
           # checks.default-apps.) On failure it names what refers to the Qt paths.
           gtk-only-closure =
             let
-              system = builtins.elemAt (import ./nix/hosts/iso/references.nix { inherit self; }) 2;
+              system = builtins.head (builtins.filter (s: s.config.tulsi.toolkit.only)
+                (import ./nix/hosts/iso/references.nix { inherit self; }));
             in
             assert system.config.tulsi.toolkit.only && system.config.tulsi.desktop.session == "ocimum";
             pkgs.runCommand "gtk-only-closure"

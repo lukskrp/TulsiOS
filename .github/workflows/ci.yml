@@ -68,7 +68,7 @@ jobs:
             kvm: true
             maxjobs: 2
             checks: >-
-              install-dwm install-iso-references
+              install-dwm install-hyprland install-iso-references
           - group: vm-install-ocimum
             kvm: true
             maxjobs: 2

@@ -78,8 +78,8 @@ let
       dwm = [ ''target.wait_until_succeeds("pgrep -u alice -x dwm", timeout=300)'' ];
       hyprland = [
         ''target.wait_until_succeeds("pgrep -u alice -f Hyprland", timeout=300)''
-        ''target.wait_until_succeeds("pgrep -u alice -x .waybar-wrapped || pgrep -u alice -f waybar", timeout=120)''
-        ''target.wait_until_succeeds("pgrep -u alice -x .swaybg-wrapped || pgrep -u alice -x swaybg", timeout=120)''
+        ''target.wait_until_succeeds("pgrep -u alice -f quickshell", timeout=180)''
+        ''target.wait_until_succeeds("su - alice -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) HYPRLAND_INSTANCE_SIGNATURE=$(ls -1 /run/user/$(id -u)/hypr/ | head -n 1) hyprctl layers -j' | grep -q omarchy-bar", timeout=180)''
       ];
       ocimum = [
         ''target.wait_until_succeeds("pgrep -u alice -f cinnamon-session", timeout=300)''

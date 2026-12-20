@@ -18,9 +18,11 @@ computer's own keys (ADR 0063, wiki "Secure Boot").
   no boot splash, no ZFS) and what installing needs offline;
 - `live.nix`: the live session, Ocimum Desktop logged in as `nixos`, Calamares started at
   login. Tested on its own by `checks.live-session`;
-- `references.nix`: the reference installs (Ocimum + systemd-boot, dwm + GRUB, see
+- `references.nix`: the reference installs (Ocimum + systemd-boot, Hyprland + GRUB,
+  dwm + GRUB, SonicDE + systemd-boot, and the "GTK only" Ocimum variant; see
   `nix/lib/reference-system.nix`) whose closures, and what rebuilding their per-machine
   parts needs (`nix/lib/offline-rebuild-inputs.nix`, `nix/lib/install-closure.nix`), are
-  in the ISO's store. Tested by `checks.install-iso-references`.
+  in the ISO's store. The installer's extra software closures are on it too
+  (`nix/lib/extras-closures.nix`). Tested by `checks.install-iso-references`.
 
 `checks.iso-boot` boots the ISO itself on UEFI and BIOS.

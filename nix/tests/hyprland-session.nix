@@ -1,6 +1,7 @@
 # Hyprland tiling Wayland session (ADR 0072): boots via Ocimum Greeter autologin
-# into Hyprland 0.57.2 with Waybar, swaybg wallpaper, mako, Starah, and Velocitty
-# (native OTK/GTK3-O on Wayland) with zero XLibre X server in the session.
+# into Hyprland 0.57.2 running the Omarchy shell (Quickshell bar, dock, menus,
+# notifications, idle), Starah, and Velocitty (native OTK/GTK3-O on Wayland)
+# with zero XLibre X server in the session.
 { self }:
 {
   name = "hyprland-session";
@@ -35,16 +36,20 @@
             "ls -1 /run/user/1000/wayland-* 2>/dev/null | grep -v '\\.lock$' | head -n 1 | xargs -r basename"
         ).strip()
 
-    def as_alice(cmd):
+    def alice_cmd(cmd):
         sock = detect_wayland_socket()
         sig = machine.succeed("ls -1 /run/user/1000/hypr/ | head -n 1").strip()
         env = (
             f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "
             f"XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY={shlex.quote(sock)} "
             f"HYPRLAND_INSTANCE_SIGNATURE={shlex.quote(sig)} "
-            f"XDG_CURRENT_DESKTOP=Hyprland"
+            f"XDG_CURRENT_DESKTOP=Hyprland OMARCHY_PATH=/etc/omarchy "
+            f"XDG_DATA_DIRS=/run/current-system/sw/share"
         )
-        return machine.succeed("su - alice -c " + shlex.quote(f"{env} {cmd}"))
+        return "su - alice -c " + shlex.quote(f"{env} {cmd}")
+
+    def as_alice(cmd):
+        return machine.succeed(alice_cmd(cmd))
 
     machine.wait_for_unit("graphical.target", timeout=180)
 
@@ -58,13 +63,15 @@
         ).strip()
         assert session_type == "wayland", f"Expected wayland, got {session_type!r}"
         machine.succeed("test -f /home/alice/.config/hypr/hyprland.lua")
-        machine.succeed("test -f /home/alice/.config/tulsi/hyprland-theme.lua")
+        machine.succeed("test -f /home/alice/.local/state/omarchy/current/theme/colors.toml")
 
-    with subtest("Waybar, swaybg wallpaper, mako, polkit agent, and Starah run"):
-        machine.wait_until_succeeds("pgrep -u alice -x .waybar-wrapped || pgrep -u alice -f waybar", timeout=60)
-        machine.wait_until_succeeds("pgrep -u alice -x .swaybg-wrapped || pgrep -u alice -x swaybg", timeout=60)
-        machine.wait_until_succeeds("pgrep -u alice -x .mako-wrapped || pgrep -u alice -x mako", timeout=60)
-        machine.wait_until_succeeds("pgrep -u alice -f polkit-gnome-authentication-agent-1", timeout=60)
+    with subtest("Omarchy shell: bar, dock, notifications, and Starah run"):
+        machine.wait_until_succeeds("pgrep -u alice -f quickshell", timeout=120)
+        machine.wait_until_succeeds(alice_cmd("hyprctl layers -j | grep -q omarchy-bar"), timeout=120)
+        machine.wait_until_succeeds(alice_cmd("busctl --user list | grep -q org.freedesktop.Notifications"), timeout=120)
+        layers = json.dumps(json.loads(as_alice("hyprctl layers -j")))
+        for want in ("omarchy-bar", "omarchy-dock", "omarchy-background", "omarchy-notifications"):
+            assert want in layers, f"{want} missing from layers: {layers[:3000]}"
         machine.wait_for_unit("starahd.service", timeout=60)
         monitors = json.loads(as_alice("hyprctl monitors -j"))
         assert len(monitors) >= 1, monitors
@@ -72,7 +79,22 @@
         machine.sleep(3)
         machine.screenshot("hyprland_desktop")
 
-    with subtest("OTK Velocitty runs natively on Wayland and tulsi-theme switches live"):
+    with subtest("Omarchy menu and keybindings answer through the shell IPC"):
+        assert as_alice("omarchy-shell shell ping").strip() == "ok"
+        menu = machine.succeed("cat /etc/omarchy/default/omarchy/omarchy-menu.jsonc")
+        assert "ocimum-software-center --upgrade" in menu, "Update is not the Software Center"
+        assert "tulsi-windows-box" in menu, "Windows VM rows are not TulsiOS's Windows Box"
+        for line in menu.splitlines():
+            if '"install.package"' in line or '"remove.package"' in line:
+                assert "ocimum-software-center" in line, line
+        as_alice("omarchy-menu summon root")
+        machine.sleep(2)
+        machine.screenshot("hyprland_menu")
+        machine.log(as_alice("hyprctl layers -j")[:4000])
+        as_alice("omarchy-menu close")
+        machine.sleep(1)
+
+    with subtest("OTK Velocitty runs natively on Wayland and Omarchy theming applies"):
         as_alice("velocitty >/tmp/velocitty.log 2>&1 &")
         machine.wait_until_succeeds(
             "su - alice -c "
@@ -91,11 +113,11 @@
         machine.sleep(2)
         machine.screenshot("hyprland_velocitty")
 
-        # Live theme switch updates Hyprland border + Waybar colours + Velocitty palette.
-        as_alice("tulsi-theme set nord")
-        machine.succeed("grep -q 'active_border = .rgb(' /home/alice/.config/tulsi/hyprland-theme.lua")
-        machine.succeed("grep -q '@define-color tulsi_accent' /home/alice/.config/tulsi/waybar-theme.css")
-        machine.sleep(2)
+        # Omarchy's theme switcher retints the session (shell palette, GTK,
+        # Hyprland borders) from the same colors.toml themes TulsiOS ships.
+        as_alice("omarchy-theme-set nord")
+        machine.succeed("grep -q 'accent' /home/alice/.local/state/omarchy/current/theme/colors.toml")
+        machine.sleep(3)
         machine.screenshot("hyprland_nord")
   '';
 }

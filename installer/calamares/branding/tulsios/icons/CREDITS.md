@@ -9,6 +9,8 @@ source named below; the artwork remains under its project's licence.
 |---|---|
 | `ocimum.png` | TulsiOS leaf (`tulsi-start.svg`, ocimum-desktop sources) |
 | `hyprland.png` | Hyprland logo mark, cropped from `assets/header.svg` in the Hyprland 0.57.2 sources |
+| `omarchy.png` | Omarchy logo (`icon.png` in the Omarchy sources, https://github.com/omacom/omarchy), MIT licence, (c) David Heinemeier Hansson |
+| `hyprland-omarchy.png` | `hyprland.png` and `omarchy.png` side by side, for the Hyprland entry that comes with Omarchy defaults |
 | `cosmic.png` | COSMIC Settings icon (`com.system76.CosmicSettings`), via the cosmic-settings package — the COSMIC swirl |
 | `kde.png` | KDE Breeze icon `kde`, via the breeze-icons package |
 | `sonic.png` | SonicDE logo, the Sonic-DE GitHub organisation avatar |

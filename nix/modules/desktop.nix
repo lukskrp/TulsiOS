@@ -74,6 +74,8 @@ in
     (lib.mkIf (cfg.session == "hyprland") {
       tulsi.hyprland.enable = true;
       ocimum.greeter.enable = true;
+      # TulsiOS's own editor, for Super+Shift+N and /etc/nixos files.
+      ocimum.nixEditor.enable = lib.mkDefault true;
       services.displayManager.defaultSession = "hyprland";
       services.starah.enable = lib.mkDefault true;
       tulsi.adopt.enable = lib.mkDefault config.ocimum.softwareCenter.enable;
