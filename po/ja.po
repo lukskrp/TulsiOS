@@ -7991,7 +7991,7 @@ msgid "✘ too big"
 msgstr "✘ 大きすぎます"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"GTKのみ\"では利用できません"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "現在、パッケージキャッシュにありません"

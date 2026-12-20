@@ -8287,7 +8287,7 @@ msgid "✘ too big"
 msgstr "✘ çok büyük"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"Yalnızca GTK\" ile kullanılamaz"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Şu anda paket önbelleklerinde mevcut değil"

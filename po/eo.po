@@ -8295,7 +8295,7 @@ msgid "✘ too big"
 msgstr "✘ tro granda"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Ne havebla kun \"nur GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Nun ne havebla en la pakaĵaj kaŝmemoroj"

@@ -7985,7 +7985,7 @@ msgid "✘ too big"
 msgstr "✘ 너무 큼"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"GTK 전용\"에서는 사용할 수 없습니다"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "현재 패키지 캐시에서 사용할 수 없습니다"

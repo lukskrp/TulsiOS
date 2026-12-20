@@ -8322,7 +8322,7 @@ msgid "✘ too big"
 msgstr "✘ ತುಂಬಾ ದೊಡ್ಡದು"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"GTK ಮಾತ್ರ\" ಜೊತೆಗೆ ಲಭ್ಯವಿಲ್ಲ"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "ಪ್ಯಾಕೇಜ್ ಕ್ಯಾಶ್‌ಗಳಲ್ಲಿ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ"

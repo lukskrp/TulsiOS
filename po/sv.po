@@ -8260,7 +8260,7 @@ msgid "✘ too big"
 msgstr "✘ för stor"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Inte tillgängligt med \"endast GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Inte tillgängligt i paketcachen just nu"

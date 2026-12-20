@@ -8308,7 +8308,7 @@ msgid "✘ too big"
 msgstr "✘ preveliko"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Nije dostupno uz \"samo GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Trenutno nije dostupno u kešu paketa"

@@ -8263,7 +8263,7 @@ msgid "✘ too big"
 msgstr "✘ बहुत बड़ा"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"केवल GTK\" के साथ उपलब्ध नहीं"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "पैकेज कैश में अभी उपलब्ध नहीं"

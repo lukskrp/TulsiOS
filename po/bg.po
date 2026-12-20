@@ -8297,7 +8297,7 @@ msgid "✘ too big"
 msgstr "✘ твърде голям"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Не е налично с \"само GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "В момента не е налично в кешовете на пакетите"

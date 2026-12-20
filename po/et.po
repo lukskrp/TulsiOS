@@ -8260,7 +8260,7 @@ msgid "✘ too big"
 msgstr "✘ liiga suur"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Ei ole saadaval \"ainult GTK\" korral"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Praegu pole paketivahemäludes saadaval"

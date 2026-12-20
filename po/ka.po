@@ -8270,7 +8270,7 @@ msgid "✘ too big"
 msgstr "✘ ძალიან დიდია"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "მიუწვდომელია \"მხოლოდ GTK\"-ით"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "ამჟამად პაკეტების კეშებში მიუწვდომელია"

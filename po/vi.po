@@ -8264,7 +8264,7 @@ msgid "✘ too big"
 msgstr "✘ quá lớn"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Không khả dụng với \"chỉ GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Hiện không có sẵn trong bộ nhớ đệm gói"

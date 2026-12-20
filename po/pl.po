@@ -8326,7 +8326,7 @@ msgid "✘ too big"
 msgstr "✘ za duży"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Niedostępne przy opcji \"tylko GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Niedostępne w tej chwili w pamięci podręcznej pakietów"

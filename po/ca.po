@@ -8351,7 +8351,7 @@ msgid "✘ too big"
 msgstr "✘ massa gran"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "No disponible amb \"només GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "No disponible ara mateix a la memòria cau de paquets"

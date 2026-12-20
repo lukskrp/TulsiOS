@@ -8339,7 +8339,7 @@ msgid "✘ too big"
 msgstr "✘ demasiado grande"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "No disponible con \"solo GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "No disponible en las cachés de paquetes en este momento"

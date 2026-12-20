@@ -8229,7 +8229,7 @@ msgid "✘ too big"
 msgstr "✘ كبير جدًا"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "غير متاح مع \"GTK فقط\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "غير متوفر في ذاكرات التخزين المؤقت للحزم الآن"

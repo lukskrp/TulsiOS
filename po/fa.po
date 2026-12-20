@@ -8249,7 +8249,7 @@ msgid "✘ too big"
 msgstr "✘ خیلی بزرگ"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "با \"فقط GTK\" در دسترس نیست"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "در حال حاضر در کش بسته‌ها در دسترس نیست"

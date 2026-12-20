@@ -8281,7 +8281,7 @@ msgid "✘ too big"
 msgstr "✘ nnene nnyo"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Tekiriwo ne \"GTK yokka\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Tekisangibwa mu package caches kaakano"

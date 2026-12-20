@@ -8194,7 +8194,7 @@ msgid "✘ too big"
 msgstr "✘ ใหญ่เกินไป"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "ไม่พร้อมใช้งานกับ \"GTK เท่านั้น\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "ขณะนี้ไม่พร้อมใช้งานในแคชแพ็กเกจ"

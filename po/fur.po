@@ -8316,7 +8316,7 @@ msgid "✘ too big"
 msgstr "✘ masse grant"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "No disponibil cun \"dome GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Par cumò nol è disponibil te cache dai pachets"

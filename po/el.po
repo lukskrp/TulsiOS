@@ -8422,7 +8422,7 @@ msgid "✘ too big"
 msgstr "✘ πολύ μεγάλο"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Μη διαθέσιμο με \"μόνο GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Μη διαθέσιμο στις cache των πακέτων αυτή τη στιγμή"

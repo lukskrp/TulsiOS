@@ -8312,7 +8312,7 @@ msgid "✘ too big"
 msgstr "✘ не помещается"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Недоступно в варианте \"только GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Сейчас недоступно в кэшах пакетов"

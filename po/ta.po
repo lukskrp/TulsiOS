@@ -8420,7 +8420,7 @@ msgid "✘ too big"
 msgstr "✘ மிகப் பெரியது"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"GTK மட்டும்\" உடன் கிடைக்காது"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "தொகுப்பு கேசில் இப்போது கிடைக்கவில்லை"

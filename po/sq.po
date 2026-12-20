@@ -8293,7 +8293,7 @@ msgid "✘ too big"
 msgstr "✘ shumë e madhe"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Nuk disponohet me \"vetëm GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Për momentin nuk disponohet në cache-t e paketave"

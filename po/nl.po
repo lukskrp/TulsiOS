@@ -8354,7 +8354,7 @@ msgid "✘ too big"
 msgstr "✘ te groot"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Niet beschikbaar met \"alleen GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Momenteel niet beschikbaar in de pakketcaches"

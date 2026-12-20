@@ -8292,7 +8292,7 @@ msgid "✘ too big"
 msgstr "✘ тым үлкен"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"Тек GTK\" нұсқасында қолжетімсіз"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Қазір пакет кэштерінде қолжетімсіз"

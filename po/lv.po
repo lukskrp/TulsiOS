@@ -8263,7 +8263,7 @@ msgid "✘ too big"
 msgstr "✘ par lielu"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Nav pieejams ar \"tikai GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Šobrīd nav pieejams pakotņu kešatmiņās"

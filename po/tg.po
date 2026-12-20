@@ -8331,7 +8331,7 @@ msgid "✘ too big"
 msgstr "✘ хеле калон"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Бо \"танҳо GTK\" дастнорас"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Ҳозир дар кэшҳои бастаҳо мавҷуд нест"

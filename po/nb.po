@@ -8246,7 +8246,7 @@ msgid "✘ too big"
 msgstr "✘ for stor"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Ikke tilgjengelig med \"bare GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Utilgjengelig i pakkebufferne akkurat nå"

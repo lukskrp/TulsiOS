@@ -7914,7 +7914,7 @@ msgid "✘ too big"
 msgstr "✘ 过大"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "选择\"仅 GTK\"时不可用"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "目前软件包缓存中不可用"

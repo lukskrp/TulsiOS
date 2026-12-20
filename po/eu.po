@@ -8340,7 +8340,7 @@ msgid "✘ too big"
 msgstr "✘ handiegia"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Ez dago eskuragarri \"GTK soilik\" erabiliz"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Une honetan ez dago eskuragarri paketeen cacheetan"

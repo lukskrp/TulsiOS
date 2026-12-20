@@ -7922,7 +7922,7 @@ msgid "✘ too big"
 msgstr "✘ 過大"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "不適用於 \"僅限 GTK\""
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "目前套件快取中無法取得"

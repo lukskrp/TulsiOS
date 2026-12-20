@@ -8334,7 +8334,7 @@ msgid "✘ too big"
 msgstr "✘ túl nagy"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "Nem érhető el \"csak GTK\" módban"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "Jelenleg nem érhető el a csomag-gyorsítótárakban"

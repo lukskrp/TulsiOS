@@ -8410,7 +8410,7 @@ msgid "✘ too big"
 msgstr "✘ വളരെ വലുത്"
 
 msgid "Not available with \"GTK only\""
-msgstr ""
+msgstr "\"GTK മാത്രം\" ഉപയോഗിച്ച് ലഭ്യമല്ല"
 
 msgid "Unavailable in the package caches right now"
-msgstr ""
+msgstr "ഇപ്പോൾ പാക്കേജ് കാഷുകളിൽ ലഭ്യമല്ല"
