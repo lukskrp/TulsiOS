@@ -46,6 +46,13 @@
         machine.log(f"Eval {js}: {out}")
         return out
 
+    def slide(value):
+        # What dragging the warmth slider does: set it, then emit its signal.
+        cinnamon(
+            f"{applet}[0].warmthSlider.setValue({value}); "
+            f"{applet}[0].warmthSlider.emit('value-changed', {value});"
+        )
+
     def display_info():
         # Query Muffin's DisplayConfig directly over D-Bus and pick the output whose
         # KMS CRTC exposes a hardware GAMMA_LUT (the vkms output in QEMU).
@@ -164,6 +171,31 @@
         assert not rows.endswith("'0')"), rows
         machine.screenshot("applet-menu")
         cinnamon(f"imports.gi.GLib.idle_add(0, () => {{ {applet}[0].menu.close(false); return false; }})")
+
+    with subtest("the warmth slider moves the KMS ramp"):
+        # Cool end: no warmth left, brightness still applied.
+        slide(0)
+        wait_ramp(serial, crtc, lambda r, b: abs(r - 0.7) < 0.04 and not warm(r, b), "slider cool", timeout=40)
+        # Warm end: blue drops again.
+        slide(1)
+        wait_ramp(serial, crtc, warm, "slider warm", timeout=40)
+
+    with subtest("the warmth slider previews outside the night-light hours"):
+        hour = time.localtime().tm_hour
+        su(f"gsettings set {schema} night-light-schedule-mode manual")
+        su(f"gsettings set {schema} night-light-schedule-from {float((hour + 2) % 24)}")
+        su(f"gsettings set {schema} night-light-schedule-to {float((hour + 3) % 24)}")
+        wait_ramp(serial, crtc, lambda r, b: not warm(r, b), "outside hours", timeout=40)
+        slide(1)
+        wait_ramp(serial, crtc, warm, "preview warm", timeout=15)
+        wait_ramp(serial, crtc, lambda r, b: not warm(r, b), "preview over", timeout=30)
+
+    with subtest("a temperature change previews too (the settings panel's slider)"):
+        # The panel writes the key directly, with no applet to preview it.
+        su(f"gsettings set {schema} night-light-temperature 6500")
+        wait_ramp(serial, crtc, lambda r, b: not warm(r, b), "panel reset", timeout=40)
+        su(f"gsettings set {schema} night-light-temperature 2500")
+        wait_ramp(serial, crtc, warm, "panel warm", timeout=15)
 
     with subtest("off and reset: back to a plain ramp"):
         su(f"gsettings set {schema} night-light-enabled false")
